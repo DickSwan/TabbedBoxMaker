@@ -23,13 +23,17 @@ GNU General Public License for more details.
 You should have received a copy of the GNU General Public License
 along with this program.  If not, see <http://www.gnu.org/licenses/>.
 '''
-__version__ = "1.2" ### please report bugs, suggestions etc at https://github.com/paulh-rnd/TabbedBoxMaker ###
+__version__ = "1.2" """ please report bugs, suggestions etc at https://github.com/paulh-rnd/TabbedBoxMaker """
 
-import os,sys,inkex,simplestyle,gettext,math
+import os ,sys, inkex, simplestyle, gettext, math
 from copy import deepcopy
-_ = gettext.gettext
+from boxmaker_constants import (
+    DEFAULT_LINE_THICKNESS, NORMAL_STROKE, hAIRLINE_STROKE, get_style,
+    PathStyles
 
-linethickness = 1 # default unless overridden by settings
+)
+
+_ = gettext.gettext
 
 def log(text):
   if 'SCHROFF_LOG' in os.environ:
@@ -42,9 +46,10 @@ def newGroup(canvas):
   group = canvas.svg.get_current_layer().add(inkex.Group(id=panelId))
   return group
   
-def getLine(XYstring,stroke="#000000"):
+    
+def getLine(XYstring,stroke="black"):
   line = inkex.PathElement()
-  line.style = { 'stroke': stroke, 'stroke-width'  : str(linethickness), 'fill': 'none' }
+  line.toRawNumber
   line.path = XYstring
   #inkex.etree.SubElement(parent, inkex.addNS('path','svg'), drw)
   return line
@@ -55,7 +60,7 @@ def getCircle(r, c):
     (cx, cy) = c
     log("putting circle at (%d,%d)" % (cx,cy))
     circle = inkex.PathElement.arc((cx, cy), r)
-    circle.style = { 'stroke': '#000000', 'stroke-width': str(linethickness), 'fill': 'none' }
+    circle.style = get_style(PathStyles.EDGE_LINES)
     return circle
 
   
@@ -114,7 +119,7 @@ def boxedge(hh,ww,dd,k2,t5,t2,sidetype,topside,sidenumber):
 
                 h+=f"l 0,{dw+(k2)} "
             elif (sidetype == 5) and (sidenumber == 3):
-                # Draw Locking tab
+                # Draw Locking tab size
                 #h+=f"l 0,{-1*((dw/2)+(k2))} "
                 if (k2 > 0): h+=f"l 0,{-k2} "
                 h+=f"l {(wd/3)-t2+k2},0 "
@@ -210,35 +215,24 @@ class BoxMaker(inkex.Effect):
       # Call the base class constructor.
       inkex.Effect.__init__(self)
       # Define options
-      self.arg_parser.add_argument('--unit',action='store',type=str,
-        dest='unit',default='mm',help='Measure Units')
-      self.arg_parser.add_argument('--width',action='store',type=float,
-        dest='width',default=100,help='Width of Box')
-      self.arg_parser.add_argument('--depth',action='store',type=float,
-        dest='depth',default=100,help='Depth of Box')
-      self.arg_parser.add_argument('--height',action='store',type=float,
-        dest='height',default=100,help='Height of Box')
-      self.arg_parser.add_argument('--hairline',action='store',type=int,
-        dest='hairline',default=0,help='Line Thickness')
-      self.arg_parser.add_argument('--thickness',action='store',type=float,
-        dest='thickness',default=10,help='Thickness of Material')
-      self.arg_parser.add_argument('--kerf',action='store',type=float,
-        dest='kerf',default=0.5,help='Kerf (width of cut)')
-      self.arg_parser.add_argument('--boxtype',action='store',type=int,
-        dest='boxtype',default=25,help='Box type')
-      self.arg_parser.add_argument('--boxtop',action='store',type=int,
-        dest='boxtop',default=25,help='Box Top')
-      self.arg_parser.add_argument('--boxbottom',action='store',type=int,
-        dest='boxbottom',default=25,help='Box Bottom')
-      self.arg_parser.add_argument('--sidetab',action='store',type=str,
-        dest='sidetab',help='Side Tab')
-      self.arg_parser.add_argument('--foldlines',action='store',type=str,
-        dest='foldlines',help='Add Cut Lines')
+      self.arg_parser.add_argument('--unit',     action='store',type=str,   dest='unit',     default='mm', help = 'Measure Units')
+      self.arg_parser.add_argument('--width',    action='store',type=float, dest='width',    default=100,  help = 'Width of Box')
+      self.arg_parser.add_argument('--depth',    action='store',type=float, dest='depth',    default=100,  help = 'Depth of Box')
+      self.arg_parser.add_argument('--height',   action='store',type=float, dest='height',   default=100,  help = 'Height of Box')
+      self.arg_parser.add_argument('--hairline', action='store',type=int,   dest='hairline', default=0,    help = 'Line Thickness')
+      self.arg_parser.add_argument('--thickness',action='store',type=float, dest='thickness',default=10,   help = 'Thickness of Material')
+      self.arg_parser.add_argument('--kerf',     action='store',type=float, dest='kerf',     default=0.5,  help = 'Kerf (width of cut)')
+      self.arg_parser.add_argument('--boxtype',  action='store',type=int,   dest='boxtype',  default=25,   help = 'Box type')
+      self.arg_parser.add_argument('--boxtop',   action='store',type=int,   dest='boxtop',   default=25,   help = 'Box Top')
+      self.arg_parser.add_argument('--boxbottom',action='store',type=int,   dest='boxbottom',default=25,   help = 'Box Bottom')
+      self.arg_parser.add_argument('--sidetab',  action='store',type=str,   dest='sidetab',                help = 'Side Tab')
+      self.arg_parser.add_argument('--foldlines',action='store',type=str,   dest='foldlines',              help = 'Add Cut Lines')
 
   def effect(self):
-    global group,nomTab,equalTabs,tabSymmetry,dimpleHeight,dimpleLength,thickness,kerf,halfkerf,dogbone,divx,divy,hairline,linethickness,keydivwalls,keydivfloor
+    global group,nomTab,equalTabs,tabsymmetry,dimpleheight,dimplelength,thickness,kerf,halfkerf,dogbone,div_l,div_w,hairline,stroke_width,keydivwalls,keydivfloor
     
         # Get access to main SVG document element and get its dimensions.
+    svg = self.svg
     svg = self.document.getroot()
     
         # Get the attributes:
@@ -246,16 +240,17 @@ class BoxMaker(inkex.Effect):
     widthDoc  = self.svg.unittouu(svg.get('width'))
     heightDoc = self.svg.unittouu(svg.get('height'))
     group = newGroup(self)
-    unit=self.options.unit
+    unit = self.options.unit
     boxtop = self.options.boxtop
     boxbottom = self.options.boxbottom
+
     # Set the line thickness
 
-
     if self.options.hairline:
-        linethickness=self.svg.unittouu('0.002in')
+        stroke_width=self.svg.unittouu(hAIRLINE_STROKE)
     else:
-        linethickness=1
+        stroke_width=self.svg.unittouu(NORMAL_STROKE)
+
     hh=self.svg.unittouu(str(self.options.height)+unit)
     ww=self.svg.unittouu(str(self.options.width)+unit)
     dd=self.svg.unittouu(str(self.options.depth)+unit)
@@ -279,7 +274,7 @@ class BoxMaker(inkex.Effect):
 
     ## RIGHT EDGE 
 
-    # Add tab along right edge if wanted (else, straight edge)
+    # Add tab size along right edge if wanted (else, straight edge)
     if self.options.sidetab == "true":
         if (boxtop == 1):
             h+=f"l {t5},{t2} l 0,{t2*2} "

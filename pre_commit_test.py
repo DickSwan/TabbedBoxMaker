@@ -20,7 +20,8 @@ def run_command(cmd, description, cwd=None):
             cmd, 
             shell=True, 
             check=True, 
-            capture_output=True, 
+            capture_output=True,
+            encoding='utf-8',
             text=True,
             cwd=cwd
         )
@@ -61,6 +62,11 @@ def validate_svg_file(file_path):
 
 def main():
     """Run all pre-commit tests"""
+    
+    # force stdin and stdout to use "utf-8" 
+    sys.stdin.reconfigure(encoding='utf-8')
+    sys.stdout.reconfigure(encoding='utf-8')
+    
     print("🚀 Running TabbedBox2 Pre-Commit Tests")
     print("=" * 50)
     
@@ -87,7 +93,7 @@ def main():
     for file in files_to_check:
         if not run_command(f"python -m py_compile {file}", f"Syntax check: {file}"):
             syntax_ok = False
-    
+            print(f"❌ Python file '{file}' has syntax errors")
     if syntax_ok:
         success_count += 1
         print("✅ All Python files have valid syntax")
@@ -106,7 +112,7 @@ def main():
     for import_cmd, description in import_tests:
         if not run_command(f'python -c "{import_cmd}"', description):
             imports_ok = False
-    
+            print(f"❌ Python import from '{import_cmd}' ")
     if imports_ok:
         success_count += 1
     
@@ -123,7 +129,7 @@ def main():
     # Test 5: Basic CLI functionality
     total_tests += 1
     if run_command(
-        "python boxmaker.py --length 100 --width 80 --height 50 --thickness 3 --tab 12 --output test_precommit.svg",
+        "python boxmaker.py --unit mm --length 100 --width 80 --height 50 --thickness 3 --tab 12 --output test_precommit.svg",
         "Basic CLI test"
     ):
         if check_file_exists("test_precommit.svg", "CLI output file"):
@@ -141,8 +147,8 @@ def main():
     
     # Test dimension too small (should fail)
     result = subprocess.run(
-        "python boxmaker.py --length 20 --width 50 --height 40 --output test_fail.svg",
-        shell=True, capture_output=True, text=True
+        "python boxmaker.py --unit mm--length 20 --width 50 --height 40 --output test_fail.svg",
+        shell=True, capture_output=True, encoding='utf-8', text=True
     )
     if result.returncode == 0:
         print("❌ Should have failed with small dimensions")
@@ -150,11 +156,10 @@ def main():
     else:
         print("✅ Correctly rejected small dimensions")
     
-    # Test tab too large (should fail)  
+    # Test tab size too large (should fail)  
     result = subprocess.run(
-        "python boxmaker.py --length 100 --width 100 --height 100 --thickness 3 --tab 50 --output test_fail.svg",
-        shell=True, capture_output=True, text=True
-    )
+        "python boxmaker.py --unit mm --length 100 --width 100 --height 100 --thickness 3 --tab 50 --output test_fail.svg",
+        shell=True, capture_output=True, encoding='utf-8', text=True)
     if result.returncode == 0:
         print("❌ Should have failed with oversized tabs")
         error_handling_ok = False

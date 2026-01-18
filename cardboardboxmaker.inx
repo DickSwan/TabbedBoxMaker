@@ -11,6 +11,7 @@
 				<option value="in">in</option>
 				<option value="mm">mm</option>
 				<option value="cm">cm</option>
+				<option value="px">px</option>
 			</param>
 
 			<param name="height" type="float" precision="3" min="0.0" max="10000.0" _gui-text="    Height">3</param>

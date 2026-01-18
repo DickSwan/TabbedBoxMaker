@@ -42,7 +42,7 @@ python boxmaker.py --length 100 --width 80 --height 50 --thickness 3 --kerf 0.1 
 python boxmaker.py --length 100 --width 80 --height 50 --thickness 3 --tabtype 1 --output cnc_box.svg
 
 # Box with dividers
-python boxmaker.py --length 120 --width 100 --height 60 --div-l 2 --div-w 1 --output box_with_dividers.svg
+python boxmaker.py --length 120 --width 100 --height 60 --div_l 2 --div_w 1 --output box_with_dividers.svg
 
 # Thick material (6mm)
 python boxmaker.py --length 150 --width 100 --height 75 --thickness 6 --kerf 0.2 --tab 25 --output thick_box.svg
@@ -50,18 +50,21 @@ python boxmaker.py --length 150 --width 100 --height 75 --thickness 6 --kerf 0.2
 
 ### CLI Options
 ```
---length FLOAT      Length of box (mm)
---width FLOAT       Width of box (mm) 
---height FLOAT      Height of box (mm)
---thickness FLOAT   Material thickness (mm)
---kerf FLOAT        Kerf width (mm)
---tab FLOAT         Tab width (mm)
+--unit              Measurement Units {'mm' (default), 'in', 'cm', 'px'}
+--length FLOAT      Length of box 
+--width FLOAT       Width of box  
+--height FLOAT      Height of box 
+--thickness FLOAT   Material thickness 
+--kerf FLOAT        Kerf width 
+--tab FLOAT     Tab width 
 --style {1,2,3}     Layout style (1=diagramatic, 2=3-piece, 3=compact)
 --boxtype {1-6}     Box type (1=full, 2=no top, etc.)
 --tabtype {0,1}     Tab type (0=laser, 1=cnc/dogbone)
---div-l INT         Dividers along length
---div-w INT         Dividers along width
---inside            Dimensions are inside measurements
+--div_l INT         Dividers along length
+--div_w INT         Dividers along width
+--div_h INT         Dividers along height
+--keydiv INT        Key Dividers (none, walls, Top+Bottom, walls+top+Bottom, ...)
+--inside INT        Dimensions are inside measurements {True, false}
 --output FILE       Output SVG file
 ```
 

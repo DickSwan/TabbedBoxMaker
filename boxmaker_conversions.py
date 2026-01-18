@@ -1,0 +1,103 @@
+"""
+Convert between 'raw' (i.e. number) and pretty formats (e.g. 1px, 2.5in, 60cm, )
+"""
+
+
+# Conversion factors
+PIXELS_Per_Inch = 96
+PIXEL_PER_MM  = PIXELS_Per_Inch / 25.4
+PIXEL_PER_CM  = PIXEL_PER_MM * 10.0
+
+from boxmaker_exceptions import UUnitError
+
+global toRawNumber
+def toRawNumber(value, units : str) -> float:
+    """Convert a value with optional units to a raw number (px)
+    
+    Args:
+        value (str): Value with units (e.g., "10mm", "2.5in", "10cm", "50px", )
+    
+    Returns:
+        float: value converted to internal units (px)
+    
+    Raises:
+        UUnitError: If conversion fails
+    """    
+
+    def is_number(s) -> bool:
+        """check if parameter 's' is a numver"""
+        try:
+            float(s)
+            return True
+        except ValueError:
+            return False
+   
+    if is_number(value):
+        raw = float(value)
+        match (units):
+            case 'px':
+                numbOfPixels = raw
+            case 'in':
+                numbOfPixels = raw * PIXELS_Per_Inch
+            case 'mm':
+                numbOfPixels = raw * PIXEL_PER_MM
+            case 'cm':
+                numbOfPixels = raw * PIXEL_PER_CM
+            case _:
+                numbOfPixels = raw
+                if (units is None):
+                    raise UUnitError(f"Measurement unit type is not specified")    
+                else:
+                    raise UUnitError(f"Unknown measurement unit type '{units}'")
+                    return None    
+        return numbOfPixels    
+          
+    elif isinstance(value, str):
+        raw = value
+        if value.endswith('in'):
+            raw = float(value[:-2]) * PIXELS_Per_Inch
+        elif value.endswith('mm'):
+            raw = float(value[:-2]) * PIXEL_PER_MM
+        elif value.endswith('cm'):
+            raw = float(value[:-2]) * PIXEL_PER_CM
+        elif value.endswith('px'):
+            raw = float(value[:-2])
+        else:
+            try:
+                raw = float(value)
+            except ValueError as e:
+                raise UUnitError(f"Cannot convert '{value}' to 'float'")
+                return None
+        return raw
+      
+        
+global toPrettyValue
+def toPrettyValue(numbOfPixels : float | int | str, defaultUnit, formatUnit) -> str:
+    """Convert pixel to inkscape extension units (px, mm, cm, in)
+    
+    Args:
+        numbOfPixels: Value in pixels to convert
+        units:        String representing the measurementunits to convert to (px, mm, cm, in)
+    
+    Returns:
+        string value converted to units used internally (e.g. 10px, 78.6mm, 30cm, 5.4in)
+    """
+
+    if isinstance(numbOfPixels, str):
+        numbOfPixels = toRawNumber(numbOfPixels, defaultUnit)
+
+    match (formatUnit):
+        case 'px':
+            prettyNumber = f"{numbOfPixels:.1f}px"
+        case 'in':
+            prettyNumber = f"{(numbOfPixels / PIXELS_Per_Inch):.3f}in"
+        case 'mm':
+            prettyNumber = f"{(numbOfPixels / PIXEL_PER_MM):.1f}mm"
+        case 'cm':
+            prettyNumber = f"{(numbOfPixels / PIXEL_PER_CM):.2f}cm"
+        case None:
+            raise UUnitError(f"Nil measurement unit type '{formatUnit}'")
+        case _:
+            raise UUnitError(f"Unknown measurement unit type '{formatUnit}'")
+            return "Bad Value"
+    return prettyNumber

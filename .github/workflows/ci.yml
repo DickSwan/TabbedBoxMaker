@@ -41,7 +41,7 @@ jobs:
         echo "🔧 Testing basic CLI functionality..."
         python boxmaker.py --length 100 --width 80 --height 50 --thickness 3 --tab 12 --output test_ci.svg
         if [ -f "test_ci.svg" ]; then
-          echo "✓ CLI generated SVG successfully"
+          echo "✅ CLI generated SVG successfully"
         else
           echo "❌ CLI failed to generate SVG"
           exit 1

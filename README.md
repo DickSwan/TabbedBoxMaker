@@ -27,9 +27,9 @@ Refactored for testability and CLI support by [Bert Huijben](https://github.com/
 - **Automated Examples**: CLI examples that run automatically in CI
 
 ## About
- This tool is designed to simplify the process of making practical boxes from sheet material using almost any kind of CNC cutter (laser, plasma, water jet or mill). The box edges are "finger-jointed" or "tab-jointed", and may include press-fit dimples, internal dividers, dogbone corners (for endmill cutting), and more.
+ This tool is designed to simplify the process of making practical boxes from sheet material using almost any kind of CNC cutter (laser, plasma, water jet or mill). The box edges are "finger-jointed" or "tabs-jointed", and may include press-fit dimples, internal dividers, dogbone corners (for endmill cutting), and more.
 
- The tool works by generating each side of the box with the tab and edge sizes corrected to account for the kerf (width of cut). Each box side is composed of a group of individual lines that make up each edge of the face, as well as any other cutouts for dividers. It is recommended that you join adjacent lines in your CNC software to cut efficiently.
+ The tool works by generating each side of the box with the tab size and edge sizes corrected to account for the kerf (width of cut). Each box side is composed of a group of individual lines that make up each edge of the face, as well as any other cutouts for dividers. It is recommended that you join adjacent lines in your CNC software to cut efficiently.
 
  An additional extension which uses the same TabbedBoxMaker generator script is also included: Schroff Box Maker. The Schroff addition was created by [John Slee](https://github.com/jsleeio). If you create further derivative box generators, feel free to send me a pull request!
 
@@ -41,19 +41,19 @@ Copy `boxmaker.py`, `boxmaker_core.py`, `boxmaker_constants.py`, `boxmaker_excep
 ### As CLI Tool (New!)
 ```bash
 # Basic box (100x80x50mm, 3mm material, laser cutting)
-python boxmaker.py --length 100 --width 80 --height 50 --thickness 3 --kerf 0.1 --output my_box.svg
+python boxmaker.py --unit mm --length 100 --width 80 --height 50 --thickness 3 --kerf 0.1 --output my_box.svg
 
 # CNC milling with dogbone cuts
-python boxmaker.py --length 100 --width 80 --height 50 --thickness 3 --tabtype 1 --output cnc_box.svg
+python boxmaker.py --unit mm --length 100 --width 80 --height 50 --thickness 3 --tabtype 1 --output cnc_box.svg
 
 # Box with dividers (2 length, 1 width)
-python boxmaker.py --length 120 --width 100 --height 60 --div-l 2 --div-w 1 --output box_with_dividers.svg
+python boxmaker.py --unit mm --length 120 --width 100 --height 60 --div_l 2 --div_w 1 --output box_with_dividers.svg
 
 # Thick material (6mm plywood)
-python boxmaker.py --length 150 --width 100 --height 75 --thickness 6 --kerf 0.2 --tab 25 --output thick_box.svg
+python boxmaker.py --unit mm --length 150 --width 100 --height 75 --thickness 6 --kerf 0.2 --tab 25 --output thick_box.svg
 
 # Inside dimensions box (interior 100x80x50)
-python boxmaker.py --length 100 --width 80 --height 50 --thickness 3 --inside --output inside_box.svg
+python boxmaker.py --unit mm --length 100 --width 80 --height 50 --thickness 3 --inside 1 --output inside_box.svg
 ```
 
 ### CLI Options
@@ -67,8 +67,8 @@ python boxmaker.py --length 100 --width 80 --height 50 --thickness 3 --inside --
 --style {1,2,3}     Layout style (1=diagramatic, 2=3-piece, 3=compact)
 --boxtype {1-6}     Box type (1=full, 2=no top, etc.)
 --tabtype {0,1}     Tab type (0=laser, 1=cnc/dogbone)
---div-l INT         Dividers along length
---div-w INT         Dividers along width
+--div_l INT         Dividers along length
+--div_w INT         Dividers along width
 --inside            Dimensions are inside measurements
 --output FILE       Output SVG file
 ```

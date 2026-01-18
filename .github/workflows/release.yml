@@ -45,12 +45,12 @@ jobs:
         python boxmaker.py --length 80 --width 60 --height 40 --thickness 3 --tab 9 --kerf 0.1 --output release_validation/precision_small_box.svg
         
         # Medium workshop box
-        python boxmaker.py --length 250 --width 200 --height 150 --thickness 6 --tab 20 --div-l 3 --div-w 2 --output release_validation/workshop_organizer.svg
+        python boxmaker.py --length 250 --width 200 --height 150 --thickness 6 --tab 20 --div_l 3 --div_w 2 --output release_validation/workshop_organizer.svg
         
         # Large storage box
-        python boxmaker.py --length 500 --width 400 --height 300 --thickness 9 --tab 30 --div-l 2 --output release_validation/large_storage.svg
+        python boxmaker.py --length 500 --width 400 --height 300 --thickness 9 --tab 30 --div_l 2 --output release_validation/large_storage.svg
         
-        echo "✓ Showcase examples generated successfully"
+        echo "✅ Showcase examples generated successfully"
         
     - name: Validate all generated files
       run: |
@@ -67,7 +67,7 @@ jobs:
         for file in test_results/*.svg test_assets/*.svg release_validation/*.svg; do
           if [ -f "$file" ]; then
             if grep -q "<svg" "$file" && grep -q "</svg>" "$file"; then
-              echo "✓ $file: Valid SVG structure"
+              echo "✅ $file: Valid SVG structure"
             else
               echo "❌ $file: Invalid SVG structure"
               exit 1
