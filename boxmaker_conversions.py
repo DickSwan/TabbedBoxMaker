@@ -8,10 +8,12 @@ PIXELS_Per_Inch = 96
 PIXEL_PER_MM  = PIXELS_Per_Inch / 25.4
 PIXEL_PER_CM  = PIXEL_PER_MM * 10.0
 
+from unittest import case
+
 from boxmaker_exceptions import UUnitError
 
-global toRawNumber
-def toRawNumber(value, units : str) -> float:
+global toPixels
+def toPixels(value, units : str) -> float:
     """Convert a value with optional units to a raw number (px)
     
     Args:
@@ -54,20 +56,22 @@ def toRawNumber(value, units : str) -> float:
           
     elif isinstance(value, str):
         raw = value
-        if value.endswith('in'):
-            raw = float(value[:-2]) * PIXELS_Per_Inch
-        elif value.endswith('mm'):
-            raw = float(value[:-2]) * PIXEL_PER_MM
-        elif value.endswith('cm'):
-            raw = float(value[:-2]) * PIXEL_PER_CM
-        elif value.endswith('px'):
-            raw = float(value[:-2])
-        else:
-            try:
-                raw = float(value)
-            except ValueError as e:
-                raise UUnitError(f"Cannot convert '{value}' to 'float'")
-                return None
+        units = value[-2:]
+        match (units):
+            case 'in': 
+                raw = float(value[:-2]) * PIXELS_Per_Inch
+            case 'mm':
+                raw = float(value[:-2]) * PIXEL_PER_MM
+            case 'cm':
+                raw = float(value[:-2]) * PIXEL_PER_CM
+            case 'px':
+                raw = float(value[:-2])
+            case _:
+                try:
+                    raw = float(value)
+                except ValueError as e:
+                    raise UUnitError(f"Cannot convert '{value}' to 'float'")
+                    return None
         return raw
       
         
@@ -84,7 +88,7 @@ def toPrettyValue(numbOfPixels : float | int | str, defaultUnit, formatUnit) -> 
     """
 
     if isinstance(numbOfPixels, str):
-        numbOfPixels = toRawNumber(numbOfPixels, defaultUnit)
+        numbOfPixels = toPixels(numbOfPixels, defaultUnit)
 
     match (formatUnit):
         case 'px':

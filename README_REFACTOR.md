@@ -39,9 +39,9 @@ Copy `boxmaker.py`, `boxmaker_core.py`, and `boxmaker.inx` to your Inkscape exte
 python boxmaker.py --length 100 --width 80 --height 50 --thickness 3 --kerf 0.1 --output my_box.svg
 
 # CNC milling with dogbone cuts
-python boxmaker.py --length 100 --width 80 --height 50 --thickness 3 --tabtype 1 --output cnc_box.svg
+python boxmaker.py --length 100 --width 80 --height 50 --thickness 3 --CNC --output cnc_box.svg
 
-# Box with dividers
+# Box /w dividers
 python boxmaker.py --length 120 --width 100 --height 60 --div_l 2 --div_w 1 --output box_with_dividers.svg
 
 # Thick material (6mm)
@@ -56,10 +56,10 @@ python boxmaker.py --length 150 --width 100 --height 75 --thickness 6 --kerf 0.2
 --height FLOAT      Height of box 
 --thickness FLOAT   Material thickness 
 --kerf FLOAT        Kerf width 
---tab FLOAT     Tab width 
+--tab FLOAT         Tab width 
 --style {1,2,3}     Layout style (1=diagramatic, 2=3-piece, 3=compact)
 --boxtype {1-6}     Box type (1=full, 2=no top, etc.)
---tabtype {0,1}     Tab type (0=laser, 1=cnc/dogbone)
+--dogbone {0,1}     Tab type (False=laser, True=CNC/dogbone)
 --div_l INT         Dividers along length
 --div_w INT         Dividers along width
 --div_h INT         Dividers along height
@@ -77,7 +77,7 @@ python test_boxmaker.py
 
 This tests:
 - ✅ Basic box generation
-- ✅ Boxes with dividers  
+- ✅ Boxes /w dividers  
 - ✅ Different material thicknesses
 - ✅ Laser vs CNC cutting modes
 - ✅ SVG file generation

@@ -5,7 +5,7 @@
 
 	<hbox>
 		<vbox>
-			<label>Dimensions</label>
+			<label appearance="header">Dimensions</label>
 			<separator/>
 			<param name="unit" _gui-text="    Units" type="optiongroup" appearance="combo">
 				<option value="in">in</option>
@@ -19,14 +19,14 @@
 			<param name="depth" type="float" precision="3"  min="0.0" max="10000.0" _gui-text="    Depth">5</param>
 
 			<spacer/>
-			<label>Tabs</label>
+			<label appearance="header">Tabs</label>
 			<separator/>
 		</vbox>
 		<spacer/>
 		<separator/>
 		<spacer/>
 		<vbox>
-			<label>Line and kerf</label>
+			<label appearance="header">Line and Kerf</label>
 			<separator/>
 			<param name="hairline" type="optiongroup" _gui-text="    Line Thickness" appearance="combo">
 				<_option value="0">Default</_option>
@@ -37,7 +37,7 @@
 			<param name="kerf" type="float" precision="3"  min="0.0" max="10000.0" _gui-text="    Kerf (cut width)">0.015</param>
 
 			<spacer/>
-			<label>Layout</label>
+			<label appearance="header">Layout</label>
 			<separator/>
 
 			<param name="boxtop" _gui-text="    Box Top" type="optiongroup" appearance="combo">

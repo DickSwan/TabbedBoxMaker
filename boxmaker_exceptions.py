@@ -30,6 +30,10 @@ class ValueError(BoxMakerError):
     """Raised when there's invalid value configuration is invalid"""
     pass
 
+class SoftwareError(BoxMakerError):
+    """Raised when software detects an invalid state"""
+    pass
+
 def printWarning(exceptionMsg : str):
     # self.log(f"Warning: 'f{exceptionMsg}'")
     sys.log(f"Warning: 'f{exceptionMsg}'")
@@ -38,7 +42,7 @@ def printWarning(exceptionMsg : str):
 
 def printError(exceptionMsg : str):
     # self.log(f"Error: 'f{exceptionMsg}'")    
-    # sys.log(f"Error: 'f{exceptionMsg}'")
+    sys.log(f"Error: 'f{exceptionMsg}'")
     print(f"Error: {exceptionMsg}")
     return
 
@@ -48,7 +52,7 @@ def check_validity_of_SVG_box(svg : str) -> None:
     """
     try:
         assert ('<g' in svg) and ('</g' in svg),        "Generated SVG should contain <group> elements"
-        assert ('<path' in svg) or ('<polyline' in svg),"Generated SVG should contain <path> elements"
+        assert ('<path' in svg) or ('<polygon' in svg),"Generated SVG should contain <path> elements"
 
     except AssertionError as e:
         print(f"❌ Error: {e}")
@@ -61,7 +65,7 @@ def check_validity_of_SVG_file(svg : str) -> None:
     """
     check_validity_of_SVG_box(svg)
     try:
-        assert ('<path' in svg) or ('<polyline' in svg),"Generated SVG should contain <path> elements"
+        assert ('<path' in svg) or ('<polygon' in svg),"Generated SVG should contain <path> elements"
         assert '<svg' in svg,                           "Generated SVG should contain <svg> element"
         assert '</svg>' in svg,                         "Generated SVG should end with </svg>' closing tag"
 

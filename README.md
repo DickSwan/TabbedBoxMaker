@@ -44,9 +44,9 @@ Copy `boxmaker.py`, `boxmaker_core.py`, `boxmaker_constants.py`, `boxmaker_excep
 python boxmaker.py --unit mm --length 100 --width 80 --height 50 --thickness 3 --kerf 0.1 --output my_box.svg
 
 # CNC milling with dogbone cuts
-python boxmaker.py --unit mm --length 100 --width 80 --height 50 --thickness 3 --tabtype 1 --output cnc_box.svg
+python boxmaker.py --unit mm --length 100 --width 80 --height 50 --thickness 3 --CNC --output cnc_box.svg
 
-# Box with dividers (2 length, 1 width)
+# Box /w dividers (2 length, 1 width)
 python boxmaker.py --unit mm --length 120 --width 100 --height 60 --div_l 2 --div_w 1 --output box_with_dividers.svg
 
 # Thick material (6mm plywood)
@@ -66,7 +66,7 @@ python boxmaker.py --unit mm --length 100 --width 80 --height 50 --thickness 3 -
 --tab FLOAT         Tab width (mm)
 --style {1,2,3}     Layout style (1=diagramatic, 2=3-piece, 3=compact)
 --boxtype {1-6}     Box type (1=full, 2=no top, etc.)
---tabtype {0,1}     Tab type (0=laser, 1=cnc/dogbone)
+--dogbone           Tab type (False=laser, True=CNC/dogbone)
 --div_l INT         Dividers along length
 --div_w INT         Dividers along width
 --inside            Dimensions are inside measurements
@@ -97,7 +97,7 @@ python pre_commit_test.py
 
 ### Test Coverage
 - ✅ Basic box generation (multiple sizes)
-- ✅ Boxes with dividers (various configurations)
+- ✅ Boxes /w dividers (various configurations)
 - ✅ Different material thicknesses (3mm, 6mm)
 - ✅ Laser vs CNC cutting modes
 - ✅ Layout styles and box types

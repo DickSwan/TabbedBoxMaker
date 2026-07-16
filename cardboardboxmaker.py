@@ -49,7 +49,7 @@ def newGroup(canvas):
     
 def getLine(XYstring,stroke="black"):
   line = inkex.PathElement()
-  line.toRawNumber
+  line.toPixels
   line.path = XYstring
   #inkex.etree.SubElement(parent, inkex.addNS('path','svg'), drw)
   return line
@@ -211,208 +211,216 @@ def boxedge(hh,ww,dd,k2,t5,t2,sidetype,topside,sidenumber):
     return h
 
 class BoxMaker(inkex.Effect):
-  def __init__(self):
-      # Call the base class constructor.
-      inkex.Effect.__init__(self)
-      # Define options
-      self.arg_parser.add_argument('--unit',     action='store',type=str,   dest='unit',     default='mm', help = 'Measure Units')
-      self.arg_parser.add_argument('--width',    action='store',type=float, dest='width',    default=100,  help = 'Width of Box')
-      self.arg_parser.add_argument('--depth',    action='store',type=float, dest='depth',    default=100,  help = 'Depth of Box')
-      self.arg_parser.add_argument('--height',   action='store',type=float, dest='height',   default=100,  help = 'Height of Box')
-      self.arg_parser.add_argument('--hairline', action='store',type=int,   dest='hairline', default=0,    help = 'Line Thickness')
-      self.arg_parser.add_argument('--thickness',action='store',type=float, dest='thickness',default=10,   help = 'Thickness of Material')
-      self.arg_parser.add_argument('--kerf',     action='store',type=float, dest='kerf',     default=0.5,  help = 'Kerf (width of cut)')
-      self.arg_parser.add_argument('--boxtype',  action='store',type=int,   dest='boxtype',  default=25,   help = 'Box type')
-      self.arg_parser.add_argument('--boxtop',   action='store',type=int,   dest='boxtop',   default=25,   help = 'Box Top')
-      self.arg_parser.add_argument('--boxbottom',action='store',type=int,   dest='boxbottom',default=25,   help = 'Box Bottom')
-      self.arg_parser.add_argument('--sidetab',  action='store',type=str,   dest='sidetab',                help = 'Side Tab')
-      self.arg_parser.add_argument('--foldlines',action='store',type=str,   dest='foldlines',              help = 'Add Cut Lines')
+    def __init__(self):
+        # Call the base class constructor.
+        inkex.Effect.__init__(self)
+        # Define options
 
-  def effect(self):
-    global group,nomTab,equalTabs,tabsymmetry,dimpleheight,dimplelength,thickness,kerf,halfkerf,dogbone,div_l,div_w,hairline,stroke_width,keydivwalls,keydivfloor
-    
-        # Get access to main SVG document element and get its dimensions.
-    svg = self.svg
-    svg = self.document.getroot()
-    
-        # Get the attributes:
-    #inkex.utils.errormsg("Testing")
-    widthDoc  = self.svg.unittouu(svg.get('width'))
-    heightDoc = self.svg.unittouu(svg.get('height'))
-    group = newGroup(self)
-    unit = self.options.unit
-    boxtop = self.options.boxtop
-    boxbottom = self.options.boxbottom
+        cmdPrefix = "--"
 
-    # Set the line thickness
+        def add_arg(name, **kwargs):
+            temp = cmdPrefix + name
+            self.arg_parser.add_argument(temp, action = "store", **kwargs)
 
-    if self.options.hairline:
-        stroke_width=self.svg.unittouu(hAIRLINE_STROKE)
-    else:
-        stroke_width=self.svg.unittouu(NORMAL_STROKE)
+        add_arg('unit',     type=str,   dest='unit',     default='mm', help = 'Measure Units')
+        add_arg('width',    type=float, dest='width',    default=100,  help = 'Width of Box')
+        add_arg('depth',    type=float, dest='depth',    default=100,  help = 'Depth of Box')
+        add_arg('height',   type=float, dest='height',   default=100,  help = 'Height of Box')
+        add_arg('hairline', type=int,   dest='hairline', default=0,    help = 'Line Thickness')
+        add_arg('thickness',type=float, dest='thickness',default=10,   help = 'Thickness of Material')
+        add_arg('kerf',     type=float, dest='kerf',     default=0.5,  help = 'Kerf (width of cut)')
+        add_arg('boxtype',  type=int,   dest='boxtype',  default=25,   help = 'Box type')
+        add_arg('boxtop',   type=int,   dest='boxtop',   default=25,   help = 'Box Top')
+        add_arg('boxbottom',type=int,   dest='boxbottom',default=25,   help = 'Box Bottom')
+        add_arg('sidetab',  type=str,   dest='sidetab',                help = 'Side Tab')
+        add_arg('foldlines',type=str,   dest='foldlines',              help = 'Add Cut Lines')
 
-    hh=self.svg.unittouu(str(self.options.height)+unit)
-    ww=self.svg.unittouu(str(self.options.width)+unit)
-    dd=self.svg.unittouu(str(self.options.depth)+unit)
-    t2=self.svg.unittouu(str(self.options.thickness*2)+unit)
-    t5=self.svg.unittouu(str(self.options.thickness*5)+unit)
-    k=self.svg.unittouu(str(self.options.kerf)+unit)
-    k1=self.svg.unittouu(str(self.options.kerf)+unit)
-    k2 = k1*2
+    def effect(self):
+        global group,nomTab,equalTabs,tabsymmetry,dimpleheight,dimplelength,thickness,kerf,halfkerf,dogbone,\
+            hairline,stroke_width,keydivwalls,keydivfloor
+        
+            # Get access to main SVG document element and get its dimensions.
+        svg = self.svg
+        svg = self.document.getroot()
+        
+            # Get the attributes:
+        #inkex.utils.errormsg("Testing")
+        widthDoc  = self.svg.unittouu(svg.get('width'))
+        heightDoc = self.svg.unittouu(svg.get('height'))
+        group = newGroup(self)
+        unit = self.options.unit
+        boxtop = self.options.boxtop
+        boxbottom = self.options.boxbottom
 
-    if ((boxtop==4) or (boxbottom==4)) and ((dd*3) > ww):
-        inkex.utils.errormsg("For locking folds, width must be at least 3x the depth")
-        return
+        # Set the line thickness
 
-    h=f"M {-k},{-k} "
-    # First Side
-    h+= boxedge(hh,ww,dd,k2,t5,t2,boxtop,True,1)
-    h+= boxedge(hh,ww,dd,k2,t5,t2,boxtop,True,2)
-    h+= boxedge(hh,ww,dd,k2,t5,t2,boxtop,True,3)
-    h+= boxedge(hh,ww,dd,k2,t5,t2,boxtop,True,4)
-
-
-    ## RIGHT EDGE 
-
-    # Add tab size along right edge if wanted (else, straight edge)
-    if self.options.sidetab == "true":
-        if (boxtop == 1):
-            h+=f"l {t5},{t2} l 0,{t2*2} "
+        if self.options.hairline:
+            stroke_width = self.svg.unittouu(hAIRLINE_STROKE)
         else:
-            h+=f"l 0,{t2+k2} l {-t2},0"
-            h+=f"l 0,{t2-k2} a {(t2-k2)/2} {(t2-k2)/2} 180 1 0 {t2-k2},0 " # Trailing Vertical Fold Notch
-            h+=f"l {t5+k2},{t2} "
-        h+=f"l 0,{hh+k2-(6*t2)} "
+            stroke_width = self.svg.unittouu(NORMAL_STROKE)
 
-        if (boxbottom == 1):
-            h+=f"l 0,{t2*2} l {-1*(t5)},{t2} "
+        hh = self.svg.unittouu(str(self.options.height) + unit)
+        ww = self.svg.unittouu(str(self.options.width) + unit)
+        dd = self.svg.unittouu(str(self.options.depth) + unit)
+        t2 = self.svg.unittouu(str(self.options.thickness*2) + unit)
+        t5 = self.svg.unittouu(str(self.options.thickness*5) + unit)
+        k = self.svg.unittouu(str(self.options.kerf) + unit)
+        k1 = self.svg.unittouu(str(self.options.kerf) + unit)
+        k2 = k1*2
+
+        if ((boxtop==4) or (boxbottom==4)) and ((dd*3) > ww):
+            inkex.utils.errormsg("For locking folds, width must be at least 3x the depth")
+            return
+
+        h=f"M {-k},{-k} "
+        # First Side
+        h+= boxedge(hh,ww,dd,k2,t5,t2,boxtop,True,1)
+        h+= boxedge(hh,ww,dd,k2,t5,t2,boxtop,True,2)
+        h+= boxedge(hh,ww,dd,k2,t5,t2,boxtop,True,3)
+        h+= boxedge(hh,ww,dd,k2,t5,t2,boxtop,True,4)
+
+
+        ## RIGHT EDGE 
+
+        # Add tab size along right edge if wanted (else, straight edge)
+        if self.options.sidetab == "true":
+            if (boxtop == 1):
+                h+=f"l {t5},{t2} l 0,{t2*2} "
+            else:
+                h+=f"l 0,{t2+k2} l {-t2},0"
+                h+=f"l 0,{t2-k2} a {(t2-k2)/2} {(t2-k2)/2} 180 1 0 {t2-k2},0 " # Trailing Vertical Fold Notch
+                h+=f"l {t5+k2},{t2} "
+            h+=f"l 0,{hh+k2-(6*t2)} "
+
+            if (boxbottom == 1):
+                h+=f"l 0,{t2*2} l {-1*(t5)},{t2} "
+            else:
+                h+=f"l {-(t5+k2)},{t2} "
+                h+=f"a {(t2-k2)/2} {(t2-k2)/2} 180 1 0 {-1*(t2-k2)},0 l 0,{t2-k2} " # Trailing Vertical Fold Notch
+                h+=f"l {t2},0 l 0,{t2+k2} "
         else:
-            h+=f"l {-(t5+k2)},{t2} "
-            h+=f"a {(t2-k2)/2} {(t2-k2)/2} 180 1 0 {-1*(t2-k2)},0 l 0,{t2-k2} " # Trailing Vertical Fold Notch
-            h+=f"l {t2},0 l 0,{t2+k2} "
-    else:
-        h+=f"l 0,{hh+k2} "
+            h+=f"l 0,{hh+k2} "
 
 
-    ## BOTTOM SIDE
+        ## BOTTOM SIDE
 
-    h+= boxedge(hh,ww,dd,k2,t5,t2,boxbottom,False,4)
-    h+= boxedge(hh,ww,dd,k2,t5,t2,boxbottom,False,3)
-    h+= boxedge(hh,ww,dd,k2,t5,t2,boxbottom,False,2)
-    h+= boxedge(hh,ww,dd,k2,t5,t2,boxbottom,False,1)
+        h+= boxedge(hh,ww,dd,k2,t5,t2,boxbottom,False,4)
+        h+= boxedge(hh,ww,dd,k2,t5,t2,boxbottom,False,3)
+        h+= boxedge(hh,ww,dd,k2,t5,t2,boxbottom,False,2)
+        h+= boxedge(hh,ww,dd,k2,t5,t2,boxbottom,False,1)
 
-    h+=f"Z"
-    group.add(getLine(h))
+        h+=f"Z"
+        group.add(getLine(h))
 
 
-    ## If we had top foldover tabs, add the slots for them
-    ## but ONLY if there is a box bottom to draw them on
-    t= t2/2
-    if (boxtop==2) and (boxbottom != 1):
-        dd3 = ((dd-(2*t2))/3)
-        ww3 = ((ww-(2*t2))/3)
-        wd3 = dd3
-        o=ww + t2 + wd3 +  k2 + (t2/2)
-        for i in range (1,4):
-            h=f"M {o-k},{hh+(t/4)+k} "
-            h+=f"l {wd3+t2-k2},0 "
-            h+=f"l 0,{(t*1.5)-k2} "
-            h+=f"l {-wd3+k2-t2},0 "
-            h+=f"l 0,{(-t*1.5)+k2} "
+        ## If we had top foldover tabs, add the slots for them
+        ## but ONLY if there is a box bottom to draw them on
+        t = t2/2
+        if (boxtop==2) and (boxbottom != 1):
+            dd3 = ((dd-(2*t2))/3)
+            ww3 = ((ww-(2*t2))/3)
+            wd3 = dd3
+            o=ww + t2 + wd3 +  k2 + (t2/2)
+            for i in range (1,4):
+                h=f"M {o-k},{hh+(t/4)+k} "
+                h+=f"l {wd3+t2-k2},0 "
+                h+=f"l 0,{(t*1.5)-k2} "
+                h+=f"l {-wd3+k2-t2},0 "
+                h+=f"l 0,{(-t*1.5)+k2} "
+                h+="Z"
+                group.add(getLine(h))
+                if (i==1):
+                    o += dd3 + dd3 + ww3
+                    wd3 = ww3
+                else:
+                    o += ww3 + ww3 + dd3
+                    wd3 = dd3
+                o += t5 + t
+
+        # Draw slots for locking top
+        if (boxtop == 5):
+            wd3 = ((ww-(2*t2))/3)
+            h=f"M {(ww/3)+(k/2)},{-dd-(t2)+k} "
+            h+=f"l {wd3+t2-k},0 "
+            h+=f"a {(t*1.0)-k2} {(t*1.0)-k2} 180 0 1 0,{(t*2.5)-k2} " # Trailing Horizontal Fold Notch
+            #h+=f"l 0,{(t*2.5)-k2} "
+            h+=f"l {-wd3+k-t2},0 "
+            #h+=f"l 0,{(-t*2.5)+k2} "
+            h+=f"a {(t*1.0)-k2} {(t*1.0)-k2} 180 0 1 0,{(-t*2.5)+k2} " # Trailing Horizontal Fold Notch
             h+="Z"
             group.add(getLine(h))
-            if (i==1):
-                o += dd3 + dd3 + ww3
-                wd3 = ww3
-            else:
-                o += ww3 + ww3 + dd3
-                wd3 = dd3
-            o += t5 + t
-
-    # Draw slots for locking top
-    if (boxtop == 5):
-      wd3 = ((ww-(2*t2))/3)
-      h=f"M {(ww/3)+(k/2)},{-dd-(t2)+k} "
-      h+=f"l {wd3+t2-k},0 "
-      h+=f"a {(t*1.0)-k2} {(t*1.0)-k2} 180 0 1 0,{(t*2.5)-k2} " # Trailing Horizontal Fold Notch
-      #h+=f"l 0,{(t*2.5)-k2} "
-      h+=f"l {-wd3+k-t2},0 "
-      #h+=f"l 0,{(-t*2.5)+k2} "
-      h+=f"a {(t*1.0)-k2} {(t*1.0)-k2} 180 0 1 0,{(-t*2.5)+k2} " # Trailing Horizontal Fold Notch
-      h+="Z"
-      group.add(getLine(h))
 
 
-    ## If we wanted fold lines - add them
-    if self.options.foldlines == "true":
+        ## If we wanted fold lines - add them
+        if self.options.foldlines == "true":
 
-        # Draw horizontal lines for top and/or bottom tabs
-        # Only needed when there is a top or bottom to fold over
+            # Draw horizontal lines for top and/or bottom tabs
+            # Only needed when there is a top or bottom to fold over
 
-        sides = []
-        if (boxtop != 1):
-            sides.append([boxtop,-t])
-        if (boxbottom != 1):
-            sides.append([boxbottom,t+hh])
+            sides = []
+            if (boxtop != 1):
+                sides.append([boxtop,-t])
+            if (boxbottom != 1):
+                sides.append([boxbottom,t+hh])
 
-        for (box,yy) in sides:
+            for (box,yy) in sides:
 
-            # First Side
-            h=f"M {t5},{yy} "
-            h+=f"l {ww-t2-t2-(t2/2)-t5},0"
-            group.add(getLine(h,stroke='#0000ff'))
-
-            if (box == 2):
-                yy -= t
-
-            # Second Side
-            h=f"M {ww+t2+t5},{yy} "
-            h+=f"l {dd-t2-t2-(t2/2)-t5},0"
-            group.add(getLine(h,stroke='#0000ff'))
-
-            # Third Side
-            h=f"M {ww+t2+t5 + dd+t2},{yy} "
-            h+=f"l {ww-t2-t2-(t2/2)-t5},0"
-            group.add(getLine(h,stroke='#0000ff'))
-
-            # Fourth Side
-            h=f"M {ww+t2+t5 + dd+t2 + ww+t2},{yy} "
-            h+=f"l {dd-t2-t2-(t2/2)-t5},0"
-            group.add(getLine(h,stroke='#0000ff'))
-
-            if (box == 2):
-                #h=f"M {ww+t2+t5 + dd+t2 + ww+t2},{yy} "
-                #h+=f"l {dd-t2-t2-(t2/2)-t5},0"
-                #group.add(getLine(h,stroke='#0000ff'))
-                h=f"M {t5+t5},{-1*(dd+t2+(t2/2))} "
-                h+=f"l {ww-(4*t5)},0 "
+                # First Side
+                h=f"M {t5},{yy} "
+                h+=f"l {ww-t2-t2-(t2/2)-t5},0"
                 group.add(getLine(h,stroke='#0000ff'))
 
-        # Draw Vertical Ones
-        # First Side
-        x = ww+t+hh-(2*t5)
-        h=f"M {ww+t},{t5} "
-        h+=f"l 0,{hh-(2*t5)}"
-        group.add(getLine(h,stroke='#0000ff'))
+                if (box == 2):
+                    yy -= t
 
-        h=f"M {ww+t+dd+t2},{t5} "
-        h+=f"l 0,{hh-(2*t5)}"
-        group.add(getLine(h,stroke='#0000ff'))
+                # Second Side
+                h=f"M {ww+t2+t5},{yy} "
+                h+=f"l {dd-t2-t2-(t2/2)-t5},0"
+                group.add(getLine(h,stroke='#0000ff'))
 
-        h=f"M {ww+t+dd+t2+ww+t2},{t5} "
-        h+=f"l 0,{hh-(2*t5)}"
-        group.add(getLine(h,stroke='#0000ff'))
+                # Third Side
+                h=f"M {ww+t2+t5 + dd+t2},{yy} "
+                h+=f"l {ww-t2-t2-(t2/2)-t5},0"
+                group.add(getLine(h,stroke='#0000ff'))
+
+                # Fourth Side
+                h=f"M {ww+t2+t5 + dd+t2 + ww+t2},{yy} "
+                h+=f"l {dd-t2-t2-(t2/2)-t5},0"
+                group.add(getLine(h,stroke='#0000ff'))
+
+                if (box == 2):
+                    #h=f"M {ww+t2+t5 + dd+t2 + ww+t2},{yy} "
+                    #h+=f"l {dd-t2-t2-(t2/2)-t5},0"
+                    #group.add(getLine(h,stroke='#0000ff'))
+                    h=f"M {t5+t5},{-1*(dd+t2+(t2/2))} "
+                    h+=f"l {ww-(4*t5)},0 "
+                    group.add(getLine(h,stroke='#0000ff'))
+
+            # Draw Vertical Ones
+            # First Side
+            x = ww+t+hh-(2*t5)
+            h=f"M {ww+t},{t5} "
+            h+=f"l 0,{hh-(2*t5)}"
+            group.add(getLine(h,stroke='#0000ff'))
+
+            h=f"M {ww+t+dd+t2},{t5} "
+            h+=f"l 0,{hh-(2*t5)}"
+            group.add(getLine(h,stroke='#0000ff'))
+
+            h=f"M {ww+t+dd+t2+ww+t2},{t5} "
+            h+=f"l 0,{hh-(2*t5)}"
+            group.add(getLine(h,stroke='#0000ff'))
 
 
-        # Tab only if selected
-        if self.options.sidetab == "true":
-            h=f"M {ww+t+dd+t2+ww+t2+dd},{t5+t2} "
-            h+=f"l 0,{hh-(t5+t2+t5+t2)}"
-            group.add(getLine(h,stroke='#ff0000'))
+            # Tab only if selected
+            if self.options.sidetab == "true":
+                h=f"M {ww+t+dd+t2+ww+t2+dd},{t5+t2} "
+                h+=f"l 0,{hh-(t5+t2+t5+t2)}"
+                group.add(getLine(h,stroke='#ff0000'))
 
-    ## End Fold Lines
+        ## End Fold Lines
 
-    return
+        return
     
 
 # Create effect instance and apply it.

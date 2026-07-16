@@ -8,6 +8,7 @@ import os
 import sys
 import tempfile
 from pathlib import Path
+from unittest import result
 
 # Add the current directory to the path to import our modules
 sys.path.insert(0, str(Path(__file__).parent))
@@ -18,8 +19,7 @@ from boxmaker_exceptions import (
     check_validity_of_SVG_file)
 
 from boxmaker_constants import (
-    DEFAULT_FILL_COLOR, BoxType, TabType, LayoutStyle
-)
+    DEFAULT_FILL_COLOR, BoxType, LayoutStyle)
 
 def check_for_bad_parms_failed(test_name : str,  **kwargs) -> bool:
     """Run a test that should fail due to error conditions. Returns 'True" if failed"""
@@ -31,7 +31,7 @@ def check_for_bad_parms_failed(test_name : str,  **kwargs) -> bool:
         svg = core.generate_file_svg()
         
         # the test should have failed and generated an Exception
-        print(f"    ❌ Test 'Check for {test_name}' Failed:")
+        print(f"    ❌ Test Check for '{test_name}' Failed:")
         return True
 
     except TabSizeError:
@@ -43,10 +43,10 @@ def check_for_bad_parms_failed(test_name : str,  **kwargs) -> bool:
     
     except Exception as e:
         # unhandled exception type
-        print(f"    ❌ Test 'Check for {test_name}' Failed:")
+        print(f"    ❌ Test error condition '{test_name}' Failed:")
         return True
     
-    print(f"    ✅ Test 'Check for {test_name}' Passed:")
+    print(f"    ✅ Test error condition '{test_name}' Passed:")
     return False
        
 def test_for_success(test_name : str, write_temp_file : bool = False, **kwargs) -> bool:
@@ -57,7 +57,7 @@ def test_for_success(test_name : str, write_temp_file : bool = False, **kwargs) 
         core.setParametersForCLI(**kwargs)
         svg = core.generate_file_svg()
         if (write_temp_file):
-            # Write to temporary file to test file I/O
+            # Optionally Write to temporary file to test file I/O
 
             with tempfile.NamedTemporaryFile(mode='w', suffix='.svg', delete=False) as f:
                 f.write(svg)
@@ -81,24 +81,29 @@ def test_for_success(test_name : str, write_temp_file : bool = False, **kwargs) 
 
 def test_basic_box() -> bool:
     """Test generation of several basic boxes"""
-    print("Testing generation of several basic boxes...")
+    print("XXXX")
+    print("\nTesting generation of several basic boxes...")
 
     failed = False
     if not test_for_success("SVG File Write", True, length=100.0, width=80.0, height=50.0, thickness=3.0, kerf=0.1, tab=15.0):
         failed = True
-    if not test_for_success("Basic Box", False, length=100.0, width=80.0, height=50.0, thickness=3.0, kerf=0.1, tab=15.0, tabtype = TabType.LASER):
+    if not test_for_success("Basic Box", False, length=100.0, width=80.0, height=50.0, thickness=3.0, kerf=0.1, tab=15.0, laser=True):
         failed = True
-    if not test_for_success("Box with 3 x 1 dividers", False, length=120.0, width=100.0, height=60.0, thickness=3.0, kerf=0.1, tab=20.0, div_l=3, div_w=1, tabtype = TabType.LASER):
+    if not test_for_success("Box with 3 x 1 dividers", False, length=120.0, width=100.0, height=60.0, thickness=3.0, kerf=0.1, tab=20.0, div_l=3, div_w=1, laser=True):
         failed = True
-    if not test_for_success("6mm vs 3mm material thickness", False, length=150.0, width=100.0, height=75.0, thickness=6.0, kerf=0.2, tab=25.0, tabtype = TabType.LASER):
+    if not test_for_success("6mm vs 3mm material thickness", False, length=150.0, width=100.0, height=75.0, thickness=6.0, kerf=0.2, tab=25.0, laser=True):
         failed = True
 
-    if not test_for_success("Box with Dividers", False, length=200, width=250, height=100, thickness=3, kerf=0.1, tab=12,  div_l=3):  # 3 compartments in length direction
+    if not test_for_success("Box /w dividers", False, length=200, width=250, height=100, thickness=3, kerf=0.1, tab=12,  div_l=3): 
         failed = True   
     if not test_for_success("Thin Tabs", False, length=200, width=250, height=100, thickness=6, tab=4, div_l=3):
        failed = True
     if not test_for_success("Large Box with Large Tabs", False, length=600, width=400, height=300, thickness=6, tab=60): 
        failed = True
+
+    if not test_for_success("3D-Layout Style", False, length=100.0, width=80.0, height=50.0, thickness=3.0, kerf=0.1, tab=15.0, layout=LayoutStyle.THREE_D):
+        failed = True
+   
 
     if failed:
         print("❌ Some Basic Box configurations failed")
@@ -115,14 +120,29 @@ def test_error_conditions() -> bool:
     if check_for_bad_parms_failed("Zero Dimensions", length=0, width=100, height=50):
         failed = True
 
+    # Test for minimum dogbone kerf size (1mm) with CNC tab type
+    if check_for_bad_parms_failed("Minimum Dogbone Kerf Size", laser=True, kerf="1mm", length=100, width=100, height=50):
+        failed = True
+
     # 200x250x100mm box with 80mm tabs (larger than 100mm/3 = 33mm)
     if check_for_bad_parms_failed("Oversize Tabs", length=200, width=250, height=100, tab=80, thickness=3):
+        failed = True
+    
+    if check_for_bad_parms_failed("Dividers on three axis", length=200, width=250, height=100, tab=80, div_l=0, div_w=1, div_h=3, thickness=3):
         failed = True
     
     # Test for thick materials -- 3.5cm
     # Small 6cm x 6cm x 6cm box with 3.5cm thickness (more than half)
     #    should fail because (3.5cm / 2) < 1.9cm
     if check_for_bad_parms_failed("Excessive Material Thickness", length=60, width=60, height=60, thickness=35, tab=19):  # 19mm < 20mm (60/3) and > 17.5mm (35*0.5)
+        failed = True
+    
+    # Test dimension too small (should fail)
+    if check_for_bad_parms_failed("Dimensions too small", length=20, width=50, height=40, thickness=35, tab=19): 
+        failed = True
+
+    # Test tab size too large (should fail)  
+    if check_for_bad_parms_failed("Tab size too large", unit='mm', length=100, width=100, height=100, thickness=3, tab=50):  
         failed = True
     
     if failed:
@@ -136,9 +156,11 @@ def test_box_layouts() -> bool:
     """Test different box layouts"""
     print("Testing different box layouts...")
     
-    layouts =  [("Separated Layout", LayoutStyle.SEPARATED), 
-                ("Nested Layout",    LayoutStyle.NESTED),
-                ("Inline Layout",    LayoutStyle.COMPACT)]
+    layouts =  [("Separated Layout",        LayoutStyle.SEPARATED), 
+                ("Nested Layout",           LayoutStyle.NESTED),
+                ("Inline Layout",           LayoutStyle.COMPACT),
+                ("3-D Perspective Layout",  LayoutStyle.THREE_D),
+                ("Debug Layout",            LayoutStyle.DEBUG)]
     
     failed = False
     for layout_name, layout_type  in layouts:
@@ -146,7 +168,7 @@ def test_box_layouts() -> bool:
             failed = True
     
     if failed:
-        print("❌ Some laout tests failed")
+        print("❌ Some layout tests failed")
     else:
         print("✅ All layout tests passed")
     return True
@@ -159,14 +181,14 @@ def test_cnc_vs_laser() -> bool:
         # Test laser cutting
         core_laser = BoxMakerCore()
         core_laser.setParametersForCLI(
-            length=100.0, width=80.0, height=50.0, thickness=3.0, kerf=0.1, tab=15.0, tabtype = TabType.LASER
+            length=100.0, width=80.0, height=50.0, thickness=3.0, kerf=0.1, tab=15.0, laser=True
         )
         result_laser = core_laser.generate_file_svg()
         
         # Test CNC cutting (dogbone)
         core_cnc = BoxMakerCore()
         core_cnc.setParametersForCLI(
-            length=100.0, width=80.0, height=50.0, thickness=3.0, kerf=0.1, tab=15.0, tabtype = TabType.CNC
+            length=100.0, width=80.0, height=50.0, thickness=3.0, tab=15.0, kerf = "2", CNC=True
         )
         result_cnc = core_cnc.generate_file_svg()
         
@@ -195,30 +217,30 @@ def test_save_test_files() -> bool:
         {
             'name': 'basic_box_laser',
             'params': {
-                'length': 100.0, 'width': 80.0, 'height': 50.0,
-                'thickness': 3.0, 'kerf': 0.1, 'tab': 15.0, 'tabtype': 0
+                'unit':'mm', 'length': 100.0, 'width': 80.0, 'height': 50.0,
+                'thickness': 3.0, 'tab': 15.0, 'kerf': 2, 'laser' : True
             }
         },
         {
             'name': 'basic_box_cnc',
             'params': {
-                'length': 100.0, 'width': 80.0, 'height': 50.0,
-                'thickness': 3.0, 'kerf': 0.1, 'tab': 15.0, 'tabtype': 1
+                'unit':'mm', 'length': 100.0, 'width': 80.0, 'height': 50.0,
+                'thickness': 3.0, 'tab': 15.0, 'kerf': 2, 'CNC' : True
             }
         },
         {
             'name': 'box_with_dividers',
             'params': {
-                'length': 120.0, 'width': 100.0, 'height': 60.0,
-                'thickness': 3.0, 'kerf': 0.1, 'tab': 20.0,
-                'div_l': 2, 'div_w': 1, 'tabtype': 0
+                'unit':'mm', 'length': 120.0, 'width': 100.0, 'height': 60.0,
+                'thickness': 3.0, 'tab': 20.0,
+                'div_l': 2, 'div_w': 1, 'kerf': 0.1, 'laser' : True
             }
         },
         {
             'name': 'thick_material_box',
             'params': {
-                'length': 150.0, 'width': 100.0, 'height': 75.0,
-                'thickness': 6.0, 'kerf': 0.2, 'tab': 25.0, 'tabtype': 0
+                'unit':'mm', 'length': 150.0, 'width': 100.0, 'height': 75.0,
+                'thickness': 6.0, 'tab': 25.0, 'kerf': 2, 'laser' : True
             }
         }
     ]
@@ -249,7 +271,7 @@ def test_save_test_files() -> bool:
 
 def run_all_tests():
     """Run all tests"""
-    print("Running BoxMaker tests...\n")
+    # print("Running BoxMaker tests...\n")
     
     tests = [
         test_basic_box,

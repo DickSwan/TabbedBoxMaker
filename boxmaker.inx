@@ -3,97 +3,130 @@
 	<_name>CNC Tabbed Box Maker</_name>
 	<id>nz.paulh-rnd.tabbedboxmaker</id>
 
-	<hbox>
-		<vbox>
-			<label>Dimensions</label>
-			<separator/>
-			<param name="unit"  type="optiongroup" appearance="combo" _gui-text="    Units">
-				<option value="cm">cm</option>
-				<option value="in">in</option>
-				<option value="mm">mm</option>
-				<option value="xx">xx</option>  # temporary change. Was 'px'
-			</param>
+	<param name="name" type="notebook">
+		<page name="main" gui-text="First page">
+			<hbox>
+				<vbox>
+					<label appearance="header">Dimensions</label>
+					<separator />
+					<param name="unit" type="optiongroup" appearance="combo" indent="1" _gui-text="Units"
+						gui-description="Set the units for the box dimensions">
+						<option value="cm">cm</option>
+						<option value="in">in</option>
+						<option value="mm">mm</option>
+						<option value="px">px</option>
+					</param>
 
-			<param name="inside" type="optiongroup" appearance="combo" _gui-text="    Box Dimensions">
-				<_option value="1">Inside</_option>
-				<_option value="0">Outside</_option>
-			</param>
+					<param name="inside" type="boolean" indent="1" _gui-text="Inside dimensions"
+						gui-description="Flag indicates whether to use inside or outside dimensions"></param>
 
-			<param name="length" type="string" precision="3" min="0.0" max="10000.0" _gui-text="    Length">180</param>
-			<param name="width" type="string" precision="3"  min="0.0" max="10000.0" _gui-text="    Width">240</param>
-			<param name="depth" type="string" precision="3"  min="0.0" max="10000.0" _gui-text="    Height">100</param>
+					<param name="length" type="string" precision="3" min="0.0" max="10000.0" indent="1" _gui-text="Length"
+						gui-description="Set the length of the box">180</param>
+					<param name="width" type="string" precision="3" min="0.0" max="10000.0" indent="1"  _gui-text="Width  "
+						gui-description="Set the width of the box">240</param>
+					<param name="depth" type="string" precision="3" min="0.0" max="10000.0" indent="1"  _gui-text="Height "
+						gui-description="Set the height of the box">100</param>
 
-			<param name="optimize" type="boolean" _gui-text="Combine and clean paths">true</param>
-			<spacer/>
-			<label>Tabs</label>
-			<separator/>
-			<param name="fixedSizeTabs" type="optiongroup" _gui-text="    Width">
-				<_option value="0">Proportional</_option>
-				<_option value="1">Fixed</_option>
-				
-			</param>
+					<spacer />
+					<label appearance="header">Tabs</label>
+					<separator />
 
-			<param name="tab" type="string" precision="2" min="0.0" max="10000.0" _gui-text="    Min/Preferred Tab Width">6.0mm</param> 
+					<param name="tabsymmetry" type="optiongroup" indent="1" _gui-text="Symmetry" appearance="combo"
+						gui-description="Set the symmetry of the tabs">
+						<_option value="0">XY Symmetric</_option>
+						<_option value="1">Rotate Symmetric</_option>
+						<!--_option value="2">Antisymmetric</_option-->
+					</param>
+					<param name="fixedSizeTabs" type="bool" indent="1" gui-text="Fixed size tabs"
+						gui-description="Use fixed size tabs (vs proportional)">true</param>
+					<param name="dogbone"       type="bool" indent="1" gui-text="Use Dogbone Tabs"
+						gui-description="Use dogbone-style tabs for CNC cuttings">False</param>
+					<param name="tab" type="string" precision="2" min="0.0" max="10000.0" indent="1" _gui-text="Min/Preferred Tab and slot Width"
+						gui-description="Set the minimum or preferred width of the tabs">6.0mm</param>
 
-			<param name="tabtype" type="optiongroup" appearance="combo" _gui-text="    Type">
-				<_option value="0">Regular (Laser)</_option>
-				<_option value="1">Dogbone (Mill)</_option>
-			</param>
+					<param name="dimpleheight" type="string" precision="2" min="0.0" max="10000.0" indent="1" _gui-text="Dimple Height"
+						gui-description="Set the height of the dimples">0.0</param>
+					<param name="dimplelength" type="string" precision="2" min="0.0" max="10000.0" indent="1" _gui-text="Dimple Length"
+						gui-description="Set the length of the dimples">0.0</param>
 
-			<param name="tabsymmetry" type="optiongroup" _gui-text="    Symmetry" appearance="combo">
-				<_option value="0">XY Symmetric</_option>
-				<_option value="1">Rotate Symmetric</_option>
-				<!--_option value="2">Antisymmetric</_option-->
-			</param>
+					<param name="divideredges" type="bool" indent="1" gui-text="Divider slots on edges" 
+						gui-description="Flag to indicate if divider slots should extend to face edges">true</param>
+					<param name="facerect"     type="bool" indent="1" gui-text="Draw face rectangle outline"
+						gui-description="Flag to indicate if face rectangle outline should be drawn">true</param>
+					<param name="dividerrect"  type="bool" indent="1" gui-text="Draw divider rectangle outline"
+						gui-description="For debugging purposes draw divider rectangle outline">true</param>
 
-			<param name="dimpleheight" type="string" precision="2" min="0.0" max="10000.0" _gui-text="    Dimple Height">0.0</param>
-			<param name="dimplelength" type="string" precision="2" min="0.0" max="10000.0" _gui-text="    Dimple Length">0.0</param>
-		</vbox>
-		<spacer/>
-		<separator/>
-		<spacer/>
-		<vbox>
-			<label>Line and kerf</label>
-			<separator/>
-			<param name="hairline" type="optiongroup" appearance="combo" _gui-text="    Line Thickness">
-				<_option value="0">Default (1 pixel)</_option>
-				<_option value="1">Hairline (0.002" for Epilog)</_option>
-			</param>
+				</vbox>
+				<spacer />
+				<separator />
+				<spacer />
+				<vbox>
+					<label appearance="header">Line and Kerf</label>
+					<separator />
+					<param name="hairline" type="optiongroup" appearance="combo" indent="1" _gui-text="Line Thickness"
+						gui-description = 'Set qhether to use default line thickness or hairline (0.002" for Epilog laser cutters)'>
+						<_option value="0">Default (1 pixel)</_option>
+						<_option value="1">Hairline (0.002" for Epilog)</_option>
+					</param>
 
-			<param name="thickness" type="string" precision="3" min="0.0" max="10000.0" _gui-text="    Material Thickness">3.0mm</param>
-			<param name="kerf"      type="string" precision="3" min="0.0" max="10000.0" _gui-text="    Kerf (cut width)">0.1mm</param>
+					<param name="thickness" type="string" precision="3" min="0.0" max="10000.0" indent="1" _gui-text="Material Thickness"
+						gui-description="Set the material thickness">3.0mm</param>
+					<param name="kerf"      type="string" precision="3" min="0.0" max="10000.0" indent="1" _gui-text="Kerf (cut width)"
+						gui-description="Set the width of the kerf">0.1mm</param>
+					<param name="showKerf"  type="bool" indent="1" gui-text="Show Kerf"
+						gui-description="For debugging purposes show the kerf">true</param>
+					<spacer />
+					<label appearance="header">Layout</label>
+					<separator />
+					<param name="style" type="optiongroup" appearance="combo" indent="1" _gui-text="Layout Style"
+						gui-description="Set the layout style of the box faces">
+						<option value="1">Diagramatic</option>
+						<option value="2">3 piece (nested)</option>
+						<option value="3">Inline (compact)</option>
+						<option value="4">3-D Perspective</option>
+						<option value="5">Debug</option>
 
-			<spacer/>
-			<label>Layout</label>
-			<separator/>
-			<param name="style" type="optiongroup" appearance="combo"    _gui-text="    Layout">
-				<option value="1">Diagramatic</option>
-				<option value="2">3 piece</option>
-				<option value="3">Inline(compact)</option>
-			</param>
+						    SEPARATED = 1
+    NESTED = 2
+    COMPACT = 3
+    THREE_D = 4
+    DEBUG = 5
+					</param>
 
-			<param name="boxtype" type="optiongroup" appearance="combo"   _gui-text="    Box Type">
-				<option value="1">Fully enclosed</option>
-				<option value="2">One side open (LxW)</option>
-				<option value="3">Two sides open (LxW and LxH)</option>
-				<option value="4">Three sides open (LxW, LxH, HxW)</option>
-				<option value="5">Opposite ends open (LxW)</option>
-				<option value="6">Two panels only (LxW and LxH)</option>
-			</param>
+					<param name="boxtype" type="optiongroup" appearance="combo" indent="1" _gui-text="Box Type"
+						gui-description="Set which sides of the box are open or closed">
+						<option value="1">Fully enclosed</option>
+						<option value="2">One side open (LxW)</option>
+						<option value="3">Two sides open (LxW and LxH)</option>
+						<option value="4">Three sides open (LxW, LxH, HxW)</option>
+						<option value="5">Opposite ends open (LxW)</option>
+						<option value="6">Two panels only (LxW and LxH)</option>
+					</param>
 
-			<param name="div_l" type="int" min="0" max="20" _gui-text="    Dividers (Length axis)">2</param>
-			<param name="div_w" type="int" min="0" max="20" _gui-text="    Dividers (Width axis)">3</param>
-			<param name="div_h" type="int" min="0" max="20" _gui-text="    Dividers (Height axis)">3</param>
-			<param name="keydiv"type="optiongroup" appearance="combo" _gui-text="    Key the dividers into">
-				<option value="3">None</option>
-				<option value="2">Walls</option>
-				<option value="1">Floor / Ceiling</option>
-				<option value="0">All sides</option>
-			</param>
+					<param name="div_l" type="int" min="0" max="20" indent="1" _gui-text="Dividers (left-right face)"
+						gui-description="Number of dividers (left-right face)">2</param>
+					<param name="div_w" type="int" min="0" max="20" indent="1" _gui-text="Dividers (front-back face)"
+						gui-description="Number of dividers (front-back face)">3</param>
+					<param name="div_h" type="int" min="0" max="20" indent="1" _gui-text="Dividers (top-bottom face)"
+						gui-description="Number of dividers (top-bottom face)">3</param>
 
-			<param name="spacing" type="string" precision="2" min="0.0" max="10000.0" _gui-text="    Space Between Parts">0.25in</param> 
-		</vbox>
-	</hbox> 
+					<param name="keydiv" type="optiongroup" appearance="combo" indent="1" _gui-text="Key the dividers into"
+						gui-description="Set which faces of the box the dividers are keyed into">
+						<option value="3">None</option>
+						<option value="2">Walls</option>
+						<option value="1">Floor / Ceiling</option>
+						<option value="0">All sides</option>
+					</param>
+
+					<param name="spacing" type="string" precision="2" min="0.0" max="10000.0" indent="1" _gui-text="Space Between Faces"
+						gui-description="Space between faces">0.25in</param>
+				</vbox>
+			</hbox>
+		</page>
+		<page name="debug options" gui-text="Second page" appearance="header">
+			…
+		</page>
+	</param>
 	<effect>
 		<object-type>all</object-type>
 		<effects-menu>

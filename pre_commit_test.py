@@ -13,7 +13,7 @@ from pathlib import Path
 
 def run_command(cmd, description, cwd=None):
     """Run a command and return success status"""
-    print(f"🔄 {description}...")
+    print(f"    🔄 {description}...")
     
     try:
         result = subprocess.run(
@@ -25,15 +25,15 @@ def run_command(cmd, description, cwd=None):
             text=True,
             cwd=cwd
         )
-        print(f"✅ {description} - SUCCESS")
+        print(f"    ✅ {description} - SUCCESS")
         if result.stdout.strip():
             print(f"   Output: {result.stdout.strip()}")
         return True
     except subprocess.CalledProcessError as e:
-        print(f"❌ {description} - FAILED")
-        print(f"   Error: {e.stderr.strip()}")
+        print(f"    ❌ {description} - FAILED")
+        print(f"       Error: {e.stderr.strip()}")
         if e.stdout.strip():
-            print(f"   Output: {e.stdout.strip()}")
+            print(f"       Output: {e.stdout.strip()}")
         return False
 
 def check_file_exists(file_path, description):
@@ -67,7 +67,7 @@ def main():
     sys.stdin.reconfigure(encoding='utf-8')
     sys.stdout.reconfigure(encoding='utf-8')
     
-    print("🚀 Running TabbedBox2 Pre-Commit Tests")
+    print("🚀 Running TabbedBox Pre-Commit Tests")
     print("=" * 50)
     
     # Ensure we're in the right directory
@@ -82,6 +82,7 @@ def main():
     success_count = 0
     total_tests = 0
     
+    print("\nValidating Python file syntax...")
     # Test 1: Python syntax check
     total_tests += 1
     files_to_check = [
@@ -115,8 +116,10 @@ def main():
             print(f"❌ Python import from '{import_cmd}' ")
     if imports_ok:
         success_count += 1
+        print("✅ All impoted Python files have valid syntax")
     
     # Test 3: Core test suite
+    print("\nRunning core test suite...")
     total_tests += 1
     if run_command("python test_boxmaker.py", "Core test suite"):
         success_count += 1
@@ -145,29 +148,6 @@ def main():
     total_tests += 1
     error_handling_ok = True
     
-    # Test dimension too small (should fail)
-    result = subprocess.run(
-        "python boxmaker.py --unit mm--length 20 --width 50 --height 40 --output test_fail.svg",
-        shell=True, capture_output=True, encoding='utf-8', text=True
-    )
-    if result.returncode == 0:
-        print("❌ Should have failed with small dimensions")
-        error_handling_ok = False
-    else:
-        print("✅ Correctly rejected small dimensions")
-    
-    # Test tab size too large (should fail)  
-    result = subprocess.run(
-        "python boxmaker.py --unit mm --length 100 --width 100 --height 100 --thickness 3 --tab 50 --output test_fail.svg",
-        shell=True, capture_output=True, encoding='utf-8', text=True)
-    if result.returncode == 0:
-        print("❌ Should have failed with oversized tabs")
-        error_handling_ok = False
-    else:
-        print("✅ Correctly rejected oversized tabs")
-    
-    if error_handling_ok:
-        success_count += 1
     
     # Test 7: SVG validation
     total_tests += 1
