@@ -41,10 +41,9 @@ from boxmaker_exceptions import (
 
 from boxmaker_constants import (
     DEFAULT_FILL_COLOR,
-    BoxType,
     TabSymmetry,
     LayoutStyle,
-    KeyDividerType,
+    DividerKeys,
     DEFAULT_UNIT,
     DEFAULT_LENGTH,
     DEFAULT_WIDTH,
@@ -101,11 +100,16 @@ def main():
 
     # Simple check: if we have CLI-style arguments, run in CLI mode
     cli_args = [
-        "--unit", "--length", "--width", "--height", "--thickness", "--kerf", "--tab", "--dogbone", "--div_l", "--div_w", "--div_h", "--inside", 
-        "--output", "--tabsymmetry", "--divideredges", "--dividerrect", "--facerect",
-        "--fixed_size_tabs", "--spacing", "--dimpleheight", "--dimplelength", "--hairline", "--boxtype", "--keydiv", 
+        "--unit", "--length", "--width", "--height", "--thickness", "--kerf", 
+        "--tab", "--dogbone", "--div_l", "--div_w", "--div_h", "--inside", 
+        "--output", "--tabsymmetry", "--divkey", "--divideredges", "--dividerrect", "--facerect",
+        "--fixedSizeTabs", "--spacing", "--dimpleheight", "--dimplelength", "--hairline", 
+        "--opentop","--openbottom","--openleft","--openright","--openfront","--openback",
+
         # schroff parameters
-        "--schroff", "--rail_height", "--rail_mount_depth", "--rail_height", "--rail_mount_depth", "--rail_mount_centre_offset", "--rows", "--hp", "--row_spacing",
+
+        "--schroff", "--rail_height", "--rail_mount_depth", "--rail_height", 
+        "--rail_mount_depth", "--rail_mount_centre_offset", "--rows", "--hp", "--row_spacing",
     ]
     is_CLI = any(arg in sys.argv for arg in cli_args)
 
@@ -114,6 +118,7 @@ def main():
         # Inkscape extension mode
         effect = BoxMaker()
         effect.run()
+        return
     
     # CLI mode
     
@@ -121,20 +126,25 @@ def main():
         """Create command line argument parser"""
         parser = argparse.ArgumentParser(description = "Generate tabbed box SVG files")
         return parser
-    
-    parser = create_cli_parser()
-    add_parser_arguments_CLI(parser, "--")
-    parser.add_argument("--output", "-o", type = str, default = "box.svg", help = "Output SVG file")
-    parser.add_argument("--description", "-d", type = str, default = "Box", help = "Description of the box")
 
-    def getFilename(longName : str) -> str:
+    def getShortFilename(longName : str) -> str:
+        """Strip directories from filename"""
         split = longName.split('/')
         return split[-1]
     
-    def printExceptionError(args, exceptionType : str, e : str):
-        print(f"  ❌ {getFilename(args.output)}:: {exceptionType} Error: {e}  :: {args.description}")
+    def setArg(name : str, value):
+        parser.__setattr__("style", value)
         return
-        
+    
+    def printExceptionError(args, exceptionType : str, e : str):
+        print(f"  ❌ {getShortFilename(args.output)}:: {exceptionType} Error: {e}  :: {args.description}")
+        return    
+    
+    parser = create_cli_parser()
+    add_parser_arguments_CLI(parser, "--")
+    parser.add_argument("--output", "-o", type = str, default = "tabbedBox.svg", help = "Output SVG file")
+    parser.add_argument("--description", "-d", type = str, default = "Tabbed Box", help = "Description of the box")
+
     try:
 
         try:
@@ -151,6 +161,7 @@ def main():
             return
 
 
+        args.style = LayoutStyle.THREE_D   # Debugging. Temp
         # SVG file generation
 
         if (unknown is not None) and (len(unknown) > 0):
@@ -162,11 +173,6 @@ def main():
 
         core = BoxMakerCore()
         unit = args.unit
-        match args.tabsymmetry:
-            case TabSymmetry.XY_SYMMETRIC_BIG:     args.tabsymmetry = TabSymmetry.XY_SYMMETRIC_BIG
-            case TabSymmetry.ROTATE_SYMMETRIC:     args.tabsymmetry = TabSymmetry.ROTATE_SYMMETRIC
-            case TabSymmetry.XY_SYMMETRIC_SMALL:   args.tabsymmetry = TabSymmetry.XY_SYMMETRIC_SMALL
-            case TabSymmetry.ANTI_SYMMETRIC:       args.tabsymmetry = TabSymmetry.ANTI_SYMMETRIC
 
         core.setParametersForCLI(
             unit         = args.unit, 
@@ -184,15 +190,25 @@ def main():
             dividerrect  = (hasattr(args, 'dividerrect') and args.dividerrect),
             facerect     = (hasattr(args, 'facerect') and args.facerect),
             style        = args.style,
-            boxtype      = args.boxtype,
+
+            open_front       = args.open_front,
+            open_back        = args.open_back,
+            open_left        = args.open_left,
+            open_right       = args.open_right,
+            open_top         = args.open_top,
+            open_bottom      = args.open_bottom,
+
+            keydiv       = args.keydiv,       
+
             dogbone      = (hasattr(args, 'CNC') and args.CNC),
+            showKerf     = (hasattr(args, 'showKerf') and args.showKerf),
+            fixedSizedTabs = (hasattr(args, 'fixedSizedTabs') and args.fixedSizedTabs),
 
             div_l        = args.div_l, 
             div_w        = args.div_w, 
-            div_h        = args.div_h,  
-            keydiv       = args.keydiv,
+            div_h        = args.div_h, 
             
-            inside       = (hasattr(args, 'inside') and args.inside) ,
+            inside       = (hasattr(args, 'inside') and args.inside),
         )
 
         # Generate SVG
@@ -237,7 +253,7 @@ def main():
     else:
         # No exceptions encountered
         if not helpPrinted:
-            print(f"  ✅ {getFilename(args.output)} :: ({args.description})")
+            print(f"  ✅ {getShortFilename(args.output)} :: ({args.description})")
     
     return
 
@@ -275,7 +291,7 @@ if INKSCAPE_AVAILABLE:
 
             add_arg("length",      type = str, default = getPixels(DEFAULT_LENGTH), help = "Length of Box")
             add_arg("width",       type = str, default = getPixels(DEFAULT_WIDTH), help = "Width of Box")
-            add_arg("depth",       type = str, default = getPixels(DEFAULT_HEIGHT), help = "Height of Box")  # # # ???? 'height' vs 'depth' ??
+            add_arg("height",      type = str, default = getPixels(DEFAULT_HEIGHT), help = "Height of Box") 
             add_arg("tab",         type = str, default = getPixels(DEFAULT_TAB_WIDTH), help = "Nominal Tab and Slot Width")
             add_arg("kerf",        type = str, default = getPixels(DEFAULT_KERF), help = "Kerf (width of cut)")
             add_arg("spacing",     type = str, default = getPixels(DEFAULT_SPACE_BETWEEN_Parts), help = "Space Between Parts")
@@ -283,20 +299,32 @@ if INKSCAPE_AVAILABLE:
             add_arg("dimplelength",type = str, default = getPixels(0), help = "Tab Dimple Tip Length")
             add_arg("thickness",   type = str, default = getPixels(hAIRLINE_STROKE), help = "Thickness of Material")
                 
-            add_Bool_argument("inside",         False, "Inside dimensions")
-            add_Bool_argument("fixed_size_tabs",False, "Fixed Size/Proportional Tabs")
+            add_arg("my_notebook", type = str, default = "empty name", help = "Notebook page")
+            
+            add_Bool_argument("showKerf",       False, "Show kerf outline for debugging")
+            add_Bool_argument("dogbone",        False, "Use Dogbone (i.e. CNC cutting)")
+            add_Bool_argument("inside",         False, "Use Inside dimensions")
+            add_Bool_argument("fixedSizeTabs",  False, "Fixed Size/Proportional Tabs")
             add_Bool_argument("tabsymmetry",    False, "Tab style")
             add_Bool_argument("divideredges",   True,  "Divider slots on edges")
             add_Bool_argument("facerect",       True,  "Draw face rectangle outline")
             add_Bool_argument("dividerrect",    True,  "Draw divider rectangle outline")
 
             add_arg("hairline",    type = int, default = 0, help = "Line Thickness")
-            add_arg("boxtype",     type = int, default = BoxType.FULL_BOX, help = "Select which sides of box to create")
+            
+            add_Bool_argument("open_top",        False, "Is top face open?")
+            add_Bool_argument("open_bottom",     False, "Is bottom face open?")
+            add_Bool_argument("open_left",       False, "Is left face open?")
+            add_Bool_argument("open_right",      False, "Is right face open?")
+            add_Bool_argument("open_front",      False, "Is front face open?")
+            add_Bool_argument("open_back",       False, "Is back face open?")
+            
+            add_arg("style",       type = int, default = LayoutStyle.COMPACT, help = "Layout Style")
+            add_arg("keydiv",      type = int, default = DividerKeys.ALL, help = "Key divider into sides")      
+            
             add_arg("div_l",       type = int, default = 0, help = "Dividers (left-right plane)")
             add_arg("div_w",       type = int, default = 0, help = "Dividers (front-back plane)")
             add_arg("div_h",       type = int, default = 0, help = "Dividers (top-bottom plane)")
-            
-            add_arg("keydiv",      type = int, default = KeyDividerType.NONE, help = "Key dividers into walls/floor")
             return
         
         def add_arguments(self, parser: object):
@@ -319,7 +347,7 @@ if INKSCAPE_AVAILABLE:
             # load unit measurement first
             unit = self.options.unit
             core.hairline = self.options.hairline
-            adjustLineThickness(self.hairline)  # Set line thickness based on hairline option
+            adjustLineThickness(self.options.hairline)  # Set line thickness based on hairline option
             core.inside = self.options.inside
 
             # Convert units using Inkscape's unit conversion
@@ -338,15 +366,25 @@ if INKSCAPE_AVAILABLE:
             core.tabsymmetry        = self.options.tabsymmetry
             
             core.divideredges       = self.options.divideredges
-            core.parms.dividerrect  = self.parms.dividerrect
-            core.parms.facerect     = self.parms.facerect 
+            core.dividerrect        = self.options.dividerrect
+            core.facerect           = self.options.facerect 
             core.dogbone            = self.options.dogbone
             core.style              = self.options.style
-            core.boxtype            = self.options.boxtype
+
+            core.open_top           = self.options.open_top
+            core.open_bottom        = self.options.open_bottom
+            core.open_left          = self.options.open_left
+            core.open_right         = self.options.open_right
+            core.open_front         = self.options.open_front
+            core.open_back          = self.options.open_back
+            
             core.div_l              = self.options.div_l
             core.div_w              = self.options.div_w
             core.div_h              = self.options.div_h
+
             core.keydiv             = self.options.keydiv
+            core.layout             = self.options.layout
+
 
             try:
                 # Generate the box using core functionality

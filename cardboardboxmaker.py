@@ -229,7 +229,17 @@ class BoxMaker(inkex.Effect):
         add_arg('hairline', type=int,   dest='hairline', default=0,    help = 'Line Thickness')
         add_arg('thickness',type=float, dest='thickness',default=10,   help = 'Thickness of Material')
         add_arg('kerf',     type=float, dest='kerf',     default=0.5,  help = 'Kerf (width of cut)')
-        add_arg('boxtype',  type=int,   dest='boxtype',  default=25,   help = 'Box type')
+         
+        add_arg('open_top',   type=inkex.boolean,   dest='open_top',   default=True, help = 'Top face open')
+        add_arg('open_bottom',type=inkex.boolean,   dest='open_bottom', default=True, help = 'Bottom face open')
+        add_arg('open_front', type=inkex.boolean,   dest='open_front', default=True, help = 'Front face open')
+        add_arg('open_back',  type=inkex.boolean,   dest='open_back',  default=True, help = 'Back face open')
+        add_arg('open_left',  type=inkex.boolean,   dest='open_left',  default=True, help = 'Left face open')
+        add_arg('open_right', type=inkex.boolean,   dest='open_right', default=True, help = 'Right face open')
+       
+        add_arg('key_top_bottom',type=inkex.boolean,   dest='key_top_bottom', default=True, help = 'Top/Bottom faces keyed for dividers')
+        add_arg('key_walls',type=inkex.boolean,     dest='key_walls', default=True, help = 'Left/Right faces keyed for dividers')
+
         add_arg('boxtop',   type=int,   dest='boxtop',   default=25,   help = 'Box Top')
         add_arg('boxbottom',type=int,   dest='boxbottom',default=25,   help = 'Box Bottom')
         add_arg('sidetab',  type=str,   dest='sidetab',                help = 'Side Tab')
@@ -237,7 +247,7 @@ class BoxMaker(inkex.Effect):
 
     def effect(self):
         global group,nomTab,equalTabs,tabsymmetry,dimpleheight,dimplelength,thickness,kerf,halfkerf,dogbone,\
-            hairline,stroke_width,keydivwalls,keydivfloor
+            hairline,stroke_width
         
             # Get access to main SVG document element and get its dimensions.
         svg = self.svg

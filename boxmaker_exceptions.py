@@ -36,8 +36,8 @@ class SoftwareError(BoxMakerError):
 
 def printWarning(exceptionMsg : str):
     # self.log(f"Warning: 'f{exceptionMsg}'")
-    sys.log(f"Warning: 'f{exceptionMsg}'")
-    print(f"Warning: {exceptionMsg}")
+    sys.log(f"⚠️ Warning: 'f{exceptionMsg}'")
+    print(f"⚠️ Warning: {exceptionMsg}")
     return
 
 def printError(exceptionMsg : str):

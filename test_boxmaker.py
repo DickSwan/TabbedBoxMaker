@@ -19,7 +19,7 @@ from boxmaker_exceptions import (
     check_validity_of_SVG_file)
 
 from boxmaker_constants import (
-    DEFAULT_FILL_COLOR, BoxType, LayoutStyle)
+    DEFAULT_FILL_COLOR,  LayoutStyle)
 
 def check_for_bad_parms_failed(test_name : str,  **kwargs) -> bool:
     """Run a test that should fail due to error conditions. Returns 'True" if failed"""
@@ -43,10 +43,10 @@ def check_for_bad_parms_failed(test_name : str,  **kwargs) -> bool:
     
     except Exception as e:
         # unhandled exception type
-        print(f"    ❌ Test error condition '{test_name}' Failed:")
+        print(f"    ❌ Test error condition: '{test_name}' Failed:")
         return True
     
-    print(f"    ✅ Test error condition '{test_name}' Passed:")
+    print(f"    ✅ Test error condition: '{test_name}' Passed:")
     return False
        
 def test_for_success(test_name : str, write_temp_file : bool = False, **kwargs) -> bool:
@@ -81,7 +81,7 @@ def test_for_success(test_name : str, write_temp_file : bool = False, **kwargs) 
 
 def test_basic_box() -> bool:
     """Test generation of several basic boxes"""
-    print("XXXX")
+    
     print("\nTesting generation of several basic boxes...")
 
     failed = False

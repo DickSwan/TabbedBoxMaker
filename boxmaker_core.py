@@ -16,15 +16,15 @@ import argparse
 import copy
 
 
-from pathlib import Path
+# from pathlib import Path
 from copy import deepcopy
 # from turtle import left
 from typing import List, Tuple, Optional, Dict, Any
 
-from boxmaker_conversions import toPixels, toPrettyValue, toPrettyValue
+from boxmaker_conversions import toPixels, toPrettyValue
 
 from boxmaker_constants import (
-    MIN_KERF_WIDTH_CNC, BoxType, TabSymmetry, LayoutStyle, KeyDividerType, 
+    MIN_KERF_WIDTH_CNC, TabSymmetry, LayoutStyle, DividerKeys,
     hAIRLINE_STROKE, NORMAL_STROKE,
     DEFAULT_DOC_TYPE, DEFAULT_KERF, DEFAULT_TAB_WIDTH, DEFAULT_LENGTH, DEFAULT_HEIGHT,
     DEFAULT_UNIT, DEFAULT_STROKE_COLOR,DEFAULT_FILL_COLOR, MIN_DIMENSION,
@@ -33,9 +33,7 @@ from boxmaker_constants import (
     MIN_TAB_TO_THICKNESS_RATIO ,MAX_TAB_TO_THICKNESS_RATIO, RECOMMENDED_MIN_TAB_TO_THICKNESS_RATIO,
     stroke_width, adjustLineThickness, get_style, HAS_DEBUG_MESSAGES,
     get_style, PathStyles,MIN_KERF_WIDTH_LASER, MIN_KERF_WIDTH_CNC,
-    KeyDividerType, 
     Corner, CornerType, TAB_TAB, TAB_SLOT, SLOT_SLOT, SLOT_TAB, UNK_UNK,
-    SHOW_FACE_OUTLINE,
     DEBUG_FACE_NAMES, DEBUG_FACE_EDGE_NAMES
     )
 
@@ -114,9 +112,14 @@ def add_parser_arguments_CLI(parser: object, cmdPrefix: str) -> None:
     add_units_argument("width",        DEFAULT_WIDTH,       "Width of box")
     add_units_argument("height",       DEFAULT_HEIGHT,      "Height of box")
     add_units_argument("thickness",    DEFAULT_THICKNESS,   "Material thickness")
-    add_units_argument("kerf",         DEFAULT_KERF,        "Kerf width", )
-    add_units_argument("spacing",      DEFAULT_SPACE_BETWEEN_Parts, "Space Between Parts")
+    add_units_argument("kerf",         DEFAULT_KERF,        "Kerf width")
+
     add_units_argument("tab",          DEFAULT_TAB_WIDTH,   "Tab and slot width")
+    add_arg("fixedSizeTabs",  action='store_true',  help="Fixed or Proportional Tabs")
+
+    add_arg('inside',         action='store_true',  help="Dimensions are for inside box")
+
+    add_units_argument("spacing",      DEFAULT_SPACE_BETWEEN_Parts, "Space Between Parts")
     add_units_argument("dimpleheight", 0,                   "Dimple Height")
     add_units_argument("dimplelength", 0,                   "Dimple Width")
 
@@ -133,25 +136,26 @@ def add_parser_arguments_CLI(parser: object, cmdPrefix: str) -> None:
                 LayoutStyle.NESTED, 
                 LayoutStyle.COMPACT,
                 LayoutStyle.THREE_D,
-                LayoutStyle.DEBUG
-                ], 
-        default=LayoutStyle.SEPARATED, help="Layout style of box in SVG file")
+                LayoutStyle.DEBUG], 
+        default=LayoutStyle.SEPARATED, help="Layout style of box faces")
     
-    add_arg("boxtype",      type=int, choices=[
-                BoxType.FULL_BOX, 
-                BoxType.NO_TOP, 
-                BoxType.TWO_SIDES_OPEN, 
-                BoxType.THREE_SIDES_OPEN, 
-                BoxType.OPPOSITE_ENDS_OPEN,
-                BoxType.TWO_PANELS_ONLY
-                ],
-        default = BoxType.FULL_BOX, help = "Select which sides of box to create")
+    add_arg("keydiv",  type = int, choices = [
+                DividerKeys.NONE,
+                DividerKeys.ALL,
+                DividerKeys.WALLS, 
+                DividerKeys.FLOOR], 
+        default = DividerKeys.ALL, help = "Key dividers into faces")
     
-    add_arg("fixed_size_tabs",action='store_true',  help="Fixed or Proportional Tabs")
+    add_arg("open_front",  action='store_true',  help="Open Face")
+    add_arg("open_back",   action='store_true',  help="Open Face")
+    add_arg("open_left",   action='store_true',  help="Open Face")
+    add_arg("open_right",  action='store_true',  help="Open Face")
+    add_arg("open_top",    action='store_true',  help="Open Face")
+    add_arg("open_bottom", action='store_true',  help="Open Face")
+    
     add_arg("divideredges",   action='store_true',  help="Divider holes on edges")
     add_arg("facerect",       action='store_true',  help="Draw outlines of each box face")
     add_arg("dividerrect",    action='store_true',  help="Draw divider rectangle outlines")
-    add_arg("inside",         action='store_true',  help="Dimensions are for inside box")
 
     group = parser.add_mutually_exclusive_group()
     group.add_argument(cmdPrefix + 'CNC',   action='store_true', help = "Cut with CNC using dogbones")
@@ -160,13 +164,6 @@ def add_parser_arguments_CLI(parser: object, cmdPrefix: str) -> None:
     add_arg("div_l",        type = int, default = 0, help = "Dividers (left-right plane)")
     add_arg("div_w",        type = int, default = 0, help = "Dividers (front-back plane)")
     add_arg("div_h",        type = int, default = 0, help = "Dividers (top-bottom plane)")
-    add_arg("keydiv",       type = int, choices = [
-                KeyDividerType.WALLS_AND_FLOOR,
-                KeyDividerType.FLOOR_ONLY,
-                KeyDividerType.WALLS_ONLY,
-                KeyDividerType.NONE
-                ], 
-        default = KeyDividerType.WALLS_AND_FLOOR, help = "Key dividers into walls/floor")
     
 #     if cmdPrefix == '--':
 #         add_arg('--output', '-o', type = str, default='box._svg', help = 'Output SVG file')
@@ -222,9 +219,17 @@ class BoxMakerCore:
             self.dogbone = False
 
             self.style = LayoutStyle.SEPARATED
-            self.boxtype = BoxType.FULL_BOX
+  
+            self.open_top = True
+            self.open_bottom = False
+            self.open_left = False
+            self.open_right = False
+            self.open_front = False
+            self.open_back = False
 
-            self.keydiv = KeyDividerType.NONE
+            self.keydiv = DividerKeys.ALL
+            self.style = LayoutStyle.SEPARATED
+
             return
         
         def __init__(self, units : str) :
@@ -648,7 +653,7 @@ class BoxMakerCore:
             unit = self._theBox.parms.unit
 
             def formatUuint(value: float | int) -> str:
-                strValue = toPrettyValue(value, unit, unit)
+                strValue = toPrettyValue(value, unit)
                 return str(strValue)
 
             # Create elements with face located at (0, 0)
@@ -659,14 +664,17 @@ class BoxMakerCore:
             bottom = top + self._width
             angle  = 0
 
+            if self._theBox.parms.dividerrect:
+                # Draw outline of face.
+                # Used for debugging. First item drawn so it can be over-written by actual shape
+                # draw a unfilled rectangle around the face
+                self._face_elements.draw_face_outline(left, top, angle, self._width, self._length)   
+
             s = f"{self._faceName} ({self.numb_of_horiz_dividers}, {self.numb_of_vert_dividers})"
             self._face_elements._draw_face_name(s, (left + right) / 2, (top + bottom) / 2, 0)            
 
             # draw the four side of the face. 
 
-            if self._faceName == "Top" and False:
-                print(f"\nBuild face '{self._faceName}' symmetry: {self._theBox.parms.tabsymmetry.pretty_it()}  top corners: {self.corners.top_left.get_corner_string()} {self.corners.top_right.get_corner_string()}")
-                pass
             match(self._theBox.parms.tabsymmetry):
                 # NOTE:  four 'flip' calls are required in each case (FOR THE FIRST TWO CORNERS)!!
                 case TabSymmetry.XY_SYMMETRIC_BIG | TabSymmetry.ROTATE_SYMMETRIC:
@@ -676,6 +684,7 @@ class BoxMakerCore:
                     self.draw_face_edge(left,  bottom, angle, False, self._faceLeft._faceName,   270, self._is_divider, self._width,  self._length, self.numb_of_vert_dividers,  self.corners.bottom_left,  self.corners.top_left,     self.corners.top_right)
                   
                 case TabSymmetry.XY_SYMMETRIC_SMALL:
+                    # this appears to be same as previous case!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!  Remove!!!!!!!!!!!!!!!!!!!!!!!!!!
                     self.draw_face_edge(left,  top,    angle, True,  self._faceTop._faceName,      0, self._is_divider, self._length, self._width,  self.numb_of_horiz_dividers, self.corners.top_left,     self.corners.top_right,    self.corners.bottom_right)
                     self.draw_face_edge(right, top,    angle, False, self._faceRight._faceName,   90, self._is_divider, self._width,  self._length, self.numb_of_vert_dividers,  self.corners.top_right,    self.corners.bottom_right, self.corners.bottom_left)
                     self.draw_face_edge(right, bottom, angle, True,  self._faceBottom._faceName, 180, self._is_divider, self._length, self._width,  self.numb_of_horiz_dividers, self.corners.bottom_right, self.corners.bottom_left,  self.corners.top_left)
@@ -690,23 +699,20 @@ class BoxMakerCore:
             if (self.numb_of_vert_dividers > 0):
                 self.draw_divider_holes(right, top, angle, False, 90, self._width,  self._length, self.numb_of_vert_dividers,  self.corners.top_right.flip(), self.corners.bottom_right.flip())            
 
-            if SHOW_FACE_OUTLINE:
-                # draw a unfilled rectangle around the face
-                self._face_elements.draw_face_outline(left, top, angle, self._width, self._length) 
-
             return
         
         def generate_svg_string(self, _svg : SvgString) -> None:
             
             group_start(_svg, self._faceName)
+
+            if self._theBox.parms.facerect:
+                # draw a unfilled rectangle around the face                      
+                self._face_elements.outline_points.generate_svg_string(_svg)
+                
             self._face_elements.edge_points.generate_svg_string(_svg)
 
             # draw any other blocks (i.e. either 'text' | 'polygon' | 'group' )
             self._face_elements.blocks.generate_svg_string(_svg)
-
-            if SHOW_FACE_OUTLINE:
-                # draw a unfilled rectangle around the face                      
-                self._face_elements.outline_points.generate_svg_string(_svg)
                  
             group_end(_svg)
             return 
@@ -835,21 +841,7 @@ class BoxMakerCore:
             self.printIt("unit", getParserInput(name), value, "", "", "", "")
             return
 
-        def printMeasurement(name) -> None:
-
-            def toRawValue(value) -> str:
-                temp = f"{toPixels(value, self):10.1f}"
-                return temp
-
-            if hasattr(self, name):
-                inputValue = getattr(self, name)
-                value = inputValue
-                self.printIt(name, getParserInput(name),  inputValue, toPrettyValue(value, "px", "px"), toPrettyValue(value, "px", "mm").
-                        toPrettyValue(value, "px", "cm"), toPrettyValue(value, "px", "in"))
-            else:
-                self.printIt(name, "UNDEFINED", "", "")
-            return
-       
+      
         print("\n    Pretty and Raw formats for measurement parameters")
         printSimple("unit")
         self.printIt("Name", "**kwargs", "Parsed", "")
@@ -870,25 +862,16 @@ class BoxMakerCore:
 
         # verify the fields that are based on 'measurement' (px, mm, cc, in) qualifiers
         for name in measurementParms:
-            printMeasurement(name)
+            # printMeasurement(name)
+            pass
         return
 
     def setParametersForCLI(self, **kwargs) -> None:
         """Set box parameters from keyword arguments for test programs.
 
-            Dump them on console in raw and pretty format for debugging
-
         Args:
             **kwargs: Parameter name-value pairs to set
         """
-
-        def getPixels(value) -> float:
-            # inputValue = getattr(self, key, value)
-            number = toPixels(value, unit)
-            if value == number:
-                return value
-            else:
-                return number
 
         parser = argparse.ArgumentParser(description = "Generate tabbed box SVG files")
         add_parser_arguments_CLI(parser, "--")
@@ -901,13 +884,13 @@ class BoxMakerCore:
 
         unit = self.parms.unit
 
-        self.parms.length =  self.parms.length
-        self.parms.width = self.parms.width
-        self.parms.height = self.parms.height
-        self.parms.thickness = self.parms.thickness
-        self.parms.kerf = self.parms.kerf
-        self.parms.spacing = self.parms.spacing
-        self.parms.tab = self.parms.tab
+        self.parms.length       = self.parms.length
+        self.parms.width        = self.parms.width
+        self.parms.height       = self.parms.height
+        self.parms.thickness    = self.parms.thickness
+        self.parms.kerf         = self.parms.kerf
+        self.parms.spacing      = self.parms.spacing
+        self.parms.tab          = self.parms.tab
         self.parms.dimpleheight = self.parms.dimpleheight
         self.parms.dimplelength = self.parms.dimplelength
         self.parms.tabsymmetry  = self.parms.tabsymmetry
@@ -916,26 +899,26 @@ class BoxMakerCore:
         self.parms.facerect     = self.parms.facerect 
 
         self.parms.inside       = self.parms.inside
+        self.parms.style        = self.parms.style
+        self.parms.keydiv       = self.parms.keydiv
 
-        self.parms.style = self.parms.style
-        self.parms.boxtype = self.parms.boxtype
-        
-        self.parms.dogbone = self.parms.dogbone
+        self.parms.open_bottom  = self.parms.open_bottom
+        self.parms.open_top     = self.parms.open_top
+        self.parms.open_front   = self.parms.open_front
+        self.parms.open_back    = self.parms.open_back
+        self.parms.open_left    = self.parms.open_left
+        self.parms.open_right   = self.parms.open_right
 
-        self.parms.div_l = self.parms.div_l
-        self.parms.div_w = self.parms.div_w
-        self.parms.div_h = self.parms.div_h
-        self.parms.keydiv = self.parms.keydiv
-        # self.parms.inside = True if self.parms.inside else False
-        self.parms.inside = self.parms.inside
+        self.parms.dogbone      = self.parms.dogbone
+
+        self.parms.div_l        = self.parms.div_l
+        self.parms.div_w        = self.parms.div_w
+        self.parms.div_h        = self.parms.div_h
 
         # 0 = output file name
 
         # self.prettyPrintParms(kwargs)
         return
-
-    def set_parameters(self):
-        pass
 
     def toFormattedValue(self, value) -> str:
         if isinstance(value, str):
@@ -944,13 +927,13 @@ class BoxMakerCore:
                 case 'in' | 'mm' | 'cm'  | 'px':
                     return value
         
-        return toPrettyValue(value, self.parms.unit, self.parms.unit)
+        return toPrettyValue(value, self.parms.unit)
 
     def _validate_dimensions(self) -> None:
         """Validate box dimensions are within acceptable ranges"""
 
         def printWarning(e: str):
-            self.log(f"Warning: 'f{e}'")
+            self.log(f"⚠️ Warning: 'f{e}'")
             return
 
         dimensions = [
@@ -1027,7 +1010,7 @@ class BoxMakerCore:
         # Issue warning for weak tabs (but don't fail)
         if self.parms.tab < recommended_min_tab:
             printWarning(
-                f"Warning: Tab width '{self.toFormattedValue(self.parms.tab)})' is less than recommended minimum of"
+                f"⚠️Warning: Tab width '{self.toFormattedValue(self.parms.tab)})' is less than recommended minimum of"
                 f"({self.toFormattedValue(recommended_min_tab)}). Tabs may be weak."
             )
 
@@ -1134,18 +1117,13 @@ class BoxMakerCore:
                 H += self.parms.thickness * 2  # Note: Validation is now handled by _validate_dimensions()
 
             # Determine which faces the box has based on the box type
-            hasTop = hasBottom = hasFront = hasBack = hasLeft = hasRight = True
-            match (self.parms.boxtype):
-                case BoxType.FULL_BOX:              pass
-                case BoxType.NO_TOP:                hasTop = False
-                case BoxType.TWO_SIDES_OPEN:        hasTop = hasFront = False
-                case BoxType.THREE_SIDES_OPEN:      hasTop = hasFront = hasRight = False
-                case BoxType.OPPOSITE_ENDS_OPEN:    hasTop = hasBottom = False
-                case BoxType.TWO_PANELS_ONLY:       hasTop = hasFront = hasBack = hasRight = False
+            hasTop    = not self.parms.open_top
+            hasBottom = not self.parms.open_bottom
+            hasFront  = not self.parms.open_front
+            hasBack   = not self.parms.open_back
+            hasLeft   = not self.parms.open_left
+            hasRight  = not self.parms.open_right
 
-                case _:
-                    e = f"Error: Unknown box type '{self.boxtype}'"
-                    raise Exception(e)
 
             has_div_LR = self.parms.div_w > 0 # left-right dividers
             has_div_FB = self.parms.div_l > 0 # front-back dividers
@@ -1236,7 +1214,7 @@ class BoxMakerCore:
                         _xPos += width + face._theBox.get_space_between_faces()
                         return [_xPos, _yPos]
 
-                _xPos = self.get_uunit_value(VIEW_MARGINS)
+                _xPos = toPixels(VIEW_MARGINS, None)
 
                 if not (self.div_left_right._hasface or self.div_top_bottom._hasface or self.div_front_back._hasface):
                     return [_xPos, _yPos]  # no dividers to place
@@ -1314,26 +1292,25 @@ class BoxMakerCore:
                 _yPos = max(height1, height2, height3)    
                 return [_xPos, _yPos]
 
-            def place_3D(_svg : SvgString, _yPos : float) ->  tuple[float, float]:
+            def place_3D(_svg : SvgString,  _yPos : float) ->  tuple[float, float]:
                 
                 # create face elements so that they can be skewed
                 # 
-                # _xPos = 0
                 shx = 0.0
                 shy = 0.0
-                height_top_1 = self.top.get_face_height_after_rotation_and_skew(self, -0.5,  0.0) 
-                height_top_2 = self.top.get_face_height_after_rotation_and_skew(self,  0.0,  0.0) 
-                height_top_3 = self.top.get_face_height_after_rotation_and_skew(self, +0.5,  0.0) 
-                height_top_4 = self.top.get_face_height_after_rotation_and_skew(self,  0.0, -0.5) 
-                height_top_5 = self.top.get_face_height_after_rotation_and_skew(self,  0.0,  0.0) 
-                height_top_6 = self.top.get_face_height_after_rotation_and_skew(self,  0.0, +0.5) 
+                height_top_1 = self.top.get_face_height_after_rotation_and_skew(0.0, -0.5,  0.0) 
+                height_top_2 = self.top.get_face_height_after_rotation_and_skew( 0.0,  0.0,  0.0) 
+                height_top_3 = self.top.get_face_height_after_rotation_and_skew( 0.0, +0.5,  0.0) 
+                height_top_4 = self.top.get_face_height_after_rotation_and_skew( 0.0,  0.0, -0.5) 
+                height_top_5 = self.top.get_face_height_after_rotation_and_skew( 0.0,  0.0,  0.0) 
+                height_top_6 = self.top.get_face_height_after_rotation_and_skew( 0.0,  0.0, +0.5) 
 
-                width_top_1 = self.top.get_face_width_after_rotation_and_skew(self, -0.5,  0.0) 
-                width_top_2 = self.top.get_face_width_after_rotation_and_skew(self,  0.0,  0.0) 
-                width_top_3 = self.top.get_face_width_after_rotation_and_skew(self, +0.5,  0.0) 
-                width_top_4 = self.top.get_face_width_after_rotation_and_skew(self,  0.0, -0.5) 
-                width_top_5 = self.top.get_face_width_after_rotation_and_skew(self,  0.0,  0.0) 
-                width_top_6 = self.top.get_face_width_after_rotation_and_skew(self,  0.0, +0.5) 
+                width_top_1 = self.top.get_face_width_after_rotation_and_skew( 0.0, -0.5,  0.0) 
+                width_top_2 = self.top.get_face_width_after_rotation_and_skew( 0.0,  0.0,  0.0) 
+                width_top_3 = self.top.get_face_width_after_rotation_and_skew( 0.0, +0.5,  0.0) 
+                width_top_4 = self.top.get_face_width_after_rotation_and_skew( 0.0,  0.0, -0.5) 
+                width_top_5 = self.top.get_face_width_after_rotation_and_skew( 0.0,  0.0,  0.0) 
+                width_top_6 = self.top.get_face_width_after_rotation_and_skew( 0.0,  0.0, +0.5) 
                
                 temp = SvgString("")
 
@@ -1407,7 +1384,7 @@ class BoxMakerCore:
 
                 case LayoutStyle.THREE_D:  # Inline(compact) Layout
                     # three dimensional view of box with three faces visible
-                    (_xPos, _yPos) = place_3D(_svg, _xPos, _yPos)
+                    (_xPos, _yPos) = place_3D(_svg, _yPos)
 
                 case LayoutStyle.DEBUG:  # Inline(compact) Layout
                     # three dimensional view of box with three faces visible

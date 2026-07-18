@@ -58,13 +58,18 @@ python boxmaker.py --length 150 --width 100 --height 75 --thickness 6 --kerf 0.2
 --kerf FLOAT        Kerf width 
 --tab FLOAT         Tab width 
 --style {1,2,3}     Layout style (1=diagramatic, 2=3-piece, 3=compact)
---boxtype {1-6}     Box type (1=full, 2=no top, etc.)
---dogbone {0,1}     Tab type (False=laser, True=CNC/dogbone)
+--open_top          Top face is open
+--open_bottom       Bottom face is open
+--open_left         Left face is open
+--open_right        Right face is open
+--open_front        Front face is open
+--open_back         Back face is open
+--dogbone           use dogbone tabs
 --div_l INT         Dividers along length
 --div_w INT         Dividers along width
 --div_h INT         Dividers along height
---keydiv INT        Key Dividers (none, walls, Top+Bottom, walls+top+Bottom, ...)
---inside INT        Dimensions are inside measurements {True, false}
+--keydiv          Key Dividers (none, walls, Top+Bottom, walls+top+Bottom, ...)
+--inside            Dimensions are inside measurements
 --output FILE       Output SVG file
 ```
 

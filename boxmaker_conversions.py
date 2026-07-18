@@ -12,6 +12,27 @@ from unittest import case
 
 from boxmaker_exceptions import UUnitError
 
+
+def is_number(s) -> bool:
+    """check if parameter 's' is a number"""
+    try:
+        float(s)
+        return True
+    except ValueError:
+        return False
+    
+def has_explicit_units(value) -> bool:
+    """check if parameter 'value' has explicit unit mearsurement [px | mm | cm | in] specification"""
+    
+    if not isinstance(value, str):
+        return False
+    
+    unit = value[-2:]
+    match (unit):
+        case 'in' | 'mm' | 'cm' | 'px':
+            return True
+    return False
+
 global toPixels
 def toPixels(value, units : str) -> float:
     """Convert a value with optional units to a raw number (px)
@@ -25,14 +46,6 @@ def toPixels(value, units : str) -> float:
     Raises:
         UUnitError: If conversion fails
     """    
-
-    def is_number(s) -> bool:
-        """check if parameter 's' is a numver"""
-        try:
-            float(s)
-            return True
-        except ValueError:
-            return False
    
     if is_number(value):
         raw = float(value)
@@ -76,7 +89,7 @@ def toPixels(value, units : str) -> float:
       
         
 global toPrettyValue
-def toPrettyValue(numbOfPixels : float | int | str, defaultUnit, formatUnit) -> str:
+def toPrettyValue(numbOfPixels : float | int | str, defaultUnit : str) -> str:
     """Convert pixel to inkscape extension units (px, mm, cm, in)
     
     Args:
@@ -87,10 +100,13 @@ def toPrettyValue(numbOfPixels : float | int | str, defaultUnit, formatUnit) -> 
         string value converted to units used internally (e.g. 10px, 78.6mm, 30cm, 5.4in)
     """
 
+    if has_explicit_units(numbOfPixels):
+        return numbOfPixels
+
     if isinstance(numbOfPixels, str):
         numbOfPixels = toPixels(numbOfPixels, defaultUnit)
 
-    match (formatUnit):
+    match (defaultUnit):
         case 'px':
             prettyNumber = f"{numbOfPixels:.1f}px"
         case 'in':
@@ -100,8 +116,8 @@ def toPrettyValue(numbOfPixels : float | int | str, defaultUnit, formatUnit) -> 
         case 'cm':
             prettyNumber = f"{(numbOfPixels / PIXEL_PER_CM):.2f}cm"
         case None:
-            raise UUnitError(f"Nil measurement unit type '{formatUnit}'")
+            raise UUnitError(f"Nil measurement unit type '{defaultUnit}'")
         case _:
-            raise UUnitError(f"Unknown measurement unit type '{formatUnit}'")
+            raise UUnitError(f"Unknown measurement unit type '{defaultUnit}'")
             return "Bad Value"
     return prettyNumber

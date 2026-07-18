@@ -53,7 +53,7 @@ python boxmaker.py --unit mm --length 120 --width 100 --height 60 --div_l 2 --di
 python boxmaker.py --unit mm --length 150 --width 100 --height 75 --thickness 6 --kerf 0.2 --tab 25 --output thick_box.svg
 
 # Inside dimensions box (interior 100x80x50)
-python boxmaker.py --unit mm --length 100 --width 80 --height 50 --thickness 3 --inside 1 --output inside_box.svg
+python boxmaker.py --unit mm --length 100 --width 80 --height 50 --thickness 3 --inside --output inside_box.svg
 ```
 
 ### CLI Options
@@ -65,7 +65,6 @@ python boxmaker.py --unit mm --length 100 --width 80 --height 50 --thickness 3 -
 --kerf FLOAT        Kerf width (mm)
 --tab FLOAT         Tab width (mm)
 --style {1,2,3}     Layout style (1=diagramatic, 2=3-piece, 3=compact)
---boxtype {1-6}     Box type (1=full, 2=no top, etc.)
 --dogbone           Tab type (False=laser, True=CNC/dogbone)
 --div_l INT         Dividers along length
 --div_w INT         Dividers along width

@@ -4,13 +4,14 @@
   <id>eu.twot.render.schroffboxmaker</id>
 
   <param name="unit" type="string" gui-hidden="true">mm</param>
-  <param name="inside" type="string" gui-hidden="true">1</param>
+	<param name="inside" type="bool" indent="1" _gui-text="Use Inside dimensions"
+						gui-description="Flag indicates whether to use inside or outside dimensions"></param>
   <param name="schroff" type="int" gui-hidden="true">1</param>
   <param name="rows" type="int" min="1" max="6" _gui-text="Number of 3U rows:">1</param>
   <param name="hp" type="int" min="4" max="168" _gui-text="Width (TE/HP units):">84</param>
   <param name="length" type="float" precision="3" gui-hidden="true">0.0</param>
   <param name="width" type="float" precision="3" gui-hidden="true">0.0</param>
-  <param name="depth" type="float" precision="3" min="30" max="300" _gui-text="Depth:">65</param>
+  <param name="height" type="float" precision="3" min="30" max="300" _gui-text="Depth:">65</param>
 
   <!-- these defaults are suitable for the rails sold by Elby Designs -->
   <param name="rail_height" type="float" precision="3" min="7.0" max="10.0" _gui-text="Rail height:">10.0</param>

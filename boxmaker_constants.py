@@ -3,20 +3,10 @@ Constants and enums for BoxMaker
 """
 
 HAS_DEBUG_MESSAGES = True
-SHOW_FACE_OUTLINE = True
 
 from enum import IntEnum
 from typing import Final
 from boxmaker_conversions import toPixels 
-
-class BoxType(IntEnum):
-    """Box types available"""
-    FULL_BOX = 1
-    NO_TOP = 2
-    TWO_SIDES_OPEN = 3
-    THREE_SIDES_OPEN = 4
-    OPPOSITE_ENDS_OPEN = 5
-    TWO_PANELS_ONLY = 6
 
 
 class LayoutStyle(IntEnum):
@@ -27,12 +17,12 @@ class LayoutStyle(IntEnum):
     THREE_D = 4
     DEBUG = 5
 
-class KeyDividerType(IntEnum):
-    """Key divider types"""
-    WALLS_AND_FLOOR = 0
-    WALLS_ONLY = 1
-    FLOOR_ONLY = 2
-    NONE = 3
+class DividerKeys(IntEnum):
+    """Layout styles for arranging box pieces"""
+    NONE= 0
+    ALL = 1
+    WALLS = 2
+    FLOOR = 3
 
 class TabSymmetry(IntEnum):
     XY_SYMMETRIC_BIG = 0
@@ -121,7 +111,6 @@ RECOMMENDED_TAB_TO_THICKNESS_RATIO = 3.0  # 3x thickness is typical
 # Maximum reasonable values
 MAX_DIMENSION = '10000.0mm'
 MAX_THICKNESS = '100.0mm'
-
 
 # Debugging and development flags
 DEBUG_FACE_NAMES = False
