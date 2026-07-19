@@ -9,7 +9,7 @@ import os
 import subprocess
 from pathlib import Path
 
-from boxmaker_constants import LayoutStyle, TabSymmetry, DividerKeys
+from boxmaker_constants import LayoutStyle, TabSymmetry, DividerKeys, DIRECTORY_FOR_TEST_FILES
 
 def run_example(directory : str, args):
     """Run a single example"""
@@ -46,20 +46,8 @@ def run_example(directory : str, args):
         return True
     
 
-def main():
-    """Run CLI examples"""
-
-    sys.stdin.reconfigure(encoding='utf-8')
-    sys.stdout.reconfigure(encoding='utf-8')
-
-    print("BoxMaker CLI Examples")
-    print("=" * 50)
-    
-              
-    # Ensure test_assets directory exists
-
-    os.makedirs("test_assets", exist_ok = True)  
-
+global run_with_help_parameter
+def run_with_help_parameter():
     # Verify "--help" parameter works
     
     print("\nTest Output of '--help' argument\n")
@@ -75,12 +63,23 @@ def main():
 
     else:  
         pass     
+    return
 
+global run_CLI_examples
+def run_CLI_examples(directory : str = DIRECTORY_FOR_TEST_FILES) -> bool:
+    """Run a set of CLI command examples"""
+
+    print("BoxMaker CLI Examples")
+    print("=" * 50)
+    
+    # Ensure test_assets directory exists
+
+    os.makedirs(directory, exist_ok = True)  
 
     examples = [     
         {
             "description": "Basic box for laser /w dividers div_h (top-bottom)",
-            "args": ['--unit', 'px', '--length', '1860', '--width', '810', '--height', '510', '--spacing', '100',
+            "args": ['--unit', 'px', '--length', '1860', '--width', '810', '--height', '510', '--spacing', '15px',
                      '--thickness', '30', '--kerf', '0', '--tab', '60', '--laser', 
                      '--div_h', '3', '--keydiv', str(DividerKeys.WALLS), '--style', str(LayoutStyle.SEPARATED),
                     '--tabsymmetry', str(TabSymmetry.XY_SYMMETRIC_BIG),
@@ -89,7 +88,7 @@ def main():
 
         {
             "description": "Basic box for laser /w dividers div_h (top-bottom)",
-            "args": ['--unit', 'px', '--length', '1860', '--width', '810', '--height', '510', '--spacing', '100',
+            "args": ['--unit', 'px', '--length', '1860', '--width', '810', '--height', '510', '--spacing', '15px',
                      '--thickness', '30', '--kerf', '0', '--tab', '60', '--laser', 
                      '--div_h', '2', '--keydiv', str(DividerKeys.ALL), '--style', str(LayoutStyle.SEPARATED), 
                      '--tabsymmetry', str(TabSymmetry.XY_SYMMETRIC_SMALL),
@@ -98,7 +97,7 @@ def main():
 
         {
             "description": "Basic box for laser /w dividers div_h (top-bottom)",
-            "args": ['--unit', 'px', '--length', '1860', '--width', '810', '--height', '510', '--spacing', '100',
+            "args": ['--unit', 'px', '--length', '1860', '--width', '810', '--height', '510', '--spacing', '15px',
                      '--thickness', '30', '--kerf', '0', '--tab', '60', '--laser', 
                      '--div_h', '2', '--keydiv', str(DividerKeys.ALL), '--style', str(LayoutStyle.SEPARATED), 
                      '--tabsymmetry', str(TabSymmetry.ROTATE_SYMMETRIC),
@@ -107,7 +106,7 @@ def main():
 
         {
             "description": "Basic box for laser /w dividers div_l (front-back)",
-            "args": ['--unit', 'px', '--length', '1000', '--width', '800', '--height', '500', '--spacing', '100',
+            "args": ['--unit', 'px', '--length', '1000', '--width', '800', '--height', '500', '--spacing', '15px',
                      '--thickness', '30', '--kerf', '0', '--tab', '40', '--laser', 
                      '--div_l', '3', '--keydiv', str(DividerKeys.ALL), 
                      '--output', 'basic_laser_box_div_l.svg']
@@ -115,7 +114,7 @@ def main():
 
         {
             "description": "Basic box for laser /w dividers div_w (left-right)",
-            "args": ['--unit', 'px', '--length', '1000', '--width', '800', '--height', '500', '--spacing', '100',
+            "args": ['--unit', 'px', '--length', '1000', '--width', '800', '--height', '500', '--spacing', '15px',
                      '--thickness', '30', '--kerf', '0', '--tab', '40', '--laser', 
                      '--div_w', '3', '--keydiv', str(DividerKeys.ALL), 
                      '--output', 'basic_laser_box_div_w.svg']
@@ -170,7 +169,7 @@ def main():
 
         {
             "description": "Basic box for laser",
-            "args": ['--unit', 'px', '--length', '1000', '--width', '800', '--height', '500', '--spacing', '100',
+            "args": ['--unit', 'px', '--length', '1000', '--width', '800', '--height', '500', '--spacing', '15px',
                      '--thickness', '30', '--kerf', '0', '--tab', '40', '--laser', 
                      '--div_l', '3', '--keydiv', str(DividerKeys.ALL), 
                      '--output', 'basic_laser_box.svg']
@@ -215,7 +214,7 @@ def main():
         {
             "description": "Use of {in | cm | mm | px} in CLI parameters",
             "args": ['--unit', 'px', '--length', '100mm', '--width', '80mm', '--height', '50mm', 
-                     '--thickness', '3mm', '--kerf', '0', '--tab', '10mm', '--laser', 
+                     '--thickness', '3mm', '--kerf', '0mm', '--tab', '15mm', '--laser', 
                      '--output', 'basic_uunit_px.svg']
         },
       
@@ -265,13 +264,9 @@ def main():
         },
     ]
 
-    directory = "test_assets/"
-    print(f"\nGenerated files in directory '{directory}' for manual inspection:")
+    print(f"\nGenerate files in directory '{directory}' for manual inspection:")
     success_count = 0
-    count = 0
-    for example in examples:
-        count += 1
-        
+    for example in examples:      
         description = example["description"]
         args = example["args"]
         args.append('--description')
@@ -281,9 +276,20 @@ def main():
             success_count += 1 
 
     if success_count == len(examples):
-        print("✅ 🎉 All examples generated successfully!")
+        print("✅ 🎉 All CLI examples generated successfully!")
+        return True
     else:
-        print(f"❌ {len(examples) - success_count} examples failed")
+        print(f"❌ {len(examples) - success_count} CLI examples failed")
+        return False
+
+def main():
+    """Run CLI examples"""
+
+    sys.stdin.reconfigure(encoding='utf-8')
+    sys.stdout.reconfigure(encoding='utf-8')
+
+    run_with_help_parameter()
+    run_CLI_examples()
 
 if __name__ == '__main__':
     main()

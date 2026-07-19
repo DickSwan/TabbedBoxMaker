@@ -29,7 +29,7 @@ from boxmaker_constants import (
     DEFAULT_DOC_TYPE, DEFAULT_KERF, DEFAULT_TAB_WIDTH, DEFAULT_LENGTH, DEFAULT_HEIGHT,
     DEFAULT_UNIT, DEFAULT_STROKE_COLOR,DEFAULT_FILL_COLOR, MIN_DIMENSION,
     DEFAULT_WIDTH,DEFAULT_FIXED_SIZE_TABS, DEFAULT_THICKNESS, MAX_DIMENSION,DEFAULT_DOCUMENT_HEIGHT,DEFAULT_DOCUMENT_WIDTH,
-    DEFAULT_SPACE_BETWEEN_Parts, MIN_THICKNESS, MAX_THICKNESS, MIN_TAB_WIDTH,VIEW_MARGINS, RECOMMENDED_MAX_TAB_TO_THICKNESS_RATIO,
+    DEFAULT_SPACE_BETWEEN_PARTS, MIN_THICKNESS, MAX_THICKNESS, MIN_TAB_WIDTH,VIEW_MARGINS, RECOMMENDED_MAX_TAB_TO_THICKNESS_RATIO,
     MIN_TAB_TO_THICKNESS_RATIO ,MAX_TAB_TO_THICKNESS_RATIO, RECOMMENDED_MIN_TAB_TO_THICKNESS_RATIO,
     stroke_width, adjustLineThickness, get_style, HAS_DEBUG_MESSAGES,
     get_style, PathStyles,MIN_KERF_WIDTH_LASER, MIN_KERF_WIDTH_CNC,
@@ -119,7 +119,7 @@ def add_parser_arguments_CLI(parser: object, cmdPrefix: str) -> None:
 
     add_arg('inside',         action='store_true',  help="Dimensions are for inside box")
 
-    add_units_argument("spacing",      DEFAULT_SPACE_BETWEEN_Parts, "Space Between Parts")
+    add_units_argument("spacing",      DEFAULT_SPACE_BETWEEN_PARTS, "Space Between Parts")
     add_units_argument("dimpleheight", 0,                   "Dimple Height")
     add_units_argument("dimplelength", 0,                   "Dimple Width")
 
@@ -200,7 +200,7 @@ class BoxMakerCore:
             self.tab    = toRawValue(DEFAULT_TAB_WIDTH)
             self.thickness = toRawValue(DEFAULT_THICKNESS)
             self.kerf      = toRawValue(DEFAULT_KERF)
-            self.spacing   = toRawValue(DEFAULT_SPACE_BETWEEN_Parts)  
+            self.spacing   = toRawValue(DEFAULT_SPACE_BETWEEN_PARTS)  
             self.dimpleheight = toRawValue(0)
             self.dimplelength = toRawValue(0)
 
@@ -1422,7 +1422,7 @@ class BoxMakerCore:
         box_svg = self.generate_box_SVG()
         check_validity_of_SVG_box(box_svg)
 
-        margin = self.get_uunit_value(DEFAULT_SPACE_BETWEEN_Parts)
+        margin = self.get_uunit_value(DEFAULT_SPACE_BETWEEN_PARTS)
         width  = (self.max_x - self.min_x) + 2 * margin
         height = (self.max_y - self.min_y) + 2 * margin
 

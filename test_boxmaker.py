@@ -114,35 +114,40 @@ def test_basic_box() -> bool:
 def test_error_conditions() -> bool:
     """Test error handling"""
 
-    print("Testing error conditions...")
+    print("Testing that error conditions are properly detected...")
     failed = False
     # Test for zero length sides
     if check_for_bad_parms_failed("Zero Dimensions", length=0, width=100, height=50):
         failed = True
 
-    # Test for minimum dogbone kerf size (1mm) with CNC tab type
-    if check_for_bad_parms_failed("Minimum Dogbone Kerf Size", laser=True, kerf="1mm", length=100, width=100, height=50):
+    # Test for minimum dogbone kerf size (2mm) with CNC tab type
+    if check_for_bad_parms_failed("Minimum Dogbone Kerf Size", laser=True, kerf="2mm",
+            length=100, width=100, height=50):
         failed = True
 
     # 200x250x100mm box with 80mm tabs (larger than 100mm/3 = 33mm)
     if check_for_bad_parms_failed("Oversize Tabs", length=200, width=250, height=100, tab=80, thickness=3):
         failed = True
     
-    if check_for_bad_parms_failed("Dividers on three axis", length=200, width=250, height=100, tab=80, div_l=0, div_w=1, div_h=3, thickness=3):
+    if check_for_bad_parms_failed("Dividers on all three axis", 
+            length=200, width=250, height=100, tab=80, div_l=0, div_w=1, div_h=3, thickness=3):
         failed = True
     
     # Test for thick materials -- 3.5cm
     # Small 6cm x 6cm x 6cm box with 3.5cm thickness (more than half)
     #    should fail because (3.5cm / 2) < 1.9cm
-    if check_for_bad_parms_failed("Excessive Material Thickness", length=60, width=60, height=60, thickness=35, tab=19):  # 19mm < 20mm (60/3) and > 17.5mm (35*0.5)
+    if check_for_bad_parms_failed("Excessive Material Thickness", 
+            length=60, width=60, height=60, thickness=35, tab=19):  # 19mm < 20mm (60/3) and > 17.5mm (35*0.5)
         failed = True
     
     # Test dimension too small (should fail)
-    if check_for_bad_parms_failed("Dimensions too small", length=20, width=50, height=40, thickness=35, tab=19): 
+    if check_for_bad_parms_failed("Dimensions too small",
+            length=20, width=50, height=40, thickness=35, tab=19): 
         failed = True
 
     # Test tab size too large (should fail)  
-    if check_for_bad_parms_failed("Tab size too large", unit='mm', length=100, width=100, height=100, thickness=3, tab=50):  
+    if check_for_bad_parms_failed("Tab size too large", unit='mm',
+            length=100, width=100, height=100, thickness=3, tab=50):  
         failed = True
     
     if failed:
@@ -154,7 +159,7 @@ def test_error_conditions() -> bool:
 
 def test_box_layouts() -> bool:
     """Test different box layouts"""
-    print("Testing different box layouts...")
+    print("Testing different box layout styles...")
     
     layouts =  [("Separated Layout",        LayoutStyle.SEPARATED), 
                 ("Nested Layout",           LayoutStyle.NESTED),
@@ -168,9 +173,9 @@ def test_box_layouts() -> bool:
             failed = True
     
     if failed:
-        print("❌ Some layout tests failed")
+        print("❌ Some layout styles failed")
     else:
-        print("✅ All layout tests passed")
+        print("✅ All layout styles passed")
     return True
 
 def test_cnc_vs_laser() -> bool:

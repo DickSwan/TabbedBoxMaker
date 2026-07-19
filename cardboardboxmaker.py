@@ -214,6 +214,7 @@ class BoxMaker(inkex.Effect):
     def __init__(self):
         # Call the base class constructor.
         inkex.Effect.__init__(self)
+        
         # Define options
 
         cmdPrefix = "--"
@@ -244,6 +245,7 @@ class BoxMaker(inkex.Effect):
         add_arg('boxbottom',type=int,   dest='boxbottom',default=25,   help = 'Box Bottom')
         add_arg('sidetab',  type=str,   dest='sidetab',                help = 'Side Tab')
         add_arg('foldlines',type=str,   dest='foldlines',              help = 'Add Cut Lines')
+        return
 
     def effect(self):
         global group,nomTab,equalTabs,tabsymmetry,dimpleheight,dimplelength,thickness,kerf,halfkerf,dogbone,\

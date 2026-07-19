@@ -51,7 +51,7 @@ from boxmaker_constants import (
     DEFAULT_TAB_WIDTH,
     DEFAULT_FIXED_SIZE_TABS,
     DEFAULT_KERF,
-    DEFAULT_SPACE_BETWEEN_Parts,
+    DEFAULT_SPACE_BETWEEN_PARTS,
     DEFAULT_FILL_COLOR,
     DEFAULT_STROKE_COLOR,
     DEFAULT_DOCUMENT_WIDTH,
@@ -147,6 +147,10 @@ def main():
 
     try:
 
+        # Check for 'boxmaker --help'
+
+        # It returns sysEdit(0) which would normally be a error exit.
+
         try:
             helpPrinted = False
             args, unknown = parser.parse_known_args()
@@ -155,13 +159,14 @@ def main():
             if e.code == 0:
                 # sys.Exit(0) when '--help' parameter used
                 helpPrinted = True
+            else:
+                 print(f"⚠️ 'sysExit({str(e.code)}) during parsing ")
+
             args = None
             unknown = None
-            # print(f"'SystemExit: {e}")
             return
+        
 
-
-        args.style = LayoutStyle.THREE_D   # Debugging. Temp
         # SVG file generation
 
         if (unknown is not None) and (len(unknown) > 0):
@@ -294,7 +299,7 @@ if INKSCAPE_AVAILABLE:
             add_arg("height",      type = str, default = getPixels(DEFAULT_HEIGHT), help = "Height of Box") 
             add_arg("tab",         type = str, default = getPixels(DEFAULT_TAB_WIDTH), help = "Nominal Tab and Slot Width")
             add_arg("kerf",        type = str, default = getPixels(DEFAULT_KERF), help = "Kerf (width of cut)")
-            add_arg("spacing",     type = str, default = getPixels(DEFAULT_SPACE_BETWEEN_Parts), help = "Space Between Parts")
+            add_arg("spacing",     type = str, default = getPixels(DEFAULT_SPACE_BETWEEN_PARTS), help = "Space Between Parts")
             add_arg("dimpleheight",type = str, default = getPixels(0), help = "Tab Dimple Height")
             add_arg("dimplelength",type = str, default = getPixels(0), help = "Tab Dimple Tip Length")
             add_arg("thickness",   type = str, default = getPixels(hAIRLINE_STROKE), help = "Thickness of Material")
@@ -328,7 +333,7 @@ if INKSCAPE_AVAILABLE:
             return
         
         def add_arguments(self, parser: object):
-            self.add_parser_arguments_Extension(parser, 'mm')
+            self.add_parser_arguments_Extension(parser, DEFAULT_UNIT)
             return
 
         def __init__(self):
@@ -363,7 +368,6 @@ if INKSCAPE_AVAILABLE:
 
             # Set other options
             core.fixedSizeTabs      = self.options.fixedSizeTabs
-            core.tabsymmetry        = self.options.tabsymmetry
             
             core.divideredges       = self.options.divideredges
             core.dividerrect        = self.options.dividerrect
@@ -381,14 +385,15 @@ if INKSCAPE_AVAILABLE:
             core.div_l              = self.options.div_l
             core.div_w              = self.options.div_w
             core.div_h              = self.options.div_h
-
+            
+            core.tabsymmetry        = self.options.tabsymmetry
             core.keydiv             = self.options.keydiv
-            core.layout             = self.options.layout
-
+            core.style              = self.options.style
 
             try:
                 # Generate the box using core functionality
                 svg = core.generate_file_svg()
+                print(F"SVG generated. size is {len(svg)}.")
 
             except ValueError as e:
                 inkex.errormsg(_(str(e)))

@@ -83,7 +83,7 @@ DEFAULT_THICKNESS = '3.0mm'
 DEFAULT_TAB_WIDTH = '6.0mm'
 DEFAULT_KERF = '0.125in'
 VIEW_MARGINS = '10px'
-DEFAULT_SPACE_BETWEEN_Parts = '0.25in' 
+DEFAULT_SPACE_BETWEEN_PARTS = '15px' 
 hAIRLINE_STROKE = '1px'
 NORMAL_STROKE = "0.02in"
 DEFAULT_DOCUMENT_WIDTH = "20in"
@@ -115,6 +115,8 @@ MAX_THICKNESS = '100.0mm'
 # Debugging and development flags
 DEBUG_FACE_NAMES = False
 DEBUG_FACE_EDGE_NAMES = True
+
+DIRECTORY_FOR_TEST_FILES = "test_assets/"
 
 # SVG code defaults
 DEFAULT_DOC_TYPE = '<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN" "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">'

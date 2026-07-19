@@ -10,6 +10,7 @@ import subprocess
 import tempfile
 import shutil
 from pathlib import Path
+from cli_examples import run_CLI_examples
 
 def run_command(cmd : str, description : str, cwd=None):
     """Run a command and return success status"""
@@ -147,7 +148,7 @@ def main():
     # Test 4: CLI examples
 
     total_tests += 1
-    if run_command("python cli_examples.py", "CLI examples"):
+    if run_CLI_examples():
         success_count += 1
     
     # Test 5: Basic CLI functionality
