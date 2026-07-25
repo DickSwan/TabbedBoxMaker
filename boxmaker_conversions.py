@@ -8,19 +8,10 @@ PIXELS_Per_Inch = 96
 PIXEL_PER_MM  = PIXELS_Per_Inch / 25.4
 PIXEL_PER_CM  = PIXEL_PER_MM * 10.0
 
-from unittest import case
-
 from boxmaker_exceptions import UUnitError
 
 
-def is_number(s) -> bool:
-    """check if parameter 's' is a number"""
-    try:
-        float(s)
-        return True
-    except ValueError:
-        return False
-    
+   
 def has_explicit_units(value) -> bool:
     """check if parameter 'value' has explicit unit mearsurement [px | mm | cm | in] specification"""
     
@@ -33,8 +24,7 @@ def has_explicit_units(value) -> bool:
             return True
     return False
 
-global toPixels
-def toPixels(value, units : str) -> float:
+def toPixels(value : float | int | str, units : str) -> float:
     """Convert a value with optional units to a raw number (px)
     
     Args:
@@ -46,49 +36,56 @@ def toPixels(value, units : str) -> float:
     Raises:
         UUnitError: If conversion fails
     """    
-   
-    if is_number(value):
+
+    if isinstance(value, str):
+        
+        temp = value[-2:]
+        numberPart = value[:-2]
+        if (len(numberPart) >  0):
+            match (temp):
+                case 'in': 
+                    numbOfPixels = float(numberPart) * PIXELS_Per_Inch
+                    return numbOfPixels
+                case 'mm':
+                    numbOfPixels = float(numberPart) * PIXEL_PER_MM
+                    return numbOfPixels
+                case 'cm':
+                    numbOfPixels = float(numberPart) * PIXEL_PER_CM
+                    return numbOfPixels
+                case 'px':
+                    numbOfPixels = float(numberPart)
+                    return numbOfPixels
+                case _:
+                    pass
+
+    try:
         raw = float(value)
-        match (units):
-            case 'px':
-                numbOfPixels = raw
-            case 'in':
-                numbOfPixels = raw * PIXELS_Per_Inch
-            case 'mm':
-                numbOfPixels = raw * PIXEL_PER_MM
-            case 'cm':
-                numbOfPixels = raw * PIXEL_PER_CM
-            case _:
-                numbOfPixels = raw
-                if (units is None):
-                    raise UUnitError(f"Measurement unit type is not specified")    
-                else:
-                    raise UUnitError(f"Unknown measurement unit type '{units}'")
-                    return None    
-        return numbOfPixels    
-          
-    elif isinstance(value, str):
-        raw = value
-        units = value[-2:]
-        match (units):
-            case 'in': 
-                raw = float(value[:-2]) * PIXELS_Per_Inch
-            case 'mm':
-                raw = float(value[:-2]) * PIXEL_PER_MM
-            case 'cm':
-                raw = float(value[:-2]) * PIXEL_PER_CM
-            case 'px':
-                raw = float(value[:-2])
-            case _:
-                try:
-                    raw = float(value)
-                except ValueError as e:
-                    raise UUnitError(f"Cannot convert '{value}' to 'float'")
-                    return None
-        return raw
+
+    except ValueError as e:
+        raise UUnitError(f"Cannot convert '{value}' to 'float'")
+
+    else:
+        pass
+    
+    match (units):
+        case 'px':
+            numbOfPixels = raw
+        case 'in':
+            numbOfPixels = raw * PIXELS_Per_Inch
+        case 'mm':
+            numbOfPixels = raw * PIXEL_PER_MM
+        case 'cm':
+            numbOfPixels = raw * PIXEL_PER_CM
+        case _:
+            numbOfPixels = raw
+            if (units is None):
+                raise UUnitError(f"Measurement unit type is not specified")    
+            else:
+                raise UUnitError(f"Unknown measurement unit type '{units}'")
+                return None    
+    return numbOfPixels    
       
         
-global toPrettyValue
 def toPrettyValue(numbOfPixels : float | int | str, defaultUnit : str) -> str:
     """Convert pixel to inkscape extension units (px, mm, cm, in)
     
@@ -118,6 +115,6 @@ def toPrettyValue(numbOfPixels : float | int | str, defaultUnit : str) -> str:
         case None:
             raise UUnitError(f"Nil measurement unit type '{defaultUnit}'")
         case _:
-            raise UUnitError(f"Unknown measurement unit type '{defaultUnit}'")
+            raise UUnitError(f"Unknown default measurement unit type '{defaultUnit}'")
             return "Bad Value"
     return prettyNumber

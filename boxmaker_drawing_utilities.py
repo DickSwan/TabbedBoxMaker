@@ -1,8 +1,8 @@
 import math
 from enum import IntEnum
 from boxmaker_svg import (
-    SVG_Point, formatNumeric, text_start, text_end, polygon_start, polygon_end,
-    group_start, group_end, SvgString
+    SVG_Point, SvgString, formatNumeric, text_start, text_end, polygon_start, polygon_end,
+    group_start, group_end
 )
 from boxmaker_constants import (
     HAS_DEBUG_MESSAGES, get_style, PathStyles
@@ -184,7 +184,6 @@ class TextBlock(BasicBlock):
     
 
     def transform_block(self, transform : Transform):
-      
         self.transform_cnt += 1
         # assert self.transform_cnt < 3, "S/W error, multiple transform of TextBlock"
         self.pt = transform.transform_SVG_Point(self.pt)

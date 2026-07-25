@@ -4,8 +4,6 @@
 from boxmaker_constants import HAS_DEBUG_MESSAGES, Corner
 
 import math
-import sys
-# from transforms import Vector2D
 
 def formatNumeric(
     value: float | int,

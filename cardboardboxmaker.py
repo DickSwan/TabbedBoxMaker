@@ -28,7 +28,7 @@ __version__ = "1.2" """ please report bugs, suggestions etc at https://github.co
 import os ,sys, inkex, simplestyle, gettext, math
 from copy import deepcopy
 from boxmaker_constants import (
-    DEFAULT_LINE_THICKNESS, NORMAL_STROKE, hAIRLINE_STROKE, get_style,
+    DEFAULT_LINE_THICKNESS, NORMAL_STROKE, HAIRLINE_STROKE, get_style,
     PathStyles
 
 )
@@ -37,8 +37,8 @@ _ = gettext.gettext
 
 def log(text):
   if 'SCHROFF_LOG' in os.environ:
-    f = open(os.environ.get('SCHROFF_LOG'), 'a')
-    f.write(text + "\n")
+    with open(os.environ.get("SCHROFF_LOG"), "a") as f:
+        f.write(text + "\n")
 
 def newGroup(canvas):
   # Create a new group and add element created from line string
@@ -210,7 +210,7 @@ def boxedge(hh,ww,dd,k2,t5,t2,sidetype,topside,sidenumber):
 
     return h
 
-class BoxMaker(inkex.Effect):
+class BoxMakerEffect(inkex.Effect):
     def __init__(self):
         # Call the base class constructor.
         inkex.Effect.__init__(self)
@@ -248,8 +248,8 @@ class BoxMaker(inkex.Effect):
         return
 
     def effect(self):
-        global group,nomTab,equalTabs,tabsymmetry,dimpleheight,dimplelength,thickness,kerf,halfkerf,dogbone,\
-            hairline,stroke_width
+        # global group,nomTab,equalTabs,tabsymmetry,dimpleheight,dimplelength,thickness,kerf,halfkerf,dogbone,\
+        #    hairline,stroke_width
         
             # Get access to main SVG document element and get its dimensions.
         svg = self.svg
@@ -267,7 +267,7 @@ class BoxMaker(inkex.Effect):
         # Set the line thickness
 
         if self.options.hairline:
-            stroke_width = self.svg.unittouu(hAIRLINE_STROKE)
+            stroke_width = self.svg.unittouu(HAIRLINE_STROKE)
         else:
             stroke_width = self.svg.unittouu(NORMAL_STROKE)
 
@@ -436,5 +436,5 @@ class BoxMaker(inkex.Effect):
     
 
 # Create effect instance and apply it.
-effect = BoxMaker()
+effect = BoxMakerEffect()
 effect.run()

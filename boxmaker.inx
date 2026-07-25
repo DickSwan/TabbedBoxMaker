@@ -46,7 +46,7 @@
 						<_option value="1">Rotate Symmetric</_option>
 						<!--_option
 						value="2">Antisymmetric</_option-->
-					</param>
+					0</param>
 					<param name="fixedSizeTabs" type="bool" indent="1" gui-text="Fixed size tabs"
 						gui-description="Use fixed size tabs (vs proportional)">true</param>
 					<param name="dogbone" type="bool" indent="1" gui-text="Use Dogbone Tabs"

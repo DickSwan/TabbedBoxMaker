@@ -1,4 +1,4 @@
-name: CI - Test and Validate BoxMaker
+name: CI - Test and Validate BoxMakerEffect
 
 on:
   push:
@@ -9,7 +9,7 @@ on:
 
 jobs:
   test:
-    name: Test BoxMaker Functionality
+    name: Test BoxMakerEffect Functionality
     runs-on: ubuntu-latest
     
     steps:
@@ -28,7 +28,7 @@ jobs:
         
     - name: Run test suite
       run: |
-        echo "🧪 Running BoxMaker test suite..."
+        echo "🧪 Running BoxMakerEffect test suite..."
         python test_boxmaker.py
         
     - name: Run CLI examples
@@ -78,7 +78,7 @@ jobs:
         
     - name: Run test suite
       run: |
-        echo "🧪 Running BoxMaker test suite with Python 3.11..."
+        echo "🧪 Running BoxMakerEffect test suite with Python 3.11..."
         python test_boxmaker.py
         
     - name: Run CLI examples

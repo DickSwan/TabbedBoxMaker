@@ -1,6 +1,6 @@
 # TabbedBox2 - Refactored for Testability
 
-[![CI - Test and Validate BoxMaker](https://github.com/YOUR_USERNAME/TabbedBox2/actions/workflows/ci.yml/badge.svg)](https://github.com/YOUR_USERNAME/TabbedBox2/actions/workflows/ci.yml)
+[![CI - Test and Validate BoxMakerEffect](https://github.com/YOUR_USERNAME/TabbedBox2/actions/workflows/ci.yml/badge.svg)](https://github.com/YOUR_USERNAME/TabbedBox2/actions/workflows/ci.yml)
 
 This is a refactored version of the TabbedBoxMaker Inkscape extension that maintains full compatibility with Inkscape while adding CLI support and testability.
 

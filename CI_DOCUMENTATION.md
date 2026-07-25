@@ -4,7 +4,7 @@ This project uses GitHub Actions for automated testing and quality assurance. Al
 
 ## Workflows
 
-### 1. CI - Test and Validate BoxMaker (`.github/workflows/ci.yml`)
+### 1. CI - Test and Validate BoxMakerEffect (`.github/workflows/ci.yml`)
 
 **Triggers:**
 - Push to `main`, `master`, or `develop` branches

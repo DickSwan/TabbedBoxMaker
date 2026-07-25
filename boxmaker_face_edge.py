@@ -86,7 +86,7 @@ class FaceElements:
                             side_length : float, side_height : float) -> None:
         """draw rectangular outline of face"""
 
-        half_kerf = self.the_box.parms.kerf / 2 
+        half_kerf = self.the_box.parms.kerf.px() / 2 
         points = [
                     SVG_Point(0.0 - half_kerf,               0.0 - half_kerf),
                     SVG_Point(0.0 + side_length + half_kerf, 0.0 - half_kerf),

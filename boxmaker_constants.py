@@ -1,5 +1,5 @@
 """
-Constants and enums for BoxMaker
+Constants and enums for BoxMakerEffect
 """
 
 HAS_DEBUG_MESSAGES = True
@@ -7,7 +7,7 @@ HAS_DEBUG_MESSAGES = True
 from enum import IntEnum
 from typing import Final
 from boxmaker_conversions import toPixels 
-
+import shlex
 
 class LayoutStyle(IntEnum):
     """Layout styles for arranging box pieces"""
@@ -19,24 +19,16 @@ class LayoutStyle(IntEnum):
 
 class DividerKeys(IntEnum):
     """Layout styles for arranging box pieces"""
-    NONE= 0
-    ALL = 1
+    NONE  = 0
+    ALL   = 1
     WALLS = 2
     FLOOR = 3
 
 class TabSymmetry(IntEnum):
     XY_SYMMETRIC_BIG = 0
-    ROTATE_SYMMETRIC = 1
-    XY_SYMMETRIC_SMALL = 2
+    XY_SYMMETRIC_SMALL = 1
+    ROTATE_SYMMETRIC = 2
     ANTI_SYMMETRIC = 3   # Deprecated
-
-    def pretty_it(self) -> str:
-        match (self):
-            case TabSymmetry.XY_SYMMETRIC_BIG:    return "SymBig"
-            case TabSymmetry.ROTATE_SYMMETRIC:    return "SymRotate"
-            case TabSymmetry.XY_SYMMETRIC_SMALL:  return "SymSmll"
-            case TabSymmetry.ANTI_SYMMETRIC:      return "AntiSym"
-
 
 class CornerType(IntEnum):
     SLOT = 0
@@ -44,7 +36,10 @@ class CornerType(IntEnum):
     UNKNOWN = 2
     
     def get_corner_name(self) -> str: 
-        return ("TAB" if (self == CornerType.TAB) else "SLOT" if (self == CornerType.SLOT) else "UNKN") 
+        match  self:
+            case CornerType.TAB: return "TAB"
+            case CornerType.SLOT: return "SLOT"
+            case _: return "UNKN" 
     
 class Corner():
     """
@@ -73,19 +68,32 @@ SLOT_SLOT = Corner(CornerType.SLOT, CornerType.SLOT)
 SLOT_TAB  = Corner(CornerType.SLOT, CornerType.TAB)
 UNK_UNK   = Corner(CornerType.UNKNOWN, CornerType.UNKNOWN)
 
+class UUnitParm:
 
+    def __init__(self, value : str | float | int, units : str = "px"):
+
+        self.str_value = str(value)
+        self.px_value  = toPixels(value, units)
+        return
+
+    def __str__(self):
+        return self.str_value
+
+    def px(self):
+        return self.px_value
+    
 # Default values
 DEFAULT_UNIT = 'mm'
-DEFAULT_LENGTH = '100.0mm'
-DEFAULT_WIDTH = '100.0mm'
-DEFAULT_HEIGHT = '100.0mm'
-DEFAULT_THICKNESS = '3.0mm'
-DEFAULT_TAB_WIDTH = '6.0mm'
-DEFAULT_KERF = '0.125in'
-VIEW_MARGINS = '10px'
-DEFAULT_SPACE_BETWEEN_PARTS = '15px' 
-hAIRLINE_STROKE = '1px'
-NORMAL_STROKE = "0.02in"
+DEFAULT_LENGTH          =  UUnitParm('100.0mm')
+DEFAULT_WIDTH           =  UUnitParm('100.0mm')
+DEFAULT_HEIGHT          =  UUnitParm('100.0mm')
+DEFAULT_THICKNESS       =  UUnitParm('3.0mm')
+DEFAULT_TAB_WIDTH       =  UUnitParm('6.0mm')
+DEFAULT_KERF            =  UUnitParm('0.125in')
+VIEW_MARGINS            =  UUnitParm('10px')
+DEFAULT_SPACE_BETWEEN_PARTS =  UUnitParm('15px') 
+HAIRLINE_STROKE         =  UUnitParm('1px')
+NORMAL_STROKE           =  UUnitParm("0.02in")
 DEFAULT_DOCUMENT_WIDTH = "20in"
 DEFAULT_DOCUMENT_HEIGHT = "12in"
 DEFAULT_FIXED_SIZE_TABS = False
@@ -94,12 +102,15 @@ DEFAULT_STROKE_COLOR = 'green'
 DEFAULT_FILL_COLOR = 'lightgreen'
 
 # Minimum values for validation (realistic for woodworking)
-MIN_DIMENSION = '40.0mm'  # 4cm minimum for practical boxes
-MIN_THICKNESS = '0.1mm'
-MIN_TAB_WIDTH = '2.0mm'   # Minimum practical tab width (2mm is reasonable for thin materials)
-MIN_KERF_WIDTH_LASER = '0.0mm'  # Minimum practical kerf width (0.1mm is reasonable for LASER cutting)
-MIN_KERF_WIDTH_CNC = '2mm'  # Minimum practical kerf width (2mm is reasonable for CNC cutting)
+MIN_DIMENSION        = UUnitParm('40.0mm')  # 4cm minimum for practical boxes
+MIN_THICKNESS        = UUnitParm('0.1mm')
+MIN_TAB_WIDTH        = UUnitParm('2.0mm')   # Minimum practical tab width (2mm is reasonable for thin materials)
+MIN_KERF_WIDTH_LASER = UUnitParm('0.0mm')  # Minimum practical kerf width (0.1mm is reasonable for LASER cutting)
+MIN_KERF_WIDTH_CNC   = UUnitParm('2mm') # Minimum practical kerf width (2mm is reasonable for CNC cutting)
 
+# Maximum reasonable values
+MAX_DIMENSION = UUnitParm('10000.0mm')
+MAX_THICKNESS = UUnitParm('100.0mm')
 
 # Tab sizing guidelines (based on material thickness)
 MIN_TAB_TO_THICKNESS_RATIO = 0.5  # Tabs can be thinner but become weak
@@ -107,10 +118,6 @@ RECOMMENDED_MIN_TAB_TO_THICKNESS_RATIO = 1.0  # Recommended minimum for strength
 MAX_TAB_TO_THICKNESS_RATIO = 20.0  # Very large tabs for big boxes (was 8.0)
 RECOMMENDED_MAX_TAB_TO_THICKNESS_RATIO = 8.0  # Typical maximum for most boxes
 RECOMMENDED_TAB_TO_THICKNESS_RATIO = 3.0  # 3x thickness is typical
-
-# Maximum reasonable values
-MAX_DIMENSION = '10000.0mm'
-MAX_THICKNESS = '100.0mm'
 
 # Debugging and development flags
 DEBUG_FACE_NAMES = False
@@ -121,18 +128,7 @@ DIRECTORY_FOR_TEST_FILES = "test_assets/"
 # SVG code defaults
 DEFAULT_DOC_TYPE = '<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN" "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">'
 
-global stroke_width
-stroke_width = toPixels(hAIRLINE_STROKE, 'px') # default unless overridden by settings
-
-global adjustLineThickness
-def adjustLineThickness(hairline : bool) -> None:
-
-    # Set line thickness based on bool flag
-    if hairline:
-        stroke_width = toPixels(hAIRLINE_STROKE, 'px')  # in pixels'
-    else:
-        stroke_width = toPixels(NORMAL_STROKE, 'px')  # Convert from inches to px
-    return
+stroke_width = HAIRLINE_STROKE.px() # default unless overridden by settings
 
 class PathStyles(IntEnum):
     EDGE_LINES = 1
@@ -143,7 +139,6 @@ class PathStyles(IntEnum):
     DEBUG_1 = 6
     DEBUG_2 = 7
 
-global get_style
 def get_style(style : PathStyles | None = None) -> str :
     """Convert to SVG 'style' string"""
 
@@ -179,3 +174,10 @@ def get_style(style : PathStyles | None = None) -> str :
         case _:
             assert False, "Invalid parameter value. S/W exception."
     return styleStr
+
+
+def splitCommmandStr(command_str : str) :
+    """Split the string safely into a list""" 
+    assert (isinstance(command_str, str | None)) , "Bad command string"     
+    command_list = shlex.split(command_str)
+    return command_list

@@ -1,13 +1,13 @@
 """
-Custom exceptions for BoxMaker. 
-Conversion routines to and from pixels and user measurement units for BoxMaker
+Custom exceptions for BoxMakerEffect. 
+Conversion routines to and from pixels and user measurement units for BoxMakerEffect
 """
 
 from cmath import log
 import sys
 
 class BoxMakerError(Exception):
-    """Base exception for BoxMaker errors"""
+    """Base exception for BoxMakerEffect errors"""
     pass
 
 class DimensionError(BoxMakerError):
@@ -26,25 +26,16 @@ class MaterialError(BoxMakerError):
     """Raised when material thickness configuration is invalid"""
     pass
 
-class ValueError(BoxMakerError):
-    """Raised when there's invalid value configuration is invalid"""
+class ParameterError(BoxMakerError):
+    """Raised when software detects a parameter error"""
     pass
 
 class SoftwareError(BoxMakerError):
     """Raised when software detects an invalid state"""
     pass
 
-def printWarning(exceptionMsg : str):
-    # self.log(f"Warning: 'f{exceptionMsg}'")
-    sys.log(f"⚠️ Warning: 'f{exceptionMsg}'")
-    print(f"⚠️ Warning: {exceptionMsg}")
-    return
 
-def printError(exceptionMsg : str):
-    # self.log(f"Error: 'f{exceptionMsg}'")    
-    sys.log(f"Error: 'f{exceptionMsg}'")
-    print(f"Error: {exceptionMsg}")
-    return
+
 
 def check_validity_of_SVG_box(svg : str) -> None:
     """
@@ -72,4 +63,27 @@ def check_validity_of_SVG_file(svg : str) -> None:
     except AssertionError as e:
         print(f"❌ Error: {e}")
         raise AssertionError(e)
+    return
+
+try:
+    import inkex  # pyright: ignore[reportMissingImports]
+    INKSCAPE_AVAILABLE = True
+except ImportError:
+    inkex = None
+    INKSCAPE_AVAILABLE = False
+
+def printWarning(e: str):
+    msg = f"⚠️ Warning: '{e}'\n"
+    if INKSCAPE_AVAILABLE:
+        inkex.errormsg(msg)
+    else:
+        sys.stderr.write(msg)
+    return
+
+def printError(e: str):
+    msg = f"❌ Error: '{e}'\n"
+    if INKSCAPE_AVAILABLE:
+        inkex.errormsg(msg)
+    else:
+        sys.stderr.write(msg)
     return
