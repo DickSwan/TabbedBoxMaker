@@ -4,86 +4,74 @@ Core BoxMakerEffect functionality - refactored for testability
 from __future__ import annotations
 # other imports or code come afterwards
 from email import parser
-from typing import Final, Tuple, List
+from typing import Final, List, Any
 
 #! /usr/bin/env python -t
 
-from doctest import debug
+#from doctest import debug
 import math
 import os
 import sys
 import argparse
-import copy
 
 # Try to import Inkscape modules, fallback gracefully for CLI usage
-# Try to import Inkscape modules, fallback gracefully for CLI usage
-
-try:
-    import inkex  # pyright: ignore[reportMissingImports]
-except ImportError:
-    inkex = None
-    # = False
-
-try:
-    import inkex  # pyright: ignore[reportMissingImports]
-except ImportError:
-    inkex = None
-
-try:
-    from lxml import etree  # pyright: ignore[reportMissingImports]
-except ImportError:
-    etree = None
-
 
 import gettext
 _ = lambda x: x  # Simple fallback for translation
 _ = gettext.gettext
 
-
-# from pathlib import Path
-from copy import deepcopy
-# from turtle import left
-from typing import List, Tuple, Optional, Dict, Any
-
-from boxmaker_conversions import toPixels, toPrettyValue
+from typing import List, Any
+import shlex
 
 from boxmaker_constants import (
     MIN_KERF_WIDTH_CNC, TabSymmetry, LayoutStyle, DividerKeys,
-    HAIRLINE_STROKE, NORMAL_STROKE,
-    DEFAULT_DOC_TYPE, DEFAULT_KERF, DEFAULT_TAB_WIDTH, DEFAULT_LENGTH, DEFAULT_HEIGHT,
-    DEFAULT_UNIT, DEFAULT_STROKE_COLOR,DEFAULT_FILL_COLOR, MIN_DIMENSION,
-    DEFAULT_WIDTH,DEFAULT_FIXED_SIZE_TABS, DEFAULT_THICKNESS, MAX_DIMENSION,DEFAULT_DOCUMENT_HEIGHT,DEFAULT_DOCUMENT_WIDTH,
-    DEFAULT_SPACE_BETWEEN_PARTS, MIN_THICKNESS, MAX_THICKNESS, MIN_TAB_WIDTH,VIEW_MARGINS, RECOMMENDED_MAX_TAB_TO_THICKNESS_RATIO,
+    DEFAULT_DOC_TYPE, DEFAULT_KERF, DEFAULT_TAB_WIDTH, DEFAULT_LENGTH, DEFAULT_HEIGHT, 
+    MIN_DIMENSION,
+    DEFAULT_WIDTH, DEFAULT_THICKNESS, MAX_DIMENSION,
+    DEFAULT_SPACE_BETWEEN_PARTS, DOCUMENT_MARGINS, MIN_THICKNESS, MAX_THICKNESS, MIN_TAB_WIDTH,VIEW_MARGINS, 
+    RECOMMENDED_MAX_TAB_TO_THICKNESS_RATIO,
     MIN_TAB_TO_THICKNESS_RATIO ,MAX_TAB_TO_THICKNESS_RATIO, RECOMMENDED_MIN_TAB_TO_THICKNESS_RATIO,
     get_style, HAS_DEBUG_MESSAGES,
-    get_style, PathStyles,MIN_KERF_WIDTH_LASER, MIN_KERF_WIDTH_CNC,
+    PathStyles,MIN_KERF_WIDTH_LASER,
     Corner, CornerType, TAB_TAB, TAB_SLOT, SLOT_SLOT, SLOT_TAB, UNK_UNK,
-    DEBUG_FACE_NAMES, DEBUG_FACE_EDGE_NAMES,
-    UUnitParm
+    UUnitParm, to_Uunit_Value, get_UUnitParm_from_string, get_UUnitParm_from_UUnitParm
     )
 
 from boxmaker_exceptions import (
-    DimensionError, MaterialError, TabSizeError, SoftwareError, ParameterError, printWarning, printError,
-    check_validity_of_SVG_file, check_validity_of_SVG_box,
+    DimensionError, MaterialError, TabSizeError, SoftwareError, ParameterError, ConversionError,
+    printWarning, printError,
 )
 
-from boxmaker_svg import (
-    formatNumeric, rect, group_start, group_end, title, 
-    svg_start, svg_end, 
-    path_start, path_end, polygon_start, polygon_end, 
-    SVG_Point, SvgString
+from SVG_Drawing_Utilities import (
+    formatNumeric, rect, group_start, group_end, title, svg_start, svg_end, 
+    SVG_Point, SvgString, PolygonBlock, GroupBlock, Transform, TextBlock, skew_point
 )
 
-from boxmaker_face_edge import (
-    FaceElements, 
-)
-from boxmaker_drawing_utilities import (
-    PolygonBlock, GroupBlock, Transform, skew_point
-)
+from boxmaker_face_edge import (FaceElements)
 
 
-kerf = DEFAULT_KERF
-#unit = DEFAULT_UNIT
+
+def splitCommmandStr(command_str : str) :
+    """Split the string safely into a list""" 
+    assert (isinstance(command_str, str | None)) , "Bad command string"     
+    command_list = shlex.split(command_str)
+    return command_list
+
+       
+def check_validity_of_SVG_string(svg : str, needs_group :  bool) -> None:
+    """
+    raises AssertionError if 'svg' is not a string containing valid SVG code
+    """
+    try:
+        if (needs_group):
+            assert ('<g' in svg) and ('</g' in svg),       "SVG missing <group> elements"
+            assert ('<svg' in svg) and ('</svg>' in svg),  "SVG missing <svg> elements"
+        assert ('<path' in svg) or ('<polygon' in svg),    "SVG missing <path> elements"
+            
+    except AssertionError as e:
+        print(f"❌ Error: {e}")
+        raise AssertionError(e)
+    return
 
 
 class Corners():
@@ -111,10 +99,30 @@ class Corners():
         self.bottom_left  = bottom_left
         return
     
-def getBoxMakerCore(args = None) -> BoxMakerCore:
+def getBoxMakerCore(args: object = None) -> BoxMakerCore:
     core = BoxMakerCore(args)
     return core
 
+def convert_to_universal_units_for_CLI(parms):
+    """
+    convert original length parameters to numeric values of pixels
+    """
+    try:
+        unit = str(parms.unit)
+        parms.length       = get_UUnitParm_from_string(parms.length,       unit)
+        parms.width        = get_UUnitParm_from_string(parms.width,        unit)
+        parms.height       = get_UUnitParm_from_string(parms.height,       unit)
+        parms.thickness    = get_UUnitParm_from_string(parms.thickness,    unit)
+        parms.kerf         = get_UUnitParm_from_string(parms.kerf,         unit)
+        parms.spacing      = get_UUnitParm_from_string(parms.spacing,      unit)
+        parms.tab          = get_UUnitParm_from_string(parms.tab,          unit)
+        parms.dimpleheight = get_UUnitParm_from_string(parms.dimpleheight, unit)
+        parms.dimplelength = get_UUnitParm_from_string(parms.dimplelength, unit)
+
+    except ConversionError as e:
+        pass
+    return
+    
 def normalize_parameters(parms):
     """convert symbolic names to numeric values"""
 
@@ -138,52 +146,38 @@ def normalize_parameters(parms):
         case  'compact'  | '3':  parms.style = LayoutStyle.COMPACT
         case  '3D'       | '4':  parms.style = LayoutStyle.THREE_D
         case  'debug'    | '5':  parms.style = LayoutStyle.DEBUG
-        case _: assert False, f"Invalid 'style' parm of {parms.style}"
-
-    def convert_to_universal_units():
-        """
-        convert original length parameters to numeric values of pixels
-        """
-        parms.length       = UUnitParm(parms.length,       parms.unit)
-        parms.width        = UUnitParm(parms.width,        parms.unit)
-        parms.height       = UUnitParm(parms.height,       parms.unit)
-        parms.thickness    = UUnitParm(parms.thickness,    parms.unit)
-        parms.kerf         = UUnitParm(parms.kerf,         parms.unit)
-        parms.spacing      = UUnitParm(parms.spacing,      parms.unit)
-        parms.tab          = UUnitParm(parms.tab,          parms.unit)
-        parms.dimpleheight = UUnitParm(parms.dimpleheight, parms.unit)
-        parms.dimplelength = UUnitParm(parms.dimplelength, parms.unit)
-        return
-    
-    convert_to_universal_units()
+        case _: assert False, f"Invalid 'style' parm of {parms.style}"    
     return
 
-def standardize_UUnit_parameters(args):
-    return
-
-def add_parser_arguments_CLI(parser : argparse.ArgumentParser, cli :str) -> object:
+def add_parser_arguments_CLI(parser : argparse.ArgumentParser, cli_list : list[str]) -> object:
     """Create command line argument parser"""
 
-    def getPixels(value) -> float:
-         return toPixels(value, DEFAULT_UNIT)
+    cmdPrefix = "--"
 
-    def add_arg(name : str, **kwargs):
+    def add_arg(name : str, **kwargs: Any):
         name = cmdPrefix + name
         parser.add_argument(name, **kwargs)
         return
 
-    def add_arg2(name : str, name2 : str = None, **kwargs):
+    def add_arg2(name : str, name2 : str | None = None, **kwargs):
         name = cmdPrefix + name
-        name2 = cmdPrefix + name2
-        parser.add_argument(name, name2, **kwargs)
+        if isinstance(name2, str):
+            name2 = cmdPrefix + name2
+            parser.add_argument(name, name2, **kwargs)
+        else:
+            parser.add_argument(name, **kwargs)
         return
 
-    def add_units_argument(name : str, default_value : UUnitParm, help_text : str):
-        defaultVal = str(default_value)
+    def add_measurement_param(name : str, default_value : UUnitParm | float | int, help_text : str):
+        if isinstance(default_value, int | float):
+            defaultVal = str(default_value)
+        else:
+            defaultVal = str(default_value)
         add_arg(name, type = str, default = defaultVal, help = help_text)
         return
 
     def addParameters() :
+
         add_arg("unit",  type = str, choices = [
                     'px',
                     'mm',
@@ -191,22 +185,21 @@ def add_parser_arguments_CLI(parser : argparse.ArgumentParser, cli :str) -> obje
                     'in', ], 
             default = 'mm', help = "Unit of measurement")
 
-        
-        add_units_argument("length",       DEFAULT_LENGTH,      "Length of box (px, mm, cm, in)")
-        add_units_argument("width",        DEFAULT_WIDTH,       "Width of box")
-        add_units_argument("height",       DEFAULT_HEIGHT,      "Height of box")
-        add_units_argument("thickness",    DEFAULT_THICKNESS,   "Material thickness")
-        add_units_argument("kerf",         DEFAULT_KERF,        "Kerf width")
+        add_measurement_param("length",       DEFAULT_LENGTH,      "Length of box (px, mm, cm, in)")
+        add_measurement_param("width",        DEFAULT_WIDTH,       "Width of box")
+        add_measurement_param("height",       DEFAULT_HEIGHT,      "Height of box")
+        add_measurement_param("thickness",    DEFAULT_THICKNESS,   "Material thickness")
+        add_measurement_param("kerf",         DEFAULT_KERF,        "Kerf width")
 
-        add_units_argument("tab",          DEFAULT_TAB_WIDTH,   "Tab and slot width")
+        add_measurement_param("tab",          DEFAULT_TAB_WIDTH,   "Tab and slot width")
         add_arg("fixedSizeTabs",  action='store_true',  help="Fixed or Proportional Tabs")
 
         add_arg("inside",         action='store_true',  help="Dimensions are for inside box")
-        add_arg("hairline",       action='store_true',  help="Use hairline for paths")
+        add_arg("hairline",       action='store_true',  help="Use hairline for display line width")
 
-        add_units_argument("spacing",      DEFAULT_SPACE_BETWEEN_PARTS, "Space Between Parts")
-        add_units_argument("dimpleheight", 0,                   "Dimple Height")
-        add_units_argument("dimplelength", 0,                   "Dimple Width")
+        add_measurement_param("spacing",      DEFAULT_SPACE_BETWEEN_PARTS, "Space Between Parts")
+        add_measurement_param("dimpleheight", 0,                   "Dimple Height")
+        add_measurement_param("dimplelength", 0,                   "Dimple Width")
 
         add_arg("tabsymmetry",  type = str, choices = [
                     'symmetric',
@@ -259,28 +252,34 @@ def add_parser_arguments_CLI(parser : argparse.ArgumentParser, cli :str) -> obje
         add_arg("open_bottom", action='store_true',  help="Open Face (bottom)")
         
         add_arg("divideredges",   action='store_true',  help="Divider holes on edges")
-        add_arg("facerect",       action='store_true',  help="Draw outlines of each box face")
-        add_arg("dividerrect",    action='store_true',  help="Draw divider rectangle outlines")
         
         add_arg2("output", "o", type = str, default = "", help = "Output SVG file")
         add_arg2("description", "d", type = str, default = "Tabbed Box", help = "Description of the box")
 
-
         group = parser.add_mutually_exclusive_group()
         group.add_argument(cmdPrefix + 'CNC',   action='store_true', help = "Cut with CNC using dogbones")
         group.add_argument(cmdPrefix + 'laser', action='store_true', help = "Cut with laser (no dogbones)")
+
+        add_arg("debug_zero_spacing",   action='store_true',  help="Use zero spacing between faces")
+
+        add_arg("debug_face_fill",      action='store_true',  help="Backgroumd Fill of face names")
+        add_arg("debug_face_outline",   action='store_true',  help="Draw rectangular face outline")
+        add_arg("debug_divider_outline",action='store_true',  help="Draw Divider outlines")
+
+        add_arg("debug_face_names",     action='store_true',  help="Draw face names")
+        add_arg("debug_edge_names",     action='store_true',  help="Draw face edge names")
+        add_arg("debug_show_kerf",      action='store_true',  help="Show kerf")
         return
     
-    cmdPrefix = "--"
     addParameters()
 
     try:
         args = None
         unknown = None  # Define here so that if next line throws an exception then they ar still defined
-        args, unknown = parser.parse_known_args((cli))
+        args, unknown = parser.parse_known_args((cli_list))
         if (unknown is not None) and (len(unknown) > 0):
             for index, bad_parm in enumerate(unknown):
-                if ((index % 2) == 0) and not (bad_parm == "boxmaker.py"):
+                if ((index % 2) == 0) and not (bad_parm.find("boxmaker.py") >= 0):
                     print(f"⚠️ Invalid CLI Parameter '{bad_parm}' ignored")
 
     except SystemExit as e:
@@ -305,15 +304,14 @@ def add_parser_arguments_CLI(parser : argparse.ArgumentParser, cli :str) -> obje
     elif not hasattr(args, "dogbone"): 
         args.dogbone = False # default if neither specified
 
-    normalize_parameters(args)  
+    normalize_parameters(args)
+    convert_to_universal_units_for_CLI(args)  
     return args
 
 def format_coord(valueX: float, valueY: float) -> str:
     """formatted string value for a co-ordinate"""
     return f"{formatNumeric(valueX)},{formatNumeric(valueY)}"
    
-
-
 def validate_dimensions(parms) -> None:
     """Validate box dimensions are within acceptable ranges"""
     
@@ -327,40 +325,50 @@ def validate_dimensions(parms) -> None:
 
     minValue = MIN_THICKNESS.px()
     if parms.thickness.px() < MIN_THICKNESS.px():
-        e =  MaterialError(f"Material thickness '{parms.thickness}' must be at least '{MIN_THICKNESS}")
+        e =  MaterialError(f"Material thickness '{parms.thickness}' must be at least {MIN_THICKNESS}")
         raise MaterialError(e)
 
     if parms.thickness.px() > MAX_THICKNESS.px():
-        e = f"Material thickness '{parms.thickness}' must be less than '{MAX_THICKNESS}'"
+        e = f"Material thickness '{parms.thickness}' must be less than {MAX_THICKNESS}'"
         raise MaterialError(e)
 
     # check minimum tab size
     if parms.tab.px() < MIN_TAB_WIDTH.px():
-        e = f"Tab width '{parms.tab}' must be at least '{MIN_TAB_WIDTH}"
+        e = f"Tab width '{parms.tab}' must be at least {MIN_TAB_WIDTH}"
         raise TabSizeError(e)
-                
+                   
+    # check kerf is smaller than material thickness
+    if parms.kerf.px() >= parms.thickness.px():
+        e = f"Kerf '{parms.kerf}' must be smaller than material thickness {parms.thickness}"
+        raise MaterialError(e)
+
+    # check kerf is smaller than tab
+    if parms.kerf.px() >= parms.tab.px():
+        e = f"Kerf '{parms.kerf}' must be smaller than tab width {parms.tab}"
+        raise MaterialError(e)
+                                                                   
     # check minimum kerf width for dogbone
     if (parms.dogbone):
         if parms.kerf.px() < MIN_KERF_WIDTH_CNC.px():
-            e = f"CNC Kerf width '{parms.kerf}' must be at least '{MIN_KERF_WIDTH_CNC}'"
+            e = f"CNC Kerf width '{parms.kerf}' must be at least {MIN_KERF_WIDTH_CNC}"
             raise TabSizeError(e)
     
     else: # laser cutting:
         # check minimum kerf width for laser cutting
         if parms.kerf.px() < MIN_KERF_WIDTH_LASER.px():
-            e = f"Laser Kerf width '{parms.kerf}' must be at least '{MIN_KERF_WIDTH_LASER}'"
+            e = f"Laser Kerf width '{parms.kerf}' must be at least {MIN_KERF_WIDTH_LASER}"
             raise TabSizeError(e)
 
     # check each dimension to make sure it is in range 'MIN < sideLength < MAX'
     for name, sideLength in dimensions:
         if sideLength.px() < MIN_DIMENSION.px():
-            e = f"'{name}' of  '{sideLength}' is less than minimum allowed '{MIN_DIMENSION}'"
+            e = f"'{name}' of  '{sideLength}' is less than minimum allowed {MIN_DIMENSION}"
             raise DimensionError(e)
         if sideLength.px() > MAX_DIMENSION.px():
-            e = f"'{name}' of '{sideLength}' is more than maximum allowed '{MAX_DIMENSION}'"
+            e = f"'{name}' of '{sideLength}' is more than maximum allowed {MAX_DIMENSION}"
             raise DimensionError(e)
-        if sideLength.px() < kerf.px():
-            e = f"'{name}' length of '{sideLength}' is too small for kerf '{kerf}'"
+        if sideLength.px() < parms.kerf.px():
+            e = f"'{name}' length of '{sideLength}' is too small for kerf {parms.kerf}"
             raise DimensionError(e)
         
         # Validate that all side lengths are at least 3 times the tab size
@@ -373,47 +381,53 @@ def validate_dimensions(parms) -> None:
             e = f"Side '{name}' of {sideLength} is too small for material thickness of {parms.thickness}"
             raise MaterialError(e)
 
-    # Tab to thickness ratio validation (tabs can be thinner but become weak)
-    min_tab_for_thickness = parms.thickness.px() * MIN_TAB_TO_THICKNESS_RATIO
-    recommended_min_tab = parms.thickness.px() * RECOMMENDED_MIN_TAB_TO_THICKNESS_RATIO
-    recommended_max_tab = parms.thickness.px() * RECOMMENDED_MAX_TAB_TO_THICKNESS_RATIO
-    absolute_max_tab = parms.thickness.px() * MAX_TAB_TO_THICKNESS_RATIO
+    def scaled(base: UUnitParm, scale_factor : float) -> UUnitParm:
+        scaled_Value = get_UUnitParm_from_UUnitParm(base)
+        if (scale_factor != 1.0):
+            scaled_Value.px_value = scaled_Value.px_value * scale_factor
+        return scaled_Value
 
-    if parms.tab.px() < min_tab_for_thickness:
+    # Tab to thickness ratio validation (tabs can be thinner but become weak)
+
+    min_tab_for_thickness = scaled(parms.thickness, MIN_TAB_TO_THICKNESS_RATIO)
+    recommended_min_tab = scaled(parms.thickness, RECOMMENDED_MIN_TAB_TO_THICKNESS_RATIO)
+    recommended_max_tab = scaled(parms.thickness, RECOMMENDED_MAX_TAB_TO_THICKNESS_RATIO)
+    absolute_max_tab = scaled(parms.thickness, MAX_TAB_TO_THICKNESS_RATIO)
+
+    if parms.tab.px() < min_tab_for_thickness.px():
         e = (
-            f"Tab width '{parms.tab}' is too small"
-            f" - minimum is '{toPrettyValue(min_tab_for_thickness, parms.unit)}' "
+            f"Tab width '{parms.tab}' is too small. "
+            f"Minimum is '{min_tab_for_thickness}' "
             f"(thickness({parms.thickness}) × {MIN_TAB_TO_THICKNESS_RATIO}). "
             f"Tabs thinner than this become very weak."
         )
         raise TabSizeError(e)
 
     # Issue warning for weak tabs (but don't fail)
-    if parms.tab.px() < recommended_min_tab:
+    if parms.tab.px() < recommended_min_tab.px() :
         printWarning(
-            f"⚠️  Warning: Tab width '{parms.tab}' is less than recommended minimum of"
-            f"({toPrettyValue(recommended_min_tab, parms.unit)}). Tabs may be weak."
+            f"Tab width '{parms.tab}' is less than recommended minimum of "
+            f"{recommended_min_tab}. Tabs may be weak."
         )
 
     # fixed bug where height was not checked. And incorrectly used 'min' instead of 'max'
 
-    max_physical_tab = float("+inf")
     for name, sideLength in dimensions:
-        max_physical_tab = min(max_physical_tab, sideLength.px() / 3)
+        max_side_tab_size = sideLength.px() / 3
 
-    # Only fail for extremely large tabs that exceed physical limits
-    if parms.tab.px() > absolute_max_tab and parms.tab.px() <= max_physical_tab:
-        raise TabSizeError(
-            f"Tab width ({parms.tab}) is excessively large "
-            f"{(parms.tab.px() / parms.thickness.px()):.1f} x thickness). "
-            f"Consider using smaller tabs for better joint geometry."
-        )
+        # Only fail for extremely large tabs that exceed physical limits
+        if parms.tab.px() > absolute_max_tab.px() and parms.tab.px() > max_side_tab_size:
+            raise TabSizeError(
+                f"Tab width ({parms.tab}) for edge {name} is excessively large, "
+                f"{(parms.tab.px() / parms.thickness.px()):.1f} x thickness ({parms.thickness}). "
+                f"Consider using smaller tabs for better joint geometry."
+            )
 
     # Issue warning for unusually large tabs (but allow them for big boxes)
-    if parms.tab.px() > recommended_max_tab and parms.tab.px() <= absolute_max_tab:
+    if parms.tab.px() > recommended_max_tab.px() and parms.tab.px() <= absolute_max_tab.px():
         printWarning(
             f"Large tab width '{parms.tab}' is "
-            f"{(parms.tab.px() / parms.thickness.px()):.1f} x material thickness. "
+            f"{(parms.tab.px() / parms.thickness.px()):.1f} x thickness ({parms.thickness}). "
             f"This is fine for large boxes but may be excessive for smaller ones."  
         )
     
@@ -421,6 +435,7 @@ def validate_dimensions(parms) -> None:
         raise TabSizeError("Cannot have dividers in all three planes")
     return
 
+    
 class BoxMakerCore:
     """Core logic for generating tabbed box SVG files"""
 
@@ -462,7 +477,7 @@ class BoxMakerCore:
         return
 
     def calculate_gap_tab_sizes(self, name : str, horiz : bool, side_length : float,  left_corner : Corner, right_corner : Corner) \
-                -> tuple[SVG_Point, SVG_Point, float, int, bool, float, float]:
+                -> tuple[SVG_Point, SVG_Point, float, int, float, float]:
         """
         Calculates the starting and ending points, gap/tab sizes, and related parameters for generating tabbed edges on a box face.
         Args:
@@ -484,8 +499,8 @@ class BoxMakerCore:
         #  Move to the first point where the edge face will begin
     
         tab_width = self.parms.tab.px() 
-        material_thickness = self.parms.thickness.px() 
-        half_kerf = self.parms.kerf.px()  / 2
+        material_thickness : float = self.parms.thickness.px()
+        half_kerf : float = self.parms.kerf.px()  / 2
 
         if horiz:
             left_pt = left_corner
@@ -523,12 +538,19 @@ class BoxMakerCore:
             print(f"{name} :: {"Horiz" if horiz else "Vert"}  {divisions}, {formatNumeric(side_length)}, {formatNumeric(gap_width)}"\
              f" {left_pt.horiz.get_corner_name()}--{right_pt.horiz.get_corner_name()} {left_corner.get_corner_string()} {right_corner.get_corner_string()} "\
              f"{start_pt.__str__()} {end_pt.__str__()}")
-        return [start_pt, end_pt, gap_width, divisions, material_thickness, half_kerf]
+        return (start_pt, end_pt, gap_width, divisions, material_thickness, half_kerf)
     
 
     def get_space_between_faces(self) -> float:
         """returns the space between faces"""
-        return self.parms.spacing.px() + 2 * self.parms.kerf.px()
+
+        if self.parms.debug_zero_spacing:
+            return - self.parms.thickness.px()
+        else:
+            return self.parms.spacing.px() + 2 * self.parms.kerf.px()
+
+    def place_box_description(self, _svg : SvgString, x_pos: float , y_pos : float):
+        return
 
     class BoxFace():
         """class to hold definition of one face (sides or dividers) of a box definition"""
@@ -553,15 +575,15 @@ class BoxMakerCore:
                 corners (Corners): Object managing the corner properties of this face.
                 _face_elements (FaceElements): Object managing the elements contained within this face.
             """
-            # super().__init__()
+
             self._faceName = name
             self._theBox = theBox
 
             # link the four edges of the face to their coresponding 'BoxFace'
-            self._faceTop  = None
-            self._faceRight = None
-            self._faceBottom = None
-            self._faceLeft = None
+            self._faceTop: BoxMakerCore.BoxFace    = None # pyright: ignore[reportAttributeAccessIssue]
+            self._faceRight: BoxMakerCore.BoxFace  = None # pyright: ignore[reportAttributeAccessIssue]
+            self._faceBottom: BoxMakerCore.BoxFace = None # pyright: ignore[reportAttributeAccessIssue]
+            self._faceLeft: BoxMakerCore.BoxFace   = None # pyright: ignore[reportAttributeAccessIssue]
 
             self._hasface = False
             self._length = 0
@@ -571,23 +593,25 @@ class BoxMakerCore:
             self._face_elements = FaceElements(self._theBox)
             return
     
-        def get_start_corner(self, other) -> Corner:
+        def get_start_corner(self, other: BoxMakerCore.BoxFace) -> Corner:
             if (self._faceTop == other):     return self.corners.top_left
             if (self._faceLeft == other):    return self.corners.top_right
             if (self._faceBottom == other):  return self.corners.bottom_right
             if (self._faceRight == other):   return self.corners.bottom_left
+            assert False, "Invalid face name found"
             return None
         
-        def get_end_corner(self, other) -> Corner:
+        def get_end_corner(self, other: BoxMakerCore.BoxFace) -> Corner:
             if (self._faceTop == other):    return self.corners.top_right
             if (self._faceLeft == other):   return self.corners.bottom_right
             if (self._faceRight == other):  return self.corners.top_left
             if (self._faceBottom == other): return self.corners.bottom_left
+            assert False, "Invalid face name found"
             return None
         
         def check_integrity_of_corners(self, alias = None):
             
-            def _check_corner_integrity(alias, other):
+            def _check_corner_integrity(alias, other: BoxMakerCore.BoxFace):
 
                 # check back linkage
 
@@ -597,7 +621,7 @@ class BoxMakerCore:
                 elif (self._faceBottom == other):    found = True
                 else:                                found = False
                 if (not found):
-                    print (f"Face '{self._faceName}' and '{other._na_faceNameme}' has bad linkage 1")
+                    print (f"Face '{self._faceName}' and '{other._faceName}' has bad linkage 1")
                     return
                 
                 if (alias is None):
@@ -636,24 +660,19 @@ class BoxMakerCore:
             _check_corner_integrity(alias, self._faceRight)
             _check_corner_integrity(alias, self._faceTop)
             return
-
-        def _get_line_style(self) -> str:  return get_style(PathStyles.EDGE_LINES)
-            
-        def _get_hole_style(self) -> str:  return get_style(PathStyles.HOLES)
-            
-        def _get_text_style(self) -> str:  return get_style(PathStyles.TEXT)
+        
 
         def initialize_position_to_origin(self) -> None:
             self._face_elements.reset_position_to_origin()
             return
-            
+        
         def place_face_at(self, _svg : SvgString, x_pos: float , y_pos : float, angle : float, shx : float = 0.0 , shy : float = 0.0) -> tuple[float, float]:
             """place the face at specified location in the generated SVG"""
             
             # self._face_elements = FaceElements(self._theBox)
             self.initialize_position_to_origin()
 
-            if DEBUG_FACE_NAMES:
+            if False:
                 print(f"***Place face '{self._faceName}' at {formatNumeric(x_pos)}, {formatNumeric(y_pos)}, angle {formatNumeric(angle)}, "
                         f"Corners: [{self.corners.top_left.get_corner_string()} {self.corners.top_right.get_corner_string()} "
                         f"{self.corners.bottom_right.get_corner_string()} {self.corners.bottom_left.get_corner_string()}] ")
@@ -666,12 +685,12 @@ class BoxMakerCore:
             height = max_y - min_y
      
             self._rotation = angle
-            self._face_elements.skew_all_elements(shx, shy)
-            self._face_elements.transform_all_elements(x_pos - min_x, y_pos - min_y, angle)
+            self._face_elements.skew(shx, shy)
+            self._face_elements.transform(x_pos - min_x, y_pos - min_y, angle)
 
             # integrity checks
-            assert (width >= 0),  f"Face '{self._faceName}' width '{toPrettyValue(width, self.parms._theBox.parms.unit)}' must be non-negative"
-            assert (height >= 0), f"Face '{self._faceName}' height '{toPrettyValue(height, self.parms._theBox.parms.unit)}' must be non-negative"
+            assert (width >= 0),  f"Face '{self._faceName}' width '{to_Uunit_Value(width, self._theBox.parms.unit)}' must be non-negative"
+            assert (height >= 0), f"Face '{self._faceName}' height '{to_Uunit_Value(height, self._theBox.parms.unit)}' must be non-negative"
 
             [block_left, block_top, block_right, block_bottom] = self._face_elements.get_bounding_box()
             # try:
@@ -689,24 +708,25 @@ class BoxMakerCore:
             # height = block_bottom - block_top
             
             self.generate_svg_string(_svg)
-            return [x_pos + width  + self._theBox.get_space_between_faces(),
-                    y_pos + height + self._theBox.get_space_between_faces()]
+            spacing = self._theBox.get_space_between_faces()
+            return (x_pos + width  + spacing,
+                    y_pos + height + spacing)
     
-        def draw_face_edge(self, x : float, y : float, angle_face : float, horiz : bool, adjacent_face_name : str, 
+        def draw_face_edge(self, x : float, y : float, horiz : bool, adjacent_face_name : str, 
                         angle_edge : float, is_divider : bool,
                         side_length : float, side_width : float, numb_of_dividers : int,
                         left_corner : Corner, right_corner : Corner, 
                         divider_left_corner : Corner):
 
-            self._face_elements._transform.setup(x, y, angle_edge)
-            self._face_elements.draw_face_one_edge(self._faceName, adjacent_face_name, horiz, is_divider, side_length, side_width, numb_of_dividers, left_corner, right_corner, divider_left_corner)
-            if DEBUG_FACE_EDGE_NAMES:
+            transform = Transform(x, y, angle_edge)
+            self._face_elements.draw_face_one_edge(transform, self._faceName, adjacent_face_name, horiz, is_divider, side_length, side_width, numb_of_dividers, left_corner, right_corner, divider_left_corner)
+            if self._theBox.parms.debug_edge_names:
                 # temp = f"{adjacent_face_name}:: {left_corner.get_corner_string()}, {right_corner.get_corner_string()})"
                 temp = adjacent_face_name
-                self._face_elements._draw_face_edge_name(temp, side_length, angle_edge, self._theBox.parms.thickness.px())
+                self._face_elements._draw_face_edge_name(temp, transform, side_length, angle_edge, self._theBox.parms.thickness.px())
             return
         
-        def draw_divider_holes(self, x : float, y : float, angle_face : float, horiz : bool, angle_edge : float, 
+        def draw_divider_holes(self, x : float, y : float, horiz : bool, angle_edge : float, 
                         side_length : float, side_width : float, numb_of_dividers : int,  left_corner : Corner, right_corner : Corner):
                         
             def draw_hole(transform : Transform, cx : float, y_pos : float) -> PolygonBlock: 
@@ -719,7 +739,30 @@ class BoxMakerCore:
             
                 _y = y_pos 
                 if (self._theBox.parms.dogbone):
-                    hole_points: Final[List[Tuple[float,  float]]] = [
+                    if False:
+                        # vertical dogbones
+                        hole_points: List[SVG_Point] = [
+                            # SVG_Point(_x + half_kerf,                        _y + half_kerf),  # top left
+                            SVG_Point(_x + half_kerf,                        _y),              # dogbone - top left
+                            SVG_Point(_x + half_kerf,                        _y + half_kerf),  # top left
+                            
+                            SVG_Point(_x - half_kerf + material_thickness,   _y + half_kerf),  # top right
+                            SVG_Point(_x - half_kerf + material_thickness,   _y),              # dogbone - top left
+                            SVG_Point(_x - half_kerf + material_thickness,   _y + half_kerf),  # top right
+                                                        
+                            SVG_Point(_x - half_kerf + material_thickness,   _y + hole_length - half_kerf), # bottom right
+                            SVG_Point(_x - half_kerf + material_thickness,   _y),                           # dogbone - bottom right
+                            SVG_Point(_x - half_kerf + material_thickness,   _y + hole_length - half_kerf), # bottom right
+ 
+                            SVG_Point(_x + half_kerf,                        _y + hole_length - half_kerf), # bottom left
+                            SVG_Point(_x + half_kerf,                        _y + hole_length),             # dogbone bottom left
+                            SVG_Point(_x + half_kerf,                        _y + hole_length - half_kerf), # bottom left
+                            
+                            SVG_Point(_x + half_kerf,                        _y + half_kerf),  # top left
+                             ]
+                    else: 
+                        # horizontal dogbones
+                        hole_points: List[SVG_Point] = [
                             SVG_Point(_x - half_kerf,                        _y + half_kerf),  # dogbone - top left
                             SVG_Point(_x + half_kerf,                        _y + half_kerf),  # top left
                             SVG_Point(_x + half_kerf + material_thickness,   _y + half_kerf),  # dogbone - top right
@@ -733,7 +776,8 @@ class BoxMakerCore:
                             SVG_Point(_x + half_kerf,                        _y + half_kerf)   # top left
                             ] 
                 else:
-                    hole_points: Final[List[Tuple[float,  float]]] = [
+                    # hole_points: List[Tuple[float,  float]] = [
+                    hole_points: List[SVG_Point] = [
                             SVG_Point(_x + half_kerf,                        _y + half_kerf), # top left
                             SVG_Point(_x - half_kerf + material_thickness,   _y + half_kerf), # top right
                             SVG_Point(_x - half_kerf + material_thickness,   _y + hole_length - half_kerf), # bottom right
@@ -746,9 +790,9 @@ class BoxMakerCore:
                     polygon.transform_and_append_SVG_Point(transform, point)
                 return polygon
             
-            def draw_line(transform : Transform, _x : float) -> PolygonBlock: 
-                # for debugging -- draw a rectangle around the line of holes       
-                line_points: Final[List[Tuple[float,  float]]] = [
+            def draw_divider_outline(transform : Transform, _x : float) -> PolygonBlock: 
+                # for debugging -- draw a rectangle around the line of divider holes       
+                line_points: Final[List[SVG_Point]] = [
                         SVG_Point(_x - material_thickness / 2 + half_kerf,  0 - half_kerf), 
                         SVG_Point(_x + material_thickness / 2 - half_kerf,  0 - half_kerf),
                         SVG_Point(_x + material_thickness / 2 - half_kerf,  0 + side_width + half_kerf), 
@@ -774,21 +818,21 @@ class BoxMakerCore:
            
             if (numb_of_dividers > 0):
                 transform_edge = Transform(0, 0, angle_edge)
-                transform_face = Transform(x, y, angle_face)
+                transform_face = Transform(x, y, 0)
                 transform_null = Transform(0, 0, 0)
  
                 divider_spacing = (side_length - (2 * material_thickness)) / (numb_of_dividers + 1)
                 for i in range(0, numb_of_dividers):
-                    name = f"Divider holes {i+1} of {numb_of_dividers}. Angles: face({angle_face}, edge({angle_edge})"
+                    name = f"Divider holes {i+1} of {numb_of_dividers}. Angle edge ({angle_edge})"
                     # print(name)
-                    group_block = GroupBlock(name)
+                    group_block_holes = GroupBlock(PathStyles.HOLES, name)
 
                     x_pos = material_thickness + divider_spacing * (i + 1)
                     
-                    if True:
+                    if self._theBox.parms.debug_divider_outline:
                         # For debugging -- draw a rectangle around this line of holes
-                        polygon_block = draw_line(transform_edge, x_pos)
-                        group_block.append_block(transform_null, polygon_block)
+                        polygon_block = draw_divider_outline(transform_edge, x_pos)
+                        group_block_holes.append_block(transform_null, polygon_block)
                     
                     temp = ((material_thickness * 2) + (gap_width * numb_of_holes_and_gaps))
                     if (not math.isclose(temp, side_width, rel_tol = 1e-5)):
@@ -816,12 +860,12 @@ class BoxMakerCore:
                             else:
                                 numb_holes += 1
                                 hole_polygon = draw_hole(transform_edge, x_pos, y_pos)
-                                group_block.append_block(transform_null, hole_polygon)
+                                group_block_holes.append_block(transform_null, hole_polygon)
                         else:
                             numb_gaps += 1
                         _tab = not _tab
                     
-                    self._face_elements.blocks.append_block(transform_face, group_block)
+                    self._face_elements.blocks.append_block(transform_face, group_block_holes)
                     temp = numb_holes + numb_gaps
                     if (numb_of_holes_and_gaps != temp):
                         print(f"Divider '{self._faceName}' hole count mismatch. Expected {numb_of_holes_and_gaps} vs {temp}")
@@ -842,54 +886,58 @@ class BoxMakerCore:
             top    = 0
             right  = left + self._length
             bottom = top + self._width
-            angle  = 0
 
-            if self._theBox.parms.dividerrect:
+            if self._theBox.parms.debug_face_outline or True:
                 # Draw outline of face.
                 # Used for debugging. First item drawn so it can be over-written by actual shape
                 # draw a unfilled rectangle around the face
-                self._face_elements.draw_face_outline(left, top, angle, self._width, self._length)   
+                self._face_elements.draw_filled_face_rect_outline(self._width, self._length)   
 
-            name = self._faceName
-            # name = f"{self._faceName} ({self.numb_of_horiz_dividers}, {self.numb_of_vert_dividers})"
-            self._face_elements._draw_face_name(name, (left + right) / 2, (top + bottom) / 2, 0)            
+            if (self._theBox.parms.debug_face_names):
+                name = self._faceName
+                self._face_elements._draw_face_name(name, Transform(0, 0, 0), (left + right) / 2, (top + bottom) / 2, 0)            
 
             # draw the four side of the face. 
 
             match (self._theBox.parms.tabsymmetry):
                 # NOTE:  four 'flip' calls are required in each case (FOR THE FIRST TWO CORNERS)!!
                 case TabSymmetry.XY_SYMMETRIC_BIG | TabSymmetry.ROTATE_SYMMETRIC:
-                    self.draw_face_edge(left,  top,    angle, True,  self._faceTop._faceName,      0, self._is_divider, self._length, self._width,  self.numb_of_horiz_dividers, self.corners.top_left,     self.corners.top_right,    self.corners.bottom_right)
-                    self.draw_face_edge(right, top,    angle, False, self._faceRight._faceName,   90, self._is_divider, self._width,  self._length, self.numb_of_vert_dividers,  self.corners.top_right,    self.corners.bottom_right, self.corners.bottom_left)
-                    self.draw_face_edge(right, bottom, angle, True,  self._faceBottom._faceName, 180, self._is_divider, self._length, self._width,  self.numb_of_horiz_dividers, self.corners.bottom_right, self.corners.bottom_left,  self.corners.top_left)
-                    self.draw_face_edge(left,  bottom, angle, False, self._faceLeft._faceName,   270, self._is_divider, self._width,  self._length, self.numb_of_vert_dividers,  self.corners.bottom_left,  self.corners.top_left,     self.corners.top_right)
+                    self.draw_face_edge(left,  top,    True,  self._faceTop._faceName,      0, self._is_divider, self._length, self._width,  self.numb_of_horiz_dividers, self.corners.top_left,     self.corners.top_right,    self.corners.bottom_right)
+                    self.draw_face_edge(right, top,    False, self._faceRight._faceName,   90, self._is_divider, self._width,  self._length, self.numb_of_vert_dividers,  self.corners.top_right,    self.corners.bottom_right, self.corners.bottom_left)
+                    self.draw_face_edge(right, bottom, True,  self._faceBottom._faceName, 180, self._is_divider, self._length, self._width,  self.numb_of_horiz_dividers, self.corners.bottom_right, self.corners.bottom_left,  self.corners.top_left)
+                    self.draw_face_edge(left,  bottom, False, self._faceLeft._faceName,   270, self._is_divider, self._width,  self._length, self.numb_of_vert_dividers,  self.corners.bottom_left,  self.corners.top_left,     self.corners.top_right)
                   
                 case TabSymmetry.XY_SYMMETRIC_SMALL:
                     # this appears to be same as previous case!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!  Remove!!!!!!!!!!!!!!!!!!!!!!!!!!
-                    self.draw_face_edge(left,  top,    angle, True,  self._faceTop._faceName,      0, self._is_divider, self._length, self._width,  self.numb_of_horiz_dividers, self.corners.top_left,     self.corners.top_right,    self.corners.bottom_right)
-                    self.draw_face_edge(right, top,    angle, False, self._faceRight._faceName,   90, self._is_divider, self._width,  self._length, self.numb_of_vert_dividers,  self.corners.top_right,    self.corners.bottom_right, self.corners.bottom_left)
-                    self.draw_face_edge(right, bottom, angle, True,  self._faceBottom._faceName, 180, self._is_divider, self._length, self._width,  self.numb_of_horiz_dividers, self.corners.bottom_right, self.corners.bottom_left,  self.corners.top_left)
-                    self.draw_face_edge(left,  bottom, angle, False, self._faceLeft._faceName,   270, self._is_divider, self._width,  self._length, self.numb_of_vert_dividers,  self.corners.bottom_left,  self.corners.top_left,     self.corners.top_right)
+                    self.draw_face_edge(left,  top,    True,  self._faceTop._faceName,      0, self._is_divider, self._length, self._width,  self.numb_of_horiz_dividers, self.corners.top_left,     self.corners.top_right,    self.corners.bottom_right)
+                    self.draw_face_edge(right, top,    False, self._faceRight._faceName,   90, self._is_divider, self._width,  self._length, self.numb_of_vert_dividers,  self.corners.top_right,    self.corners.bottom_right, self.corners.bottom_left)
+                    self.draw_face_edge(right, bottom, True,  self._faceBottom._faceName, 180, self._is_divider, self._length, self._width,  self.numb_of_horiz_dividers, self.corners.bottom_right, self.corners.bottom_left,  self.corners.top_left)
+                    self.draw_face_edge(left,  bottom, False, self._faceLeft._faceName,   270, self._is_divider, self._width,  self._length, self.numb_of_vert_dividers,  self.corners.bottom_left,  self.corners.top_left,     self.corners.top_right)
                 
                 case _:
                     assert False, "S/W error. Unknown 'tabsymmetry' value"                    
                     #  Note: match 'flip' calls
             
             if (self.numb_of_horiz_dividers > 0):
-                self.draw_divider_holes(left,  top, angle, True,   0, self._length, self._width,  self.numb_of_horiz_dividers, self.corners.top_left,        self.corners.top_right)
+                self.draw_divider_holes(left,  top, True,   0, self._length, self._width,  self.numb_of_horiz_dividers, self.corners.top_left,        self.corners.top_right)
             if (self.numb_of_vert_dividers > 0):
-                self.draw_divider_holes(right, top, angle, False, 90, self._width,  self._length, self.numb_of_vert_dividers,  self.corners.top_right.flip(), self.corners.bottom_right.flip())            
+                self.draw_divider_holes(right, top, False, 90, self._width,  self._length, self.numb_of_vert_dividers,  self.corners.top_right.flip(), self.corners.bottom_right.flip())            
 
             return
         
-        def generate_svg_string(self, _svg : SvgString) -> None:
+        def generate_svg_string(self, _svg : SvgString, optionalStyleStr: str | None = None) -> None:
             
-            group_start(_svg, self._faceName)
+            group_start(_svg, self._faceName, optionalStyleStr)
 
-            if self._theBox.parms.facerect:
+            if self._theBox.parms.debug_face_outline:
                 # draw a unfilled rectangle around the face                      
-                self._face_elements.outline_points.generate_svg_string(_svg)
+                self._face_elements.face_rect_points.generate_svg_string(_svg)
                 
+            if self._theBox.parms.debug_show_kerf:
+                # draw the kerf so that it will be underneath the line   
+                self._face_elements.edge_points.generate_svg_string(_svg, "'stroke-width'='1px'")
+            
+            # draw the narrow "cut line" which is mid-point of kerf
             self._face_elements.edge_points.generate_svg_string(_svg)
 
             # draw any other blocks (i.e. either 'text' | 'polygon' | 'group' )
@@ -898,8 +946,8 @@ class BoxMakerCore:
             group_end(_svg)
             return 
 
-        def setBoxFace(self, faceTop: object, faceRight: 
-                object, faceBottom: object, faceLeft: object,
+        def setBoxFace(self, faceTop: BoxMakerCore.BoxFace, faceRight: BoxMakerCore.BoxFace, 
+                faceBottom: BoxMakerCore.BoxFace, faceLeft: BoxMakerCore.BoxFace,
                 length: float, width: float, hasFace: bool,
                 is_divider: bool, numb_of_horiz_dividers: int, numb_of_vert_dividers: int) -> None:
             """initialize parameters for a face. It links the 'edges' to other faces in the box
@@ -979,7 +1027,7 @@ class BoxMakerCore:
             # width_after_skew  = bottom_right.y - top_left.y 
             # x = min(top_left.x, bottom_right.x)
             # y = min(top_left.y, bottom_right.y) 
-            return [min_x, min_y, max_x, max_y]       
+            return (min_x, min_y, max_x, max_y)   
 
         def get_face_width_after_rotation_and_skew(self, rotation : float, shx : float, shy : float) -> float:
             [left, top, right, bottom] = self.get_face_bounding_box_after_rotation_and_skew(rotation, shx, shy)
@@ -999,7 +1047,8 @@ class BoxMakerCore:
     def log(self, text: str) -> None:
         """Log text to file if SCHROFF_LOG environment variable is set"""
         if "SCHROFF_LOG" in os.environ:
-            with open(os.environ.get("SCHROFF_LOG"), "a") as f:
+           schroff_filename = str(os.environ.get("SCHROFF_LOG"))
+           with open(schroff_filename, "a") as f:
                 f.write(text + "\n")
 
     
@@ -1014,8 +1063,8 @@ class BoxMakerCore:
         self.faces.div_front_back.check_integrity_of_corners(self.faces.front)
         self.faces.div_left_right.check_integrity_of_corners(self.faces.left)
 
-    def generate_box_SVG(self) -> str:
-        """Main function to generate the box geometry
+    def generate_SVG_SnippetForBox(self) -> str:
+        """Main function to generate the tabbed box geometry
 
         Return is string of SVG commands for the box. It does not include the
         SVG header code for the file
@@ -1025,7 +1074,7 @@ class BoxMakerCore:
             MaterialError:  If material thickness is invalid
             TabSizeError:   If tab size configuration is invalid
 
-        Box geometry includes _svg code for each of the rectangular shaped faces
+        Box geometry includes _svg code for each of the rectangular faces
         of the block
         """\
         
@@ -1043,7 +1092,6 @@ class BoxMakerCore:
 
         try:
             # Setup global variables (converted from original)
-            halfkerf = kerf.px() / 2
 
             # Set line thickness based on bool flag
 
@@ -1149,20 +1197,20 @@ class BoxMakerCore:
             def place_dividers(_svg : SvgString, _yPos: float) -> tuple[float, float]:
                 """Function to place all three divider types, if they exist, into the SVG"""
 
-                def place_divider(face, _xPos : float, _yPos : float, _angle : float) -> None:
+                def place_divider(face, _xPos : float, _yPos : float, _angle : float) -> tuple[float, float]:
                     if face._hasface:
                         (_xPos, _yPos) = face.place_face_at(_svg, _xPos, _yPos, _angle)
-                        return [_xPos, _yPos]
+                        return (_xPos, _yPos)
                     else:
                         [left, top, right, bottom] = face.get_face_bounding_box_after_rotation_and_skew(_angle, 0, 0)
                         width = right - left
                         _xPos += width + face._theBox.get_space_between_faces()
-                        return [_xPos, _yPos]
+                        return (_xPos, _yPos)
 
                 _xPos = VIEW_MARGINS.px()
 
                 if not (self.faces.div_left_right._hasface or self.faces.div_top_bottom._hasface or self.faces.div_front_back._hasface):
-                    return [_xPos, _yPos]  # no dividers to place
+                    return (_xPos, _yPos)  # no dividers to place
                
                 [_xPos, next_y1] = place_divider(self.faces.div_left_right, _xPos, _yPos, 90)
                 if self.faces.div_top_bottom._hasface:
@@ -1173,7 +1221,7 @@ class BoxMakerCore:
                 else:
                     [_xPos, next_y2] = place_divider(self.faces.div_front_back, _xPos, _yPos, 0)
                 next_y = max(next_y1, next_y2)
-                return [_xPos, next_y]
+                return (_xPos, next_y)
 
             def place_left_top_front(_svg : SvgString, _yPos : float) ->  tuple[float, float]:
                 """Function to place left, top, front into the SVG"""
@@ -1183,7 +1231,7 @@ class BoxMakerCore:
                 (_xPos, height2) = self.faces.top.place_face_at(_svg, _xPos, _yPos, 0)
                 (_xPos, height3) = self.faces.front.place_face_at(_svg, _xPos, _yPos, 270)  
                 next_y = max(height1, height2, height3)
-                return [_xPos, next_y]
+                return (_xPos, next_y)
                 
             def place_left_top_right_bottom(_svg : SvgString, _yPos : float) -> tuple[float, float]:
                 """Function to place left, top, right into the SVG"""
@@ -1194,7 +1242,7 @@ class BoxMakerCore:
                 (_xPos, height3) = self.faces.right.place_face_at(_svg, _xPos, _yPos, 270)   
                 (_xPos, height4) = self.faces.bottom.place_face_at(_svg, _xPos , _yPos, 180) 
                 next_y = max(height1, height2, height3, height4)
-                return [_xPos, next_y]
+                return (_xPos, next_y)
 
             def place_separate(_svg : SvgString, _yPos : float) -> tuple[float, float]:   
 
@@ -1213,7 +1261,7 @@ class BoxMakerCore:
 
                 # fourth row contains divider faces
                 (_xPos, _yPos) = place_dividers(_svg, _yPos)
-                return [_xPos, _yPos]
+                return (_xPos, _yPos)
                                 
             def place_debug(_svg : SvgString, _yPos : float)  -> tuple[float, float]:
                 """Function to place all nine faces into the SVG for debugging"""
@@ -1235,7 +1283,7 @@ class BoxMakerCore:
                 (_xPos, height2) = self.faces.back.place_face_at(_svg, _xPos, _yPos, 0)
                 (_xPos, height3) = self.faces.div_front_back.place_face_at(_svg, _xPos, _yPos, 0)  
                 _yPos = max(height1, height2, height3)    
-                return [_xPos, _yPos]
+                return (_xPos, _yPos)
 
             def place_3D(_svg : SvgString,  _yPos : float) ->  tuple[float, float]:
                 
@@ -1303,7 +1351,7 @@ class BoxMakerCore:
                 (_xPos, height4) = self.faces.right.place_face_at(_svg, _xPos, _yPos, 270, 0.0,  0.5)  
                 _yPos = max(height1, height2, height3, height4)
 
-                return [_xPos, _yPos]
+                return (_xPos, _yPos)
         
             
             _svg = SvgString("")
@@ -1338,20 +1386,20 @@ class BoxMakerCore:
             return _svg.s
 
         except Exception as e:
-            e = f"Error: Error in generate_box_SVG: {e}"
+            e = f"Error: Error in generate_SVG_SnippetForBox: {e}"
             print(e)
             raise
 
         return
 
-    def generate_file_svg(self) -> str:
+    def generate_file_svg(self, write_file : bool) -> str:
         """
         Generate SVG file content for tabbed box. Includes SVG for header
 
         Returns a str of SVG commands
         """
 
-        def generate_svg_header(_svg : SvgString, width: float | int, height: float | int) -> str:
+        def generate_svg_header(_svg : SvgString, width: float | int, height: float | int) -> None:
 
             _svg.s += f'<?xml version="1.0" encoding="UTF-8" standalone="no"?>'
             # svg_content = f'<?xml version="1.0" encoding="cp1252" standalone="no"?>'
@@ -1360,10 +1408,10 @@ class BoxMakerCore:
             title(_svg, "Box Maker SVG Output")
             return
 
-        box_svg = self.generate_box_SVG()
-        check_validity_of_SVG_box(box_svg)
+        box_svg = self.generate_SVG_SnippetForBox()
+        check_validity_of_SVG_string(box_svg, False)
 
-        margin = DEFAULT_SPACE_BETWEEN_PARTS.px()
+        margin = DOCUMENT_MARGINS.px()
         width  = (self.max_x - self.min_x) + 2 * margin
         height = (self.max_y - self.min_y) + 2 * margin
 
@@ -1373,7 +1421,7 @@ class BoxMakerCore:
 
         try:
             if (box_svg is not None) and (len(box_svg) > 0):
-                group_start(_svg, "box_parts")
+                group_start(_svg, "box_parts", None)
                 _svg.s += box_svg
                 group_end(_svg, "box_parts")
 
@@ -1386,11 +1434,17 @@ class BoxMakerCore:
         
         svg_end(_svg)
 
-        check_validity_of_SVG_file(_svg.s)
+        check_validity_of_SVG_string(_svg.s, True)
+
+        # Write to file
+        if (isinstance(self.parms.output, str) and (len(self.parms.output) > 0)):
+            with open(self.parms.output, "w") as f:
+                f.write(_svg.s)
+
         return _svg.s
 
 
-def createTabbedBoxFrom_CLI_List(cli : str, expectParameterRrror : bool) -> BoxMakerCore :
+def createTabbedBoxFrom_CLI_List(cli : list[str], expectParameterRrror : bool) -> BoxMakerCore:
     # CLI mode. Inkscape is not available/running
 
     def getShortFilename(longName : str) -> str:
@@ -1398,19 +1452,19 @@ def createTabbedBoxFrom_CLI_List(cli : str, expectParameterRrror : bool) -> BoxM
         split = longName.split('/')
         return split[-1]
     
-    def printExceptionError(args, exceptionType : str, e : str):
+    def printExceptionError(args: Any, exceptionType : str, e : str):
         if (args is None):
             printError(f"    ❌ Unexpected :: {exceptionType} Error: {e}  :: ")
         else:
             printError(f"    ❌ {getShortFilename(args.output)} :: {exceptionType} Error: {e}  :: {args.description}")
         return    
     
-    def handleParameterError(args, exceptionType : str, e : str, tip : str = ""):
-        # if expectParameterRrror:
-        #     return
+    def handleParameterError(args: Any, exceptionType : str, e : str, tip : str = ""):
+        raise ParameterError(e) from None
 
-        raise ParameterError(e)
-    
+    core = None
+    args = None
+           
     try: 
         parser = argparse.ArgumentParser()
         args = add_parser_arguments_CLI(parser, cli)
@@ -1420,41 +1474,37 @@ def createTabbedBoxFrom_CLI_List(cli : str, expectParameterRrror : bool) -> BoxM
         core = BoxMakerCore(args)
 
         # Generate SVG string
-        svg_string_content = core.generate_file_svg()
-        # Write to file
-        if (isinstance(core.parms.output, str) and (len(core.parms.output) > 0)):
-            with open(core.parms.output, "w") as f:
-                f.write(svg_string_content)
+        core.generate_file_svg(True)
+        return core
+
     
     except DimensionError as e:
-        handleParameterError(args, 'Dimension', e)
-        return core
+        handleParameterError(args, 'Dimension', str(e))
 
     except TabSizeError as e:
-        handleParameterError(args, 'Tab', e, "Use tab values between material thickness and dimension")
-        return core
+        handleParameterError(args, 'Tab', str(e.args), "Use tab values between material thickness and dimension")
 
     except MaterialError as e:
-        handleParameterError(args, 'Material', e, "Material thickness should be much smaller than box dimensions")
-        return core
+        handleParameterError(args, 'Material', str(e.args), "Material thickness should be much smaller than box dimensions")
+    
+    except ConversionError as e:
+        handleParameterError(args, 'Conversion', str(e.args), "UUnit value only partially entered")
 
     # except ValueError as e:
-    #     printExceptionError(args, 'Value', e)
+    #     printExceptionError(args, 'Value', str(e.args)
     #     sys.exit(1)
         
     except AssertionError as e:
-        printExceptionError(args, 'Assertion', e)
+        printExceptionError(args, 'Assertion', str(e.args))
         sys.exit(1)
 
     except SoftwareError as e:
-        printExceptionError(args, 'Software', e)
+        printExceptionError(args, 'Software', str(e.args))
         sys.exit(1)
 
     except Exception as e:
-        printExceptionError(args, 'Exception', e)
+        printExceptionError(args, 'Exception', str(e.args))
         sys.exit(1)
 
-    else:
-        pass
-    
-    return core
+    sys.exit(1)
+

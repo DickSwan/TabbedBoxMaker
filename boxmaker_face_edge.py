@@ -1,12 +1,12 @@
 import math
 from enum import IntEnum
-from boxmaker_svg import (SVG_Point, formatNumeric)
+from numpy import angle
 
 from boxmaker_constants import (HAS_DEBUG_MESSAGES, Corner, CornerType, get_style, PathStyles)
-
 from boxmaker_exceptions import (SoftwareError) 
+from SVG_Drawing_Utilities import (SVG_Point, formatNumeric, Transform, GroupBlock, TextBlock, PolygonBlock)
 
-from boxmaker_drawing_utilities import (Transform, GroupBlock, TextBlock, PolygonBlock)
+from typing import List
             
 class FaceElements:
     """
@@ -26,26 +26,23 @@ class FaceElements:
 
     def reset_position_to_origin(self) -> None:
         self.edge_points = PolygonBlock(PathStyles.EDGE_LINES)
-        self.outline_points = PolygonBlock(PathStyles.OUTLINE)
-        self.blocks = GroupBlock("BoxFaceBlocks")
-        self._transform = Transform(0, 0, 0)   
+        self.face_rect_points = PolygonBlock(PathStyles.OUTLINE)
+        self.blocks = GroupBlock(PathStyles.NO_FACE, "Divider_Blocks")
         self._xPos = 0
         self._yPos = 0
         return
             
-    def transform_all_elements(self, x : float, y : float, angle : float):  
-    
-        self._transform.setup(x, y, angle) 
-        self.edge_points.transform_block(self._transform)    # Do the points that outline a face
-        self.outline_points.transform_block(self._transform) # Do the points that outline a rectangular face
-        self.blocks.transform_block(self._transform)
+    def transform(self, x : float, y : float, angle : float):  
+        _transform = Transform(x, y, angle) 
+        self.edge_points.transform(_transform)      # Do the points that draw a face
+        self.face_rect_points.transform(_transform) # Do the points that outline a rectangular face
+        self.blocks.transform(_transform)
         return
   
-    def skew_all_elements(self, shx : float, shy : float):  
-    
-        self.edge_points.skew_block(shx, shy) 
-        self.outline_points.skew_block(shx, shy) 
-        self.blocks.skew_block(shx, shy)
+    def skew(self, shx : float, shy : float):  
+        self.edge_points.skew(shx, shy) 
+        self.face_rect_points.skew(shx, shy) 
+        self.blocks.skew(shx, shy)
         return
          
     def get_bounding_box(self) -> tuple[float, float, float, float]:
@@ -54,51 +51,50 @@ class FaceElements:
         for index in range(0, 3):
             match index:
                 case 0: [block_left, block_top, block_right, block_bottom] = self.edge_points.get_bounding_box()
-                case 1: [block_left, block_top, block_right, block_bottom] = self.outline_points.get_bounding_box()
-                case 2: [block_left, block_top, block_right, block_bottom] = self.blocks.get_bounding_box()
+                case 1: [block_left, block_top, block_right, block_bottom] = self.face_rect_points.get_bounding_box()
+                case 2 | _: [block_left, block_top, block_right, block_bottom] = self.blocks.get_bounding_box()
             left   = min(left,   block_left)
             top    = min(top,    block_top)
             bottom = max(bottom, block_bottom)
             right  = max(right,  block_right)
-        return [left, top, right, bottom]
+        return (left, top, right, bottom)
         
-    def _draw_face_edge_name(self, text : str, side_length : float, angle : float, material_thickness : float):
+    def _draw_face_edge_name(self, text : str, transform : Transform, side_length : float, angle : float, material_thickness : float):
         """Draws the name of the adjoining face just below the face edge"""
 
         font_size = 14
         cx = side_length / 2
-        cy = 10 + material_thickness + font_size / 2
-        text_style = get_style(PathStyles.TEXT)
-        text_block =  TextBlock(cx, cy, angle, text, font_size, None, None, text_style, None)
-        self.blocks.append_block(self._transform, text_block)
+        cy = 10 + material_thickness + font_size / 2 # position below the face edge slots
+        text_block =  TextBlock(PathStyles.TEXT, cx, cy, angle, text, font_size, "middle", "middle", None, None)
+        self.blocks.append_block(transform, text_block)
         return
         
-    def _draw_face_name(self, text : str, cx : float, cy : float, angle : float):
+    def _draw_face_name(self, text : str, transform : Transform, cx : float, cy : float, angle : float):
         """Draws the face name in the center of the face"""
 
         font_size = 30
-        text_style = get_style(PathStyles.TEXT)
-        text_block =  TextBlock(cx, cy, 0, text, font_size, None, None, text_style, None)
-        self.blocks.append_block(self._transform, text_block)
+        text_style = None
+        text_block =  TextBlock(PathStyles.TEXT, cx, cy, 0, text, font_size, "middle", "middle", text_style, None)
+        self.blocks.append_block(transform, text_block)
         return
         
-    def draw_face_outline(self, xTop: float , yTop : float, angle : float,
-                            side_length : float, side_height : float) -> None:
+    def draw_filled_face_rect_outline(self, side_length : float, side_height : float) -> None:
         """draw rectangular outline of face"""
 
         half_kerf = self.the_box.parms.kerf.px() / 2 
-        points = [
+        points = (
                     SVG_Point(0.0 - half_kerf,               0.0 - half_kerf),
                     SVG_Point(0.0 + side_length + half_kerf, 0.0 - half_kerf),
                     SVG_Point(0.0 + side_length + half_kerf, 0.0 + side_height + half_kerf),
                     SVG_Point(0.0 - half_kerf,               0.0 + side_height + half_kerf),
                     SVG_Point(0.0 - half_kerf,               0.0 - half_kerf),
-                ]
+        )
+        transform = Transform(0, 0, 0)
         for i, point in enumerate(points):
-            self.outline_points.transform_and_append_SVG_Point(self._transform, point)
+            self.face_rect_points.transform_and_append_SVG_Point(transform, point)
         return 
 
-    def draw_face_one_edge(self, face_name : str, other_name : str, horiz : bool, is_divider : bool, 
+    def draw_face_one_edge(self, transform: Transform, face_name : str, other_name : str, horiz : bool, is_divider : bool, 
                            side_length : float, side_width : float, numb_of_dividers : int, 
                            left_corner : Corner, right_corner : Corner, next_corner : Corner):
 
@@ -132,7 +128,7 @@ class FaceElements:
                 print("s/w error adding last point")
             elif (pt.y < - half_kerf):
                 print("s/w error adding last point")
-            self.edge_points.transform_and_append_SVG_Point(self._transform, pt)
+            self.edge_points.transform_and_append_SVG_Point(transform, pt)
 
         def add_node(position : float, node_type : NodeType):
             if (position < - half_kerf) or (position > side_length + half_kerf):
@@ -163,7 +159,8 @@ class FaceElements:
                     add_node(div_start, NodeType.DIVIDER_START)
                     add_node(div_end, NodeType.DIVIDER_END)
 
-                assert side_length == material_thickness * 2 + (divider_width * (numb_of_dividers + 1)), "S/W error. Bad divider calculation"
+                assert math.isclose(side_length, (material_thickness * 2) + (divider_width * (numb_of_dividers + 1)), rel_tol = 1e-5),\
+                   f"S/W error. Bad divider calculation {side_length} is not {(material_thickness * 2) + (divider_width * (numb_of_dividers + 1))}"
 
         def add_nodes_for_tabs_and_gaps(_tab : bool):
             
@@ -192,8 +189,8 @@ class FaceElements:
         end_pt.x -= half_kerf
         # print(f"Face edge::{face_name}::{other_name}: {"Horiz" if horiz else "Vert"}  width {side_width}, {slot_cnt}, {formatNumeric(slot_depth)} :::length {formatNumeric(side_length)}, {divisions}, {formatNumeric(gap_width)}")
         pt = start_pt.copy()
-        nodes = []
-        last_pts = []
+        nodes: List[EdgeItem] = []
+        last_pts: List[SVG_Point] = []
         save_divider_return = 0
                 # build list of line segments nodes
 
@@ -202,9 +199,9 @@ class FaceElements:
 
         add_edge_nodes_for_dividers()            # must precede tab-gap list for sort order
         if (horiz):
-            _tab = left_corner.horiz
+            _tab = left_corner.horiz == CornerType.TAB
         else:   
-            _tab = left_corner.vert
+            _tab = left_corner.vert == CornerType.TAB
         add_nodes_for_tabs_and_gaps(_tab)
 
         add_node(end_pt.x, NodeType.END)            
@@ -281,20 +278,21 @@ class FaceElements:
                             assert False, "S/W error"
                     
 
-                    def add_optional_dogbones():
+                    def add_point_with_optional_dogbone():
+
                         if self.the_box.parms.dogbone:
                             # optional dogbone and vert line to the horiz position for this node
                             if (pt.y < last_y):
-                                pt.x -= half_kerf
-                                add_point(pt) # add left bottom dogbone
-                                pt.x += half_kerf
+                                add_point(SVG_Point(pt.x, last_y + half_kerf))  # add vertical line
                                 add_point(pt) # back to original point
                                     
-                            if (pt.y > last_y):
-                                pt.x += half_kerf
-                                add_point(pt) # add right bottom dogbone
-                                pt.x -= half_kerf
+                            elif (pt.y > last_y):
+                                add_point(pt)  # add vertical line
+                                add_point(SVG_Point(pt.x, pt.y + half_kerf)) # add right bottom dogbone
                                 add_point(pt) # back to original point
+                        else:
+                            add_point(pt)  # add vertical line
+                                                        
                         return
                     
                     if HAS_DEBUG_MESSAGES and False:
@@ -303,8 +301,7 @@ class FaceElements:
 
                     #if (pt.y != last_y):
                     if (not no_vert_line):
-                        add_point(pt)  # add vertical line
-                        add_optional_dogbones()
+                        add_point_with_optional_dogbone()
 
                     if (this_node.node_type == NodeType.END):
                         pt = end_pt

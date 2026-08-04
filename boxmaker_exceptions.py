@@ -26,6 +26,10 @@ class MaterialError(BoxMakerError):
     """Raised when material thickness configuration is invalid"""
     pass
 
+class ConversionError(BoxMakerError):
+    """Raised when partially entering UUnit value"""
+    pass
+
 class ParameterError(BoxMakerError):
     """Raised when software detects a parameter error"""
     pass
@@ -35,42 +39,36 @@ class SoftwareError(BoxMakerError):
     pass
 
 
-
-
-def check_validity_of_SVG_box(svg : str) -> None:
-    """
-    raises AssertionError if 'svg' is not a string containing valid SVG code
-    """
-    try:
-        assert ('<g' in svg) and ('</g' in svg),        "Generated SVG should contain <group> elements"
-        assert ('<path' in svg) or ('<polygon' in svg),"Generated SVG should contain <path> elements"
-
-    except AssertionError as e:
-        print(f"❌ Error: {e}")
-        raise AssertionError(e)
-    return
-
-def check_validity_of_SVG_file(svg : str) -> None:
-    """
-    raises AssertionError if 'svg' is not a string containing valid SVG code
-    """
-    check_validity_of_SVG_box(svg)
-    try:
-        assert ('<path' in svg) or ('<polygon' in svg),"Generated SVG should contain <path> elements"
-        assert '<svg' in svg,                           "Generated SVG should contain <svg> element"
-        assert '</svg>' in svg,                         "Generated SVG should end with </svg>' closing tag"
-
-    except AssertionError as e:
-        print(f"❌ Error: {e}")
-        raise AssertionError(e)
-    return
-
 try:
-    import inkex  # pyright: ignore[reportMissingImports]
+    INKSCAPE_AVAILABLE = False
+    import inkex # pyright: ignore[reportMissingModuleSource, reportMissingImports]
     INKSCAPE_AVAILABLE = True
-except ImportError:
+
+except ModuleNotFoundError as e:
     inkex = None
     INKSCAPE_AVAILABLE = False
+    pass
+
+except ImportError  as e:
+    inkex = None
+    INKSCAPE_AVAILABLE = False
+    pass
+
+except Exception as e:
+    inkex = None
+    INKSCAPE_AVAILABLE = False
+    pass
+
+except:
+    inkex = None
+    INKSCAPE_AVAILABLE = False
+    pass
+
+else:
+    pass
+
+finally:
+    pass
 
 def printWarning(e: str):
     msg = f"⚠️ Warning: '{e}'\n"

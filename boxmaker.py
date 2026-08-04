@@ -24,38 +24,24 @@ import sys
 INKSCAPE_AVAILABLE = True
 
 try:
-    import inkex  # pyright: ignore[reportMissingImports]
+    import inkex # pyright: ignore[reportMissingModuleSource, reportMissingImports]
 except ImportError:
     inkex = None
     INKSCAPE_AVAILABLE = False
-
-try:
-    from lxml import etree  # pyright: ignore[reportMissingImports]
-except ImportError:
-    etree = None
-
-try:
-    import boxmaker_effect  # pyright: ignore[reportMissingImports]
-    from boxmaker_effect import use_Inkscape_Extension_to_Create_TabbedBox
-except ImportError:
-    pass
-
-
-try:
-    from lxml import etree  # pyright: ignore[reportMissingImports]
-except ImportError:
-    etree = None
 
 
 import gettext
 _ = lambda x: x  # Simple fallback for translation
 _ = gettext.gettext
-   
-from boxmaker_core import createTabbedBoxFrom_CLI_List
 
-def log(text):
+#from typing import TextIO, IO
+
+from boxmaker_core import createTabbedBoxFrom_CLI_List, BoxMakerCore
+
+def log(text: str):
     if "SCHROFF_LOG" in os.environ:
-        with open(os.environ.get("SCHROFF_LOG"), "a") as f:
+        schroff_filename = str(os.environ.get("SCHROFF_LOG"))
+        with open(schroff_filename, "a") as f:
             f.write(text + "\n")
 
 def main() -> int:
@@ -69,7 +55,7 @@ def main() -> int:
     cli_args = [
         "--unit", "--length", "--width", "--height", "--thickness", "--kerf", 
         "--tab", "--dogbone", "--div_l", "--div_w", "--div_h", "--inside", 
-        "--output", "--tabsymmetry", "--divkey", "--divideredges", "--dividerrect", "--facerect",
+        "--output", "--tabsymmetry", "--divkey", "--divideredges",
         "--fixedSizeTabs", "--spacing", "--dimpleheight", "--dimplelength", "--hairline", 
         "--opentop","--openbottom","--openleft","--openright","--openfront","--openback",
 
@@ -81,10 +67,11 @@ def main() -> int:
     is_CLI = any(arg in sys.argv for arg in cli_args)
 
     if INKSCAPE_AVAILABLE and not is_CLI:
+        from boxmaker_effect import use_Inkscape_Extension_to_Create_TabbedBox
         return use_Inkscape_Extension_to_Create_TabbedBox()
     else:
         result = createTabbedBoxFrom_CLI_List(sys.argv, False)
-        return result
+        return isinstance(result, BoxMakerCore)
 
 if __name__ ==  "__main__":
 

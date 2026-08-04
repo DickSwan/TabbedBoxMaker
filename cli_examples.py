@@ -7,10 +7,10 @@ Demonstrates how to use the boxmaker from command line
 import sys
 import os
 import subprocess
-from pathlib import Path
 
-from boxmaker_constants import LayoutStyle, TabSymmetry, DividerKeys, DIRECTORY_FOR_TEST_FILES, splitCommmandStr
-    
+from boxmaker_constants import LayoutStyle, TabSymmetry, DividerKeys, DIRECTORY_FOR_TEST_FILES
+from boxmaker_core import splitCommmandStr
+
 def run_example(description : str, cmd : str) -> bool:
     """Run a single example on a separate subprocess"""
 
@@ -31,7 +31,7 @@ def run_example(description : str, cmd : str) -> bool:
         # cmd_str = f"boxmaker.py {cmd}"
         split_cmds = splitCommmandStr(cmd)
         result = subprocess.run([sys.executable, 'boxmaker.py'] + split_cmds, 
-                              # shell=True, 
+                              shell=False, 
                               check=True, 
                               capture_output=True, 
                               encoding='utf-8', 
@@ -52,13 +52,13 @@ def run_example(description : str, cmd : str) -> bool:
             print(f"    ✅ {shortfname} :: {description}")
 
     temp = result.stdout # '\n' may be added by inskcape, remove it for cleaner output
-    if (isinstance(temp, str) and (len(temp) > 1) and (temp[-1] == '\n')):
+    if (len(temp) > 1) and (temp[-1] == '\n'):
         temp = temp[:-1]
 
     if len(temp) > 0:
         print(temp)
     if result.stderr:
-        print(f"\n   ⚠️ Warnings: {result.stderr}")
+        print(f"\n   ⚠️ : {result.stderr}")
     return True
     
 
@@ -81,7 +81,7 @@ def run_with_help_parameter():
 def run_CLI_examples(directory : str = DIRECTORY_FOR_TEST_FILES) -> bool:
     """Run a set of CLI command examples"""
 
-    print("BoxMakerEffect CLI Examples")
+    print("\nBoxMakerEffect CLI Examples")
     print("=" * 50)
     
     # Ensure test_assets directory exists
@@ -92,16 +92,16 @@ def run_CLI_examples(directory : str = DIRECTORY_FOR_TEST_FILES) -> bool:
         {
             "description": "Basic box for laser with div_h (top-bottom)",
             "cmd" : "--unit px --length 1860 --width 810 --height 510 --spacing 15px "
-                    "--thickness 30 --kerf 0 --tab 60 --laser " 
+                    "--thickness 6mm --kerf 0 --tab 6mm --laser " 
                     f"--div_h 3 --keydiv {DividerKeys.WALLS} --style {LayoutStyle.SEPARATED} "
                     f"--tabsymmetry {TabSymmetry.XY_SYMMETRIC_BIG} "
-                    " --output ''test_assets/basic_laser_box_div_h1.svg"
+                    " --output 'test_assets/basic_laser_box_div_h1.svg'"
         },
 
         {
             "description": "Basic box for laser with div_h (top-bottom)",
             "cmd" : "--unit px --length 1860 --width 810 --height 510 --spacing 15px "
-                    " --thickness 30 --kerf 0 --tab 60 --laser "
+                    " --thickness 6mm --kerf 0 --tab 6mm --laser "
                     f" --div_h 2 --keydiv {DividerKeys.ALL} --style {LayoutStyle.SEPARATED} " 
                     f" --tabsymmetry {TabSymmetry.XY_SYMMETRIC_SMALL} "
                     " --output 'test_assets/basic_laser_box_div_h2.svg'"
@@ -110,7 +110,7 @@ def run_CLI_examples(directory : str = DIRECTORY_FOR_TEST_FILES) -> bool:
         {
             "description": "Basic box for laser with div_h (top-bottom)",
             "cmd" : "--unit px --length 1860 --width 810 --height 510 --spacing 15px "
-                    " --thickness 30 --kerf 0 --tab 60 --laser  "
+                    " --thickness 6mm --kerf 0 --tab 6mm --laser  "
                     f" --div_h 2 --keydiv {DividerKeys.ALL} --style {LayoutStyle.SEPARATED}  "
                     f" --tabsymmetry {TabSymmetry.ROTATE_SYMMETRIC} "
                     " --output 'test_assets/basic_laser_box_div_h.svg'"
@@ -119,7 +119,7 @@ def run_CLI_examples(directory : str = DIRECTORY_FOR_TEST_FILES) -> bool:
         {
             "description": "Basic box for laser with div_l (front-back)",
             "cmd" : "--unit px --length 1000 --width 800 --height 500 --spacing 15px "
-                     "--thickness 30 --kerf 0 --tab 40 --laser  "
+                     "--thickness 6mm --kerf 0 --tab 6mm --laser  "
                      f"--div_l 3 --keydiv {DividerKeys.ALL}  "
                      "--output 'test_assets/basic_laser_box_div_l.svg'"
         },
@@ -127,7 +127,7 @@ def run_CLI_examples(directory : str = DIRECTORY_FOR_TEST_FILES) -> bool:
         {
             "description": "Basic box for laser with div_w (left-right)",
             "cmd" : "--unit px --length 1000 --width 800 --height 500 --spacing 15px "
-                     "--thickness 30 --kerf 0 --tab 40 --laser  "
+                     "--thickness 6mm --kerf 0 --tab 6mm --laser  "
                      f"--div_w 3 --keydiv {DividerKeys.ALL}  "
                      "--output 'test_assets/basic_laser_box_div_w.svg'"
         },  
@@ -173,7 +173,7 @@ def run_CLI_examples(directory : str = DIRECTORY_FOR_TEST_FILES) -> bool:
         {
             "description": "Basic box for laser",
             "cmd" : "--unit px --length 1000 --width 800 --height 500 --spacing 15px "
-                     "--thickness 30 --kerf 0 --tab 40 --laser  "
+                     "--thickness 6mm --kerf 0 --tab 6mm --laser  "
                      f"--div_l 3 --keydiv {DividerKeys.ALL}  "
                      "--output 'test_assets/basic_laser_box.svg'"
         },

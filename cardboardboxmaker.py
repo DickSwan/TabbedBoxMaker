@@ -25,7 +25,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 '''
 __version__ = "1.2" """ please report bugs, suggestions etc at https://github.com/paulh-rnd/TabbedBoxMaker """
 
-import os ,sys, inkex, simplestyle, gettext, math
+import os ,sys, inkex, gettext, math
 from copy import deepcopy
 from boxmaker_constants import (
     DEFAULT_LINE_THICKNESS, NORMAL_STROKE, HAIRLINE_STROKE, get_style,
@@ -37,7 +37,8 @@ _ = gettext.gettext
 
 def log(text):
   if 'SCHROFF_LOG' in os.environ:
-    with open(os.environ.get("SCHROFF_LOG"), "a") as f:
+    schroff_filename = str(os.environ.get("SCHROFF_LOG"))
+    with open(schroff_filename, "a") as f:
         f.write(text + "\n")
 
 def newGroup(canvas):

@@ -4,171 +4,199 @@
 	<id>nz.paulh-rnd.tabbedboxmaker</id>
 
 	<param name="my_notebook" type="notebook">
-		<page name="main" gui-text="First page">
+		<page name="main" gui-text="Dimensions">
 			<hbox>
 				<vbox>
-					<label appearance="header">Dimensions</label>
-					<separator />
-					<param name="unit" type="optiongroup" appearance="combo" indent="1"
-						_gui-text="Units"
-						gui-description="Set the units for the box dimensions">
-						<option value="cm">cm</option>
-						<option value="in">in</option>
-						<option value="mm">mm</option>
-						<option value="px">px</option>
-					</param>
-
-					<param name="length" type="string" precision="3" min="0.0" max="10000.0"
-						indent="1"
-						_gui-text="Length"
-						gui-description="Set the length of the box">180</param>
-					<param name="width" type="string" precision="3" min="0.0" max="10000.0"
-						indent="1"
-						_gui-text="Width  "
-						gui-description="Set the width of the box">240</param>
-					<param name="height" type="string" precision="3" min="0.0" max="10000.0"
-						indent="1"
-						_gui-text="Height "
-						gui-description="Set the height of the box">100</param>
-
-					<param name="inside" type="bool" indent="1" _gui-text="Use Inside dimensions"
-						gui-description="Flag indicates whether to use inside or outside dimensions">
-						false</param>
-
-					<spacer />
-					<label appearance="header">Tabs</label>
-					<separator />
-
-					<param name="tabsymmetry" type="optiongroup" indent="1" _gui-text="Symmetry"
-						appearance="combo"
-						gui-description="Set the symmetry of the tabs">
-						<_option value="0">XY Symmetric</_option>
-						<_option value="1">Rotate Symmetric</_option>
-						<!--_option
-						value="2">Antisymmetric</_option-->
-					0</param>
-					<param name="fixedSizeTabs" type="bool" indent="1" gui-text="Fixed size tabs"
-						gui-description="Use fixed size tabs (vs proportional)">true</param>
-					<param name="dogbone" type="bool" indent="1" gui-text="Use Dogbone Tabs"
-						gui-description="Use dogbone-style tabs for CNC cuttings">False</param>
-					<param name="tab" type="string" precision="2" min="0.0" max="10000.0" indent="1"
-						_gui-text="Min/Preferred Tab and slot Width"
-						gui-description="Set the minimum or preferred width of the tabs">6.0mm</param>
-
-					<param name="dimpleheight" type="string" precision="2" min="0.0" max="10000.0"
-						indent="1" _gui-text="Dimple Height"
-						gui-description="Set the height of the dimples">0.0</param>
-					<param name="dimplelength" type="string" precision="2" min="0.0" max="10000.0"
-						indent="1" _gui-text="Dimple Length"
-						gui-description="Set the length of the dimples">0.0</param>
-
-					<param name="divideredges" type="bool" indent="1"
-						gui-text="Divider slots on edges"
-						gui-description="Flag to indicate if divider slots should extend to face edges">
-						true</param>
-					<param name="facerect" type="bool" indent="1"
-						gui-text="Draw face rectangle outline"
-						gui-description="Flag to indicate if face rectangle outline should be drawn">
-						true</param>
-					<param name="dividerrect" type="bool" indent="1"
-						gui-text="Draw divider rectangle outline"
-						gui-description="For debugging purposes draw divider rectangle outline">true</param>
-
-				</vbox>
-				<vbox>
-					<spacer />
-					<separator />
-					<spacer />
-
-					<label appearance="header">Line and Kerf</label>
-					<separator />
-					<param name="hairline" type="optiongroup" appearance="combo" indent="1"
-						_gui-text="Line Thickness"
-						gui-description='Set qhether to use default line thickness or hairline (0.002" for Epilog laser cutters)'>
-						<_option value="0">Default (1 pixel)</_option>
-						<_option value="1">Hairline (0.002" for Epilog)</_option>
-					</param>
-
-					<param name="thickness" type="string" precision="3" min="0.0" max="10000.0"
-						indent="1"
-						_gui-text="Material Thickness"
-						gui-description="Set the material thickness">3.0mm</param>
-					<param name="kerf" type="string" precision="3" min="0.0" max="10000.0"
-						indent="1"
-						_gui-text="Kerf (cut width)"
-						gui-description="Set the width of the kerf">0.1mm</param>
-					<param name="showKerf" type="bool" indent="1" gui-text="Show Kerf"
-						gui-description="For debugging purposes show the kerf">true</param>
-					<spacer />
-					<label appearance="header">Layout</label>
-					<separator />
-					<param name="style" type="optiongroup" appearance="combo" indent="1"
-						_gui-text="Layout Style"
-						gui-description="Set the layout style of the box faces">
-						<option value="1">Diagramatic</option>
-						<option value="2">3 piece (nested)</option>
-						<option value="3">Inline (compact)</option>
-						<option value="4">3-D Perspective</option>
-						<option value="5">Debug</option>
-						Diagrammatic
-					</param>
-					 
-					<param name="keydiv" type="optiongroup" appearance="combo" indent="1"
-						_gui-text="Divider Keying"
-						gui-description="Select which faces tp key dividers into">
-						<option value="0">None</option>
-						<option value="1">All</option>
-						<option value="2">Walls</option>
-						<option value="3">Floor</option>
-						Diagrammatic
-					 </param>
-
-					<label>Number pf Dividers:</label>
 					<hbox>
-						<vbox>
-							<param name="div_l" type="int" min="0" max="20" indent="0"
-								_gui-text="left-right"
-								gui-description="Number of dividers (left-right face)">2</param>
-						</vbox>
-						<vbox>
-							<param name="div_w" type="int" min="0" max="20" indent="0"
-								_gui-text="front-back"
-								gui-description="Number of dividers (front-back face)">3</param>
-						</vbox>
-						<vbox>
-							<param name="div_h" type="int" min="0" max="20" indent="0"
-								_gui-text="top-bottom"
-								gui-description="Number of dividers (top-bottom face)">3</param>
-						</vbox>
-					</hbox>
+						<hbox>
+							<vbox>
+								<label appearance="header">Box Dimensions</label>
+								<hbox>
+									<spacer size="expand" />
+									<param name="unit" type="optiongroup" appearance="combo" _gui-text="Unit" gui-description="Set the units for the box dimensions">
+										<option value="cm">cm</option>
+										<option value="in">in</option>
+										<option value="mm" default="true">mm</option>
+										<option value="px">px</option>
+									</param>
+								</hbox>
 
-					<label>Open Faces:</label>
+								<hbox>
+									<spacer size="expand" />
+									<param name="length" type="float" precision="3" min="0.0" max="10000.0" _gui-text="Length" gui-description="Set the length of the box">180</param>
+								</hbox>
+								<hbox>
+									<spacer size="expand" />
+									<param name="width" type="float" precision="3" min="0.0" max="10000.0" _gui-text="Width  " gui-description="Set the width of the box">240</param>
+								</hbox>
+								<hbox>
+									<spacer size="expand" />
+									<param name="height" type="float" precision="3" min="0.0" max="10000.0" _gui-text="Height " gui-description="Set the height of the box">100</param>
+								</hbox>
+								<hbox>
+									<spacer size="expand" />
+									<param name="tab" type="float" precision="2" min="0.0" max="10000.0" _gui-text="Tab /Slot Width" gui-description="Set the minimum or preferred width of the tabs">6.0mm</param>
+								</hbox>
+
+								<param name="inside" type="bool" indent="1" _gui-text="Use Inside dimensions" gui-description="Flag indicates whether to use inside or outside dimensions">False</param>
+							</vbox>
+							<separator />
+							<spacer size="expand" />
+							<separator />
+							<vbox>
+								<label appearance="header">Number of Dividers:</label>
+								<hbox>
+									<spacer size="expand" />
+									<param name="div_l" type="int" min="0" max="20" _gui-text="Left / Right Planes" gui-description="Number of dividers (left-right face)">2</param>
+								</hbox>
+								<hbox>
+									<spacer size="expand" />
+									<param name="div_w" type="int" min="0" max="20" _gui-text="Front / Back Planes" gui-description="Number of dividers (front-back face)">1</param>
+								</hbox>
+								<hbox>
+									<spacer size="expand" />
+									<param name="div_h" type="int" min="0" max="20" _gui-text="Top / Bottom Planes" gui-description="Number of dividers (top-bottom face)">0</param>
+								</hbox>
+
+								<label appearance="header">Faces:</label>
+								<hbox>
+									<vbox>
+										<param name="open_top" type="bool" indent="0" gui-text="Top">False</param>
+										<param name="open_bottom" type="bool" indent="0" gui-text="Bottom">True</param>
+									</vbox>
+									<vbox>
+										<param name="open_left" type="bool" indent="0" gui-text="Left">True</param>
+										<param name="open_right" type="bool" indent="0" gui-text="Right">True</param>
+									</vbox>
+									<vbox>
+										<param name="open_front" type="bool" indent="0" gui-text="Front">True</param>
+										<param name="open_back" type="bool" indent="0" gui-text="Back">True</param>
+									</vbox>
+								</hbox>
+							</vbox>
+
+
+						</hbox>
+					</hbox>
+					<separator />
+					<label appearance="header">Material:</label>
+
 					<hbox>
-						<vbox>
-							<param name="open_top" type="bool" indent="1" gui-text="Top">False</param>
-							<param name="open_bottom" type="bool" indent="1" gui-text="Bottom">True</param>
-						</vbox>
-						<vbox>
-							<param name="open_left" type="bool" indent="1" gui-text="Left">True</param>
-							<param name="open_right" type="bool" indent="1" gui-text="Right">True</param>
-						</vbox>
-						<vbox>
-							<param name="open_front" type="bool" indent="1" gui-text="Front">True</param>
-							<param name="open_back" type="bool" indent="1" gui-text="Back">True</param>
-						</vbox>
+						<spacer size="expand" />
+						<param name="thickness" type="float" precision="3" min="0.0" max="10000.0" _gui-text="Material Thickness" gui-description="Set the material thickness">3</param>
+						<param name="unit_thickness" type="optiongroup" appearance="combo" _gui-text=" " gui-description="Set the units for the material">
+							<option value="cm">cm</option>
+							<option value="in">in</option>
+							<option value="mm" default="true">mm</option>
+							<option value="px">px</option>
+						</param>
 					</hbox>
-
-					<param name="spacing" type="string" precision="2" min="0.0" max="10000.0"
-						indent="1"
-						_gui-text="Space Between Faces"
-						gui-description="Space between faces">0.25in</param>
+					<hbox>
+						<spacer size="expand" />
+						<param name="kerf" type="float" precision="3" min="0.0" max="10000.0" _gui-text="Kerf (cut width)" gui-description="Set the width of the kerf">0.1</param>
+						<param name="unit_kerf" type="optiongroup" appearance="combo" _gui-text=" " gui-description="Set the units for the kerf width">
+							<option value="cm">cm</option>
+							<option value="in">in</option>
+							<option value="mm" default="true">mm</option>
+							<option value="px">px</option>
+						</param>
+					</hbox>
 				</vbox>
+				<!-- <vbox>
+					<spacer size="expand" />
+				</vbox> -->
 			</hbox>
 		</page>
-		<page name="debug options" gui-text="Second page" appearance="header">
-			…
+		<page name="Appearance" gui-text="Appearance">
+			<hbox>
+				<vbox>
+					<label appearance="header">Options:</label>
+					<param name="tabsymmetry" type="optiongroup" indent="0" _gui-text="Symmetry" appearance="combo" gui-description="Set the symmetry of the tabs">
+						<_option value="0">XY Symmetric</_option>
+						<_option value="1">Rotate Symmetric</_option>
+						<!--_option value="2">Antisymmetric</_option-->
+					</param>
+					<param name="keydiv" type="optiongroup" appearance="combo" indent="0" _gui-text="Divider Keying" gui-description="Select which faces tp key dividers into">
+						<option value="0">None</option>
+						<option value="1" default="true">All</option>
+						<option value="2">Walls</option>
+						<option value="3">Floor</option>
+					</param>
+					<param name="fixedSizeTabs" type="bool" indent="0" gui-text="Fixed size tabs" gui-description="Use fixed size tabs (vs proportional)">true</param>
+					<param name="dogbone" type="bool" indent="0" gui-text="Use Dogbone Tabs" gui-description="Use dogbone-style tabs for CNC cuttings">False</param>
+					<param name="dimples" type="bool" indent="0" _gui-text="Dimples" gui-description="Flag indicates whether to creaate 'dimples' on tabs">False</param>
+					<param name="divideredges" type="bool" indent="0" gui-text="Divider slots on edges" gui-description="Flag to indicate if divider slots should extend to face edges">
+						true</param>
+
+					<label appearance="header">Display Appearance:</label>
+					<param name="hairline" type="optiongroup" appearance="combo" indent="0" _gui-text="Line Thickness" gui-description='Set qhether to use default line thickness or hairline (0.002" for Epilog laser cutters)'>
+						<_option value="0">Default (1 pixel)</_option>
+						<_option value="1">Hairline (for Epilog)</_option>
+					</param>
+
+					<hbox>
+						<spacer size="expand" />
+						<param name="style" type="optiongroup" appearance="combo" indent="0" _gui-text="Layout Style" gui-description="Set the layout style of the box faces">
+							<option value="1" default="true">Diagram</option>
+							<option value="2">3 piece (nested)</option>
+							<option value="3">Inline (compact)</option>
+							<option value="4">3-D Perspective</option>
+							<option value="5">Debug</option>
+						</param>
+					</hbox>
+					<hbox>
+						<spacer size="expand" />
+						<param name="spacing" type="float" precision="3" min="0.0" max="10000.0" _gui-text="Space between faces">0.25</param>
+						<param name="unit_spacing" type="optiongroup" appearance="combo" _gui-text=" ">
+							<option value="cm">cm</option>
+							<option value="in" default="true">in</option>
+							<option value="mm">mm</option>
+							<option value="px">px</option>
+						</param>
+					</hbox>
+				</vbox>
+				<!-- <vbox>
+					<spacer size="expand" />
+				</vbox> -->
+			</hbox>
+		</page>
+		<page name="Debug" gui-text="Debug">
+			<param name="help_text" type="label" indent="1" gui-text="Help Text">
+				<![CDATA[
+					<p>Settings on this page</p>
+				]]>
+			</param>
+			<param name="debug_zero_spacing" type="bool" indent="1" gui-text="Debug: no spacing between face">True</param>
+			<param name="debug_face_fill" type="bool" indent="1" gui-text="Debug: face fill">True</param>
+			<param name="debug_face_outline" type="bool" indent="1" gui-text="Debug: face outlines">True</param>
+			<param name="debug_divider_outline" type="bool" indent="1" gui-text="Debug: Divider outlines">True</param>
+			<param name="debug_face_names" type="bool" indent="1" gui-text="Debug: show face names">True</param>
+			<param name="debug_edge_names" type="bool" indent="1" gui-text="Debug: show face edge names">True</param>
+			<param name="debug_show_kerf" type="bool" indent="1" gui-text="Debug: Show kerf">True</param>
+		</page>
+
+		<page name="Dimples" gui-text="Dimples">
+			<label appearance="header">
+				This is a test of the dimples page.
+			</label>
+			<hbox>
+				<spacer size="expand" />
+				<param name="dimpleheight" type="string" precision="2" min="0.0" max="10000.0" _gui-text="Dimple Height" gui-description="Set the height of the dimples">0.0</param>
+			</hbox>
+			<hbox>
+				<spacer size="expand" />
+				<param name="dimplelength" type="string" precision="2" min="0.0" max="10000.0" _gui-text="Dimple Length" gui-description="Set the length of the dimples">0.0</param>
+			</hbox>
+		</page>
+
+		<page name="Help" gui-text="Help">
+
+			<label appearance="header">
+				This is a test of the help page.  
+			</label>
 		</page>
 	</param>
+
 	<effect>
 		<object-type>all</object-type>
 		<effects-menu>

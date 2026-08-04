@@ -4,16 +4,18 @@ Local pre-commit test script
 Run this before committing to catch issues early
 """
 
-import os
 import sys
 import subprocess
-import shlex
-import tempfile
-import shutil
 from pathlib import Path
 from cli_examples import run_CLI_examples, run_with_help_parameter
 
-from boxmaker_constants import splitCommmandStr
+try:
+    import inkex   # pyright: ignore[reportMissingModuleSource, reportMissingImports]
+except:
+    inkex = None
+    pass
+
+from boxmaker_core import splitCommmandStr
 
 def check_file_exists(file_path, description):
     """Check if a file exists"""
@@ -51,7 +53,7 @@ def main() -> int:
             split_cmd = splitCommmandStr(cmd)
             result = subprocess.run(
                 split_cmd, 
-                # shell=True, 
+                shell=False, 
                 check=True, 
                 capture_output=True,
                 encoding='utf-8',
@@ -81,12 +83,10 @@ def main() -> int:
     total_tests += 1
     files_to_check = [
         "boxmaker_constants.py", 
-        "boxmaker_conversions.py", 
         "boxmaker_core.py", 
-        "boxmaker_drawing_utilities.py", 
         "boxmaker_exceptions.py", 
         "boxmaker_face_edge.py", 
-        "boxmaker_svg.py", 
+        "SVG_Drawing_Utilities.py", 
         "boxmaker.py", 
         "cli_examples.py",
         "test_boxmaker.py", 
@@ -102,9 +102,31 @@ def main() -> int:
         print("✅ All Python files have valid syntax")
     else:
         print("❌ Some Python files have syntax errors")
-    print("")
+
+     # Test 2: Extensions "inx" file validator
+     #        
+
+    print("\nValidating Extension .inx file XML syntax...")
+    total_tests += 1
+    inx_files = []
     
-    # Test 2: Module imports
+    # Collect all generated SVG files
+    inx_files.extend(Path().glob("*.inx"))
+    
+    inx_syntax_ok = True
+    for file in inx_files:
+        if not run_command( f"'.inx' file syntax check: {file}", f"python -m inkex.tester.test_inx_file {file}"):
+            inx_syntax_ok = False
+
+    if inx_syntax_ok:
+        success_count += 1
+        print("✅ All Extension '.inx' files have valid syntax")
+    else:
+        print("❌ Some Extension '.inx' have syntax errors")
+    print("")
+
+
+    # Test 3: Module imports
 
     print("\nValidating Python file imports...")
     

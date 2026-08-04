@@ -11,15 +11,16 @@ from pathlib import Path
 from unittest import result
 
 # Add the current directory to the path to import our modules
-sys.path.insert(0, str(Path(__file__).parent))
+# currDir = str(Path(__file__).parent)
+# sys.path.insert(0, currDir)
 
-from boxmaker_core import createTabbedBoxFrom_CLI_List
-from boxmaker_exceptions import (
-    DimensionError, TabSizeError, MaterialError, ParameterError,
-    check_validity_of_SVG_file)
+from boxmaker_core import (
+    createTabbedBoxFrom_CLI_List, BoxMakerCore, splitCommmandStr
+    )
+from boxmaker_exceptions import (ParameterError)
 
 from boxmaker_constants import (
-    DEFAULT_FILL_COLOR, splitCommmandStr, LayoutStyle)
+    DEFAULT_FILL_COLOR, LayoutStyle)
 
 def check_for_bad_parms_failed(test_name : str,  cli :str) -> bool:
     """Run a test that should fail due to error conditions. Returns 'True" if failed"""
@@ -27,26 +28,21 @@ def check_for_bad_parms_failed(test_name : str,  cli :str) -> bool:
     try:
         core = createTabbedBoxFrom_CLI_List(splitCommmandStr(cli), True)
         
-        svg = core.generate_file_svg()
+        if (isinstance(core, BoxMakerCore)):
+            core.generate_file_svg(False)
         
         # the test should have failed with an Exception
         print(f"    ❌ Test Check for '{test_name}' Failed:")
         return True
 
     except ParameterError:
-        print(f"    ✅ Test error condition: '{test_name}' Detected and Passed:")
+        print(f"    ✅ Detected Error: '{test_name}")
         return False  
-    
-    # except TabSizeError:
-    #     pass     
-    # except MaterialError:
-    #     pass       
-    # except DimensionError:
-    #     pass
+
     
     except Exception as e:
         # unhandled exception type
-        print(f"    ❌ Test error condition: '{test_name}' Failed:")
+        print(f"    ❌ Failed to Detect Error: '{test_name}'")
         return True
     
     print(f"    ✅ Test error condition: '{test_name}' Passed:")
@@ -82,6 +78,7 @@ def test_basic_box() -> bool:
         failed = True
     if not test_for_success("6mm vs 3mm material thickness", "--length 150.0  --width 100.0  --height 75.0  --thickness 6.0  --kerf 0.2  --tab 25.0  --laser"):
         failed = True
+
 
     if not test_for_success("Box /w dividers",  "--length 200  --width 250  --height 100  --thickness 3  --kerf 0.1  --tab 12  --div_l 3"): 
         failed = True   
@@ -166,27 +163,27 @@ def test_box_layouts() -> bool:
         print("✅ All layout styles passed")
     return True
 
-def createTabbedBoxFrom_CLI_String(cli : str):
+def createTabbedBoxFrom_CLI_String(cli : str) -> BoxMakerCore:
     return createTabbedBoxFrom_CLI_List(splitCommmandStr(cli), False)
 
 def test_cnc_vs_laser() -> bool:
     """Test CNC (dogbone) vs Laser cutting"""
-    print("Testing CNC vs Laser cutting...")
+    print("Testing CNC (with dogbones) vs Laser cutting...")
     
     try:
         # Test laser cutting
         core_laser = createTabbedBoxFrom_CLI_String("--length 100.0 --width 80.0 --height 50.0 --thickness 3.0 --kerf=0.1 --tab=15.0 --laser")
-        result_laser = core_laser.generate_file_svg()
+        result_laser_svg = core_laser.generate_file_svg(False)
         
         # Test CNC cutting (dogbone)
         core_cnc = createTabbedBoxFrom_CLI_String("--length 100.0  --width 80.0 --height 50.0 --thickness 3.0 --tab 15.0  --kerf 2 --CNC")
-        result_cnc = core_cnc.generate_file_svg()
+        result_cnc_svg = core_cnc.generate_file_svg(False)
         
-        assert (result_laser is not None) and (len(result_laser) > 0),  "Laser should generate paths"
-        assert (result_cnc is not None) and (len(result_cnc) > 0),  "CNC should generate paths"
+        assert (result_laser_svg is not None) and (len(result_laser_svg) > 0),  "Laser should generate paths"
+        assert (result_cnc_svg is not None) and (len(result_cnc_svg) > 0),  "CNC should generate paths"
         
         # The paths should be different due to dogbone cuts
-        assert result_laser != result_cnc, "Laser and CNC paths should differ"
+        assert result_laser_svg != result_cnc_svg, "Laser and CNC paths should differ"
         
         print("✅ CNC vs Laser test passed")
         return True
@@ -207,23 +204,29 @@ def test_save_test_files() -> bool:
         {
             'name': 'basic_box_laser',
             'cli': "--unit mm --length  100.0 --width  80.0 --height  50.0 "
-                "--thickness  3.0 --tab  15.0 --kerf  2 --laser"
+                "--thickness  3.0 --tab  10 --kerf  0.1px --laser"
         },
         {
             'name':  "basic_box_cnc",
             'cli':  "--unit mm --length  100.0 --width  80.0 --height  50.0 "
-                "--thickness  3.0 --tab  15.0 --kerf  2 --CNC"
+                "--thickness  3.0 --tab  10 --kerf  2mm --CNC"
         },
         {
-            'name':  "box_with_dividers",
-            'cli':  "--unit mm --length  120.0 --width  100.0 --height  60.0 "
-                "--thickness  3.0 --tab  20.0 "
-                "--div_l  2 --div_w  1 --kerf  0.1 --laser"
+            'name':  "box_with_dividers_CNC",
+            'cli':  "--unit mm --length  180.0 --width  120.0 --height  80.0 "
+                "--thickness  3.0 --tab  10 "
+                "--div_l  3 --div_w  2 --kerf  2 --CNC"
+        },
+        {
+            'name':  "box_with_dividers_laser",
+            'cli':  "--unit mm --length  180.0 --width  120.0 --height  80.0 "
+                "--thickness  3.0 --tab  10 "
+                "--div_l  3 --div_w  2 --kerf  0.1px --laser"
         },
         {
             'name': "thick_material_box",
             'cli': "--unit mm --length  150.0 --width  100.0 --height  75.0 "
-                "--thickness  6.0 --tab  25.0 --kerf  2 --laser"
+                "--thickness  6.0 --tab  25.0 --kerf  0.1px --laser"
         }
     ]
     
@@ -231,21 +234,16 @@ def test_save_test_files() -> bool:
     for test_case in test_cases:
         cli_str = test_case['cli']
         fileName = test_case['name']
-        output_file = f"test_results/{fileName}.svg"
-        cli_str = f"{cli_str} --output '{fileName}'"
+        output_fileName = f"test_results/{fileName}.svg"
+        cli_str = f"{cli_str} --output '{output_fileName}'"
         try:   
-            core = createTabbedBoxFrom_CLI_String(cli_str)
-            
-            svg_content = core.generate_file_svg()
-            
-            if (isinstance(core.parms.output, str) and (len(core.parms.output) > 0)):
-                with open(output_file, 'w') as f:
-                    f.write(svg_content)
-            
-            print(f"   ✅ Generated: {output_file}")
+            core = createTabbedBoxFrom_CLI_String(cli_str) 
+            core.generate_file_svg(True)         
+            print(f"   ✅ Generated: {output_fileName}")
+
         except Exception as e:
             failed = True
-            print(f"   ❌ Failed: {output_file}")
+            print(f"   ❌ Failed: {output_fileName} {str(e)}")
         
     if (failed):
         print("❌ Test file generation failed:")
