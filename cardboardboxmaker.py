@@ -27,11 +27,7 @@ __version__ = "1.2" """ please report bugs, suggestions etc at https://github.co
 
 import os ,sys, inkex, gettext, math
 from copy import deepcopy
-from boxmaker_constants import (
-    DEFAULT_LINE_THICKNESS, NORMAL_STROKE, HAIRLINE_STROKE, get_style,
-    PathStyles
-
-)
+from boxmaker_constants import (NORMAL_STROKE, HAIRLINE_STROKE, get_style, PathStyles)
 
 _ = gettext.gettext
 
@@ -232,12 +228,12 @@ class BoxMakerEffect(inkex.Effect):
         add_arg('thickness',type=float, dest='thickness',default=10,   help = 'Thickness of Material')
         add_arg('kerf',     type=float, dest='kerf',     default=0.5,  help = 'Kerf (width of cut)')
          
-        add_arg('open_top',   type=inkex.boolean,   dest='open_top',   default=True, help = 'Top face open')
-        add_arg('open_bottom',type=inkex.boolean,   dest='open_bottom', default=True, help = 'Bottom face open')
-        add_arg('open_front', type=inkex.boolean,   dest='open_front', default=True, help = 'Front face open')
-        add_arg('open_back',  type=inkex.boolean,   dest='open_back',  default=True, help = 'Back face open')
-        add_arg('open_left',  type=inkex.boolean,   dest='open_left',  default=True, help = 'Left face open')
-        add_arg('open_right', type=inkex.boolean,   dest='open_right', default=True, help = 'Right face open')
+        add_arg('top',   type=inkex.boolean,   dest='top',   default=True, help = 'Top face open')
+        add_arg('bottom',type=inkex.boolean,   dest='bottom', default=True, help = 'Bottom face open')
+        add_arg('front', type=inkex.boolean,   dest='front', default=True, help = 'Front face open')
+        add_arg('back',  type=inkex.boolean,   dest='back',  default=True, help = 'Back face open')
+        add_arg('left',  type=inkex.boolean,   dest='left',  default=True, help = 'Left face open')
+        add_arg('right', type=inkex.boolean,   dest='right', default=True, help = 'Right face open')
        
         add_arg('key_top_bottom',type=inkex.boolean,   dest='key_top_bottom', default=True, help = 'Top/Bottom faces keyed for dividers')
         add_arg('key_walls',type=inkex.boolean,     dest='key_walls', default=True, help = 'Left/Right faces keyed for dividers')

@@ -50,7 +50,6 @@ from SVG_Drawing_Utilities import (
     SVG_Point, SvgString, PolygonBlock, GroupBlock, TextBlock, Transform, Extents, skew_point
 )
 
-from boxmaker_face_edge import (FaceElements)
 
 def splitCommmandStr(command_str : str) :
     """Split the string safely into a list""" 
@@ -245,12 +244,12 @@ def add_parser_arguments_CLI(parser : argparse.ArgumentParser, cli_list : list[s
         add_arg("div_w",        type = int, default = 0, help = "Dividers (front-back plane)")
         add_arg("div_h",        type = int, default = 0, help = "Dividers (top-bottom plane)")
 
-        add_arg("open_front",  action='store_true',  help="Open Face (front)")
-        add_arg("open_back",   action='store_true',  help="Open Face (back)")
-        add_arg("open_left",   action='store_true',  help="Open Face (left)")
-        add_arg("open_right",  action='store_true',  help="Open Face (right)")
-        add_arg("open_top",    action='store_true',  help="Open Face (top)")
-        add_arg("open_bottom", action='store_true',  help="Open Face (bottom)")
+        add_arg("front",  action=argparse.BooleanOptionalAction,  help="Open Face (front)")
+        add_arg("back",   action=argparse.BooleanOptionalAction,  help="Open Face (back)")
+        add_arg("left",   action=argparse.BooleanOptionalAction,  help="Open Face (left)")
+        add_arg("right",  action=argparse.BooleanOptionalAction,  help="Open Face (right)")
+        add_arg("top",    action=argparse.BooleanOptionalAction,  help="Open Face (top)")
+        add_arg("bottom", action=argparse.BooleanOptionalAction,  help="Open Face (bottom)")
         
         add_arg("divideredges",   action='store_true',  help="Divider holes on edges")
         
@@ -439,6 +438,7 @@ def validate_dimensions(parms) -> None:
 class BoxMakerCore:
     """Core logic for generating tabbed box SVG files"""
 
+             
     class Faces:
 
         def __init__(self, the_core : BoxMakerCore):
@@ -454,7 +454,8 @@ class BoxMakerCore:
             self.bottom    = the_core.allocate_BoxFace("Bottom")
             self.div_top_bottom = the_core.allocate_BoxFace("Div Top Bottom")  
             return
-                
+
+                 
     def __init__(self, args) -> None:
             
         """Initialize parameters to default"""
@@ -465,7 +466,7 @@ class BoxMakerCore:
 
         # self.extents = Extents()
         # Create 'BoxFace' for each side and divider     
-        self.faces = self.Faces(self)
+        self.faces = BoxMakerCore.Faces(self)
         return
 
     def calculate_gap_tab_sizes(self, name : str, horiz : bool, side_length : float,  left_corner : Corner, right_corner : Corner) \
@@ -545,7 +546,17 @@ class BoxMakerCore:
         return
     def build_box_description_at_origin(self) -> None:
         return   
-    
+        
+    class Edges():
+
+        def __init__(self) -> None:
+            # link the four edges of the face to their coresponding 'BoxFace'
+            self.top: BoxMakerCore.BoxFace   = None # pyright: ignore[reportAttributeAccessIssue]
+            self.right: BoxMakerCore.BoxFace  = None # pyright: ignore[reportAttributeAccessIssue]
+            self.bottom: BoxMakerCore.BoxFace = None # pyright: ignore[reportAttributeAccessIssue]
+            self.left: BoxMakerCore.BoxFace   = None # pyright: ignore[reportAttributeAccessIssue]
+            return
+
     class BoxFace():
         """class to hold definition of one face (sides or dividers) of a box definition"""
 
@@ -558,10 +569,10 @@ class BoxMakerCore:
             Attributes:
                 _name (str): The name identifier for this face.
                 _the_core (BoxMakerCore): Reference to the parent BoxMakerCore object.
-                _faceTop (BoxFace | None): Reference to the top edge's corresponding BoxFace.
-                _faceRight (BoxFace | None): Reference to the right edge's corresponding BoxFace.
-                _faceBottom (BoxFace | None): Reference to the bottom edge's corresponding BoxFace.
-                _faceLeft (BoxFace | None): Reference to the left edge's corresponding BoxFace.
+                edge.top (BoxFace | None): Reference to the top edge's corresponding BoxFace.
+                face.right (BoxFace | None): Reference to the right edge's corresponding BoxFace.
+                face.bottom (BoxFace | None): Reference to the bottom edge's corresponding BoxFace.
+                face.left (BoxFace | None): Reference to the left edge's corresponding BoxFace.
                 _hasface (bool): Flag indicating whether this face has been defined.
                 _length (float): The length dimension of the face.
                 _width (float): The width dimension of the face.
@@ -570,14 +581,11 @@ class BoxMakerCore:
                 _face_elements (FaceElements): Object managing the elements contained within this face.
             """
 
-            self._faceName = name
+            self.name = name
             self.the_core = _the_core
 
-            # link the four edges of the face to their coresponding 'BoxFace'
-            self._faceTop: BoxMakerCore.BoxFace    = None # pyright: ignore[reportAttributeAccessIssue]
-            self._faceRight: BoxMakerCore.BoxFace  = None # pyright: ignore[reportAttributeAccessIssue]
-            self._faceBottom: BoxMakerCore.BoxFace = None # pyright: ignore[reportAttributeAccessIssue]
-            self._faceLeft: BoxMakerCore.BoxFace   = None # pyright: ignore[reportAttributeAccessIssue]
+            self.edge =  BoxMakerCore.Edges()
+
 
             self._hasface = False
             self._length = 0
@@ -588,17 +596,17 @@ class BoxMakerCore:
             return
     
         def get_start_corner(self, other: BoxMakerCore.BoxFace) -> Corner:
-            if (self._faceTop == other):     return self.corners.top_left
-            if (self._faceLeft == other):    return self.corners.top_right
-            if (self._faceBottom == other):  return self.corners.bottom_right
-            if (self._faceRight == other):   return self.corners.bottom_left
+            if (self.edge.top == other):     return self.corners.top_left
+            if (self.edge.left == other):    return self.corners.top_right
+            if (self.edge.bottom == other):  return self.corners.bottom_right
+            if (self.edge.right == other):   return self.corners.bottom_left
             assert False, "Invalid face name found"
         
         def get_end_corner(self, other: BoxMakerCore.BoxFace) -> Corner:
-            if (self._faceTop == other):    return self.corners.top_right
-            if (self._faceLeft == other):   return self.corners.bottom_right
-            if (self._faceRight == other):  return self.corners.top_left
-            if (self._faceBottom == other): return self.corners.bottom_left
+            if (self.edge.top == other):    return self.corners.top_right
+            if (self.edge.left == other):   return self.corners.bottom_right
+            if (self.edge.right == other):  return self.corners.top_left
+            if (self.edge.bottom == other): return self.corners.bottom_left
             assert False, "Invalid face name found"
         
         def check_integrity_of_corners(self, alias: BoxMakerCore.BoxFace | None = None):
@@ -607,25 +615,25 @@ class BoxMakerCore:
 
                 # check back linkage
 
-                if (self._faceTop == other):         found = True
-                elif (self._faceLeft == other):      found = True
-                elif (self._faceRight == other):     found = True
-                elif (self._faceBottom == other):    found = True
+                if (self.edge.top == other):         found = True
+                elif (self.edge.left == other):      found = True
+                elif (self.edge.right == other):     found = True
+                elif (self.edge.bottom == other):    found = True
                 else:                                found = False
                 if (not found):
-                    print (f"Face '{self._faceName}' and '{other._faceName}' has bad linkage 1")
+                    print (f"Face '{self.name}' and '{other.name}' has bad linkage 1")
                     return
                 
                 if (alias is None):
                     alias = self
                 
-                elif (other._faceTop == alias):      found = True
-                elif (other._faceLeft == alias):     found = True
-                elif (other._faceRight == alias):    found = True
-                elif (other._faceBottom == alias):   found = True
+                elif (other.edge.top == alias):      found = True
+                elif (other.edge.left == alias):     found = True
+                elif (other.edge.right == alias):    found = True
+                elif (other.edge.bottom == alias):   found = True
                 else:                                found = False
                 if (not found):
-                    print (f"Face '{self._faceName}' and '{other._faceName}' has bad linkage 2")
+                    print (f"Face '{self.name}' and '{other.name}' has bad linkage 2")
                     return
                 
                 # check that matching corner has opposing value
@@ -641,16 +649,16 @@ class BoxMakerCore:
                 valid = valid and (start_this.vert != CornerType.UNKNOWN) and (end_other.vert != CornerType.UNKNOWN) and (end_this.vert != CornerType.UNKNOWN)
                 valid = valid and (start_this.vert != end_other.vert) and (end_this.vert != start_other.vert)
                 if (not valid and False):
-                    print (f"Face {self._faceName} and {other._faceName} has bad left_corner corner integrity")
-                    print (f"Edge for {self._faceName} and {other._faceName} has "
+                    print (f"Face {self.name} and {other.name} has bad left_corner corner integrity")
+                    print (f"Edge for {self.name} and {other.name} has "
                             + f"'{start_this.get_corner_string()}, {end_this.get_corner_string()}'  "
                             + f"'{start_other.get_corner_string()}, {end_other.get_corner_string()}'")
                 return valid 
         
-            _check_corner_integrity(alias, self._faceLeft)
-            _check_corner_integrity(alias, self._faceBottom)
-            _check_corner_integrity(alias, self._faceRight)
-            _check_corner_integrity(alias, self._faceTop)
+            _check_corner_integrity(alias, self.edge.left)
+            _check_corner_integrity(alias, self.edge.bottom)
+            _check_corner_integrity(alias, self.edge.right)
+            _check_corner_integrity(alias, self.edge.top)
             return
         
         def initialize_position_to_origin(self) -> None:
@@ -664,7 +672,7 @@ class BoxMakerCore:
             self.initialize_position_to_origin()
 
             if False:
-                print(f"***Place face '{self._faceName}' at {formatNumeric(x_pos)}, {formatNumeric(y_pos)}, angle {formatNumeric(angle)}, "
+                print(f"***Place face '{self.name}' at {formatNumeric(x_pos)}, {formatNumeric(y_pos)}, angle {formatNumeric(angle)}, "
                         f"Corners: [{self.corners.top_left.get_corner_string()} {self.corners.top_right.get_corner_string()} "
                         f"{self.corners.bottom_right.get_corner_string()} {self.corners.bottom_left.get_corner_string()}] ")
 
@@ -680,13 +688,13 @@ class BoxMakerCore:
             self._face_elements.elements.transform(x_pos - extents.left, y_pos - extents.top, angle)
 
             # integrity checks
-            assert (width >= 0),  f"Face '{self._faceName}' width '{to_Uunit_Value(width, self.the_core.parms.unit)}' must be non-negative"
-            assert (height >= 0), f"Face '{self._faceName}' height '{to_Uunit_Value(height, self.the_core.parms.unit)}' must be non-negative"
+            assert (width >= 0),  f"Face '{self.name}' width '{to_Uunit_Value(width, self.the_core.parms.unit)}' must be non-negative"
+            assert (height >= 0), f"Face '{self.name}' height '{to_Uunit_Value(height, self.the_core.parms.unit)}' must be non-negative"
 
             sub_extents = self._face_elements.elements.get_bounding_box()
             # try:
-            #     assert(block_right - block_left)  == (max_x - min_x), f"Face '{self._faceName}' length '{formatNumeric(block_right  - block_left)}' != calculated '{formatNumeric(max_x - min_x)}'"
-            #     assert(block_bottom - block_top)  == (max_y - min_y), f"Face '{self._faceName}' width  '{formatNumeric(block_bottom - block_top)}'  != calculated '{formatNumeric(max_y - min_y)}'"
+            #     assert(block_right - block_left)  == (max_x - min_x), f"Face '{self.name}' length '{formatNumeric(block_right  - block_left)}' != calculated '{formatNumeric(max_x - min_x)}'"
+            #     assert(block_bottom - block_top)  == (max_y - min_y), f"Face '{self.name}' width  '{formatNumeric(block_bottom - block_top)}'  != calculated '{formatNumeric(max_y - min_y)}'"
             # except AssertionError as e:
             #     print(e)
                 
@@ -697,17 +705,19 @@ class BoxMakerCore:
             return (x_pos + width  + spacing,
                     y_pos + height + spacing)
     
-        def draw_face_edge(self, x : float, y : float, horiz : bool, adjacent_face_name : str, 
+        def draw_face_edge(self, x : float, y : float, horiz : bool, adjacent_face : BoxMakerCore.BoxFace, 
                         angle_edge : float, is_divider : bool,
                         side_length : float, side_width : float, numb_of_dividers : int,
                         left_corner : Corner, right_corner : Corner, 
                         divider_left_corner : Corner):
 
             transform = Transform(x, y, angle_edge)
-            self._face_elements.draw_face_one_edge(transform, self._faceName, adjacent_face_name, horiz, is_divider, side_length, side_width, numb_of_dividers, left_corner, right_corner, divider_left_corner)
+            self._face_elements.draw_face_one_edge(transform, self.name, adjacent_face, horiz, is_divider, side_length, side_width, numb_of_dividers, left_corner, right_corner, divider_left_corner)
             if self.the_core.parms.debug_edge_names:
-                # temp = f"{adjacent_face_name}:: {left_corner.get_corner_string()}, {right_corner.get_corner_string()})"
-                temp = adjacent_face_name
+                if adjacent_face.has_face:
+                    temp = adjacent_face.name + "(Visible)"
+                else:
+                    temp = adjacent_face.name + "(invisible)"
                 self._face_elements._draw_face_edge_name(temp, transform, side_length, angle_edge, self.the_core.parms.thickness.px())
             return
         
@@ -853,11 +863,11 @@ class BoxMakerCore:
                     self._face_elements.elements.blocks.append_block(transform_face, group_block_holes)
                     temp = numb_holes + numb_gaps
                     if (numb_of_holes_and_gaps != temp):
-                        print(f"Divider '{self._faceName}' hole count mismatch. Expected {numb_of_holes_and_gaps} vs {temp}")
+                        print(f"Divider '{self.name}' hole count mismatch. Expected {numb_of_holes_and_gaps} vs {temp}")
                         pass
-                    # raise SoftwareError(f"Divider '{self._faceName}' hole count mismatch {numb_of_holes_and_gaps} vs {temp}")
+                    # raise SoftwareError(f"Divider '{self.name}' hole count mismatch {numb_of_holes_and_gaps} vs {temp}")
                     else:
-                        # print(f"Divider '{self._faceName}' hole count match {numb_of_holes_and_gaps}")
+                        # print(f"Divider '{self.name}' hole count match {numb_of_holes_and_gaps}")
                         pass
                 return
 
@@ -879,25 +889,28 @@ class BoxMakerCore:
                 self._face_elements.draw_filled_face_rect_outline(self._width, self._length)   
 
             if (self.the_core.parms.debug_face_names):
-                name = self._faceName
-                self._face_elements._draw_face_name(name, Transform(0, 0, 0), (left + right) / 2, (top + bottom) / 2, 0)            
+                if self.has_face:
+                    temp = self.name + "(Visible)"
+                else:
+                    temp = self.name + "(invisible)"
+                self._face_elements._draw_face_name(temp, Transform(0, 0, 0), (left + right) / 2, (top + bottom) / 2, 0)            
 
             # draw the four side of the face. 
 
             match (self.the_core.parms.tabsymmetry):
                 # NOTE:  four 'flip' calls are required in each case (FOR THE FIRST TWO CORNERS)!!
                 case TabSymmetry.XY_SYMMETRIC_BIG | TabSymmetry.ROTATE_SYMMETRIC:
-                    self.draw_face_edge(left,  top,    True,  self._faceTop._faceName,      0, self._is_divider, self._length, self._width,  self.numb_of_horiz_dividers, self.corners.top_left,     self.corners.top_right,    self.corners.bottom_right)
-                    self.draw_face_edge(right, top,    False, self._faceRight._faceName,   90, self._is_divider, self._width,  self._length, self.numb_of_vert_dividers,  self.corners.top_right,    self.corners.bottom_right, self.corners.bottom_left)
-                    self.draw_face_edge(right, bottom, True,  self._faceBottom._faceName, 180, self._is_divider, self._length, self._width,  self.numb_of_horiz_dividers, self.corners.bottom_right, self.corners.bottom_left,  self.corners.top_left)
-                    self.draw_face_edge(left,  bottom, False, self._faceLeft._faceName,   270, self._is_divider, self._width,  self._length, self.numb_of_vert_dividers,  self.corners.bottom_left,  self.corners.top_left,     self.corners.top_right)
+                    self.draw_face_edge(left,  top,    True,  self.edge.top,      0, self._is_divider, self._length, self._width,  self.numb_of_horiz_dividers, self.corners.top_left,     self.corners.top_right,    self.corners.bottom_right)
+                    self.draw_face_edge(right, top,    False, self.edge.right,   90, self._is_divider, self._width,  self._length, self.numb_of_vert_dividers,  self.corners.top_right,    self.corners.bottom_right, self.corners.bottom_left)
+                    self.draw_face_edge(right, bottom, True,  self.edge.bottom, 180, self._is_divider, self._length, self._width,  self.numb_of_horiz_dividers, self.corners.bottom_right, self.corners.bottom_left,  self.corners.top_left)
+                    self.draw_face_edge(left,  bottom, False, self.edge.left,   270, self._is_divider, self._width,  self._length, self.numb_of_vert_dividers,  self.corners.bottom_left,  self.corners.top_left,     self.corners.top_right)
                   
                 case TabSymmetry.XY_SYMMETRIC_SMALL:
                     # this appears to be same as previous case!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!  Remove!!!!!!!!!!!!!!!!!!!!!!!!!!
-                    self.draw_face_edge(left,  top,    True,  self._faceTop._faceName,      0, self._is_divider, self._length, self._width,  self.numb_of_horiz_dividers, self.corners.top_left,     self.corners.top_right,    self.corners.bottom_right)
-                    self.draw_face_edge(right, top,    False, self._faceRight._faceName,   90, self._is_divider, self._width,  self._length, self.numb_of_vert_dividers,  self.corners.top_right,    self.corners.bottom_right, self.corners.bottom_left)
-                    self.draw_face_edge(right, bottom, True,  self._faceBottom._faceName, 180, self._is_divider, self._length, self._width,  self.numb_of_horiz_dividers, self.corners.bottom_right, self.corners.bottom_left,  self.corners.top_left)
-                    self.draw_face_edge(left,  bottom, False, self._faceLeft._faceName,   270, self._is_divider, self._width,  self._length, self.numb_of_vert_dividers,  self.corners.bottom_left,  self.corners.top_left,     self.corners.top_right)
+                    self.draw_face_edge(left,  top,    True,  self.edge.top,      0, self._is_divider, self._length, self._width,  self.numb_of_horiz_dividers, self.corners.top_left,     self.corners.top_right,    self.corners.bottom_right)
+                    self.draw_face_edge(right, top,    False, self.edge.right,   90, self._is_divider, self._width,  self._length, self.numb_of_vert_dividers,  self.corners.top_right,    self.corners.bottom_right, self.corners.bottom_left)
+                    self.draw_face_edge(right, bottom, True,  self.edge.bottom, 180, self._is_divider, self._length, self._width,  self.numb_of_horiz_dividers, self.corners.bottom_right, self.corners.bottom_left,  self.corners.top_left)
+                    self.draw_face_edge(left,  bottom, False, self.edge.left,   270, self._is_divider, self._width,  self._length, self.numb_of_vert_dividers,  self.corners.bottom_left,  self.corners.top_left,     self.corners.top_right)
                 
                 case _:
                     assert False, "S/W error. Unknown 'tabsymmetry' value"                    
@@ -912,7 +925,7 @@ class BoxMakerCore:
         
         def generate_svg_string(self, _svg : SvgString, optionalStyleStr: str | None = None) -> None:
             
-            group_start(_svg, self._faceName, optionalStyleStr)
+            group_start(_svg, self.name, optionalStyleStr)
 
             if self.the_core.parms.debug_face_outline:
                 # draw a unfilled rectangle around the face                      
@@ -933,7 +946,7 @@ class BoxMakerCore:
 
         def setBoxFace(self, faceTop: BoxMakerCore.BoxFace, faceRight: BoxMakerCore.BoxFace, 
                 faceBottom: BoxMakerCore.BoxFace, faceLeft: BoxMakerCore.BoxFace,
-                length: float, width: float, hasFace: bool,
+                length: float, width: float, has_face: bool,
                 is_divider: bool, numb_of_horiz_dividers: int, numb_of_vert_dividers: int) -> None:
             """initialize parameters for a face. It links the 'edges' to other faces in the box
 
@@ -941,16 +954,16 @@ class BoxMakerCore:
             If a face is not used then there are no tabs on the edges of the four connecting 'sides' (faces) for this side
             """
 
-            self._faceTop = faceTop
-            self._faceRight = faceRight
-            self._faceBottom = faceBottom
-            self._faceLeft = faceLeft
+            self.edge.top = faceTop
+            self.edge.right = faceRight
+            self.edge.bottom = faceBottom
+            self.edge.left = faceLeft
             self._length = length
             self._width = width
             self.numb_of_horiz_dividers = numb_of_horiz_dividers
             self.numb_of_vert_dividers = numb_of_vert_dividers
             self._is_divider = is_divider  # if (isDivider): a interior divider face else: one of six sides (top, bottom, left, right, front, back)
-            self._hasface = hasFace
+            self.has_face = has_face
 
             self.corners = Corners()
             return
@@ -1124,7 +1137,7 @@ class BoxMakerCore:
             # second row contains left, top, right, bottom faces in columns 1,2,3,4                   
             (xPos2, _yPos) = place_left_top_right_bottom(_svg, _yPos)
 
-            # third row contains bottom face in column 2, followed by optional legend
+            # third row contains front face in column 2, followed by optional legend 
             (xPos3, _yPos1) = self.faces.front.place_face_at(_svg, column2, _yPos, 0)
             (xPos3, _yPos2) = optionally_place_legend(_svg, xPos3, _yPos)
             _yPos = max(_yPos1, _yPos2)
@@ -1349,20 +1362,20 @@ class BoxMakerCore:
                 H += self.parms.thickness.px() * 2 
 
             # Determine which faces the box has based on the box type
-            hasTop    = not self.parms.open_top
-            hasBottom = not self.parms.open_bottom
-            hasFront  = not self.parms.open_front
-            hasBack   = not self.parms.open_back
-            hasLeft   = not self.parms.open_left
-            hasRight  = not self.parms.open_right
+            hasTop    = self.parms.top
+            hasBottom = self.parms.bottom
+            hasFront  = self.parms.front
+            hasBack   = self.parms.back
+            hasLeft   = self.parms.left
+            hasRight  = self.parms.right
 
 
             has_div_LR = self.parms.div_w > 0 # left-right dividers
             has_div_FB = self.parms.div_l > 0 # front-back dividers
             has_div_TB = self.parms.div_h > 0 # top-bottom dividers   
 
-            #                              ................adjoining faces...............  ..dimensions..
-            #                              faceTop,     faceRight,  faceBottom,  faceLeft, length, width, hasFace,  isDivider, numb_of_horiz and vertical dividers
+            #                                    ...........................adjoining faces.......................... ..dimensions..
+            #                                    faceTop,          faceRight,       faceBottom,         faceLeft,     length, width, has_face,  isDivider, numb_of_horiz and vertical dividers
 
             self.faces.top.setBoxFace(           self.faces.back,  self.faces.right, self.faces.front,  self.faces.left,  X,  Y,     hasTop,     False,  self.parms.div_w, self.parms.div_l)
             self.faces.bottom.setBoxFace(        self.faces.back,  self.faces.left,  self.faces.front,  self.faces.right, X,  Y,     hasBottom,  False,  self.parms.div_w, self.parms.div_l)
@@ -1559,4 +1572,333 @@ def createTabbedBoxFrom_CLI_List(cli : list[str], expectParameterRrror : bool) -
         sys.exit(1)
 
     sys.exit(1)
+
+import math
+from enum import IntEnum
+from ssl import HAS_ALPN
+from numpy import angle
+
+from boxmaker import BoxMakerCore
+from boxmaker_constants import (HAS_DEBUG_MESSAGES, Corner, CornerType, get_style, PathStyles)
+from boxmaker_exceptions import (SoftwareError) 
+from SVG_Drawing_Utilities import (SVG_Point, formatNumeric, Transform, GroupBlock, TextBlock, 
+                                   PolygonBlock, Extents, merge_sub_extent)
+from boxmaker_core import _draw_text_string
+from typing import List
+
+class Elements():
+
+    def __init__(self):
+        self.edge_points = PolygonBlock(PathStyles.EDGE_LINES)
+        self.face_rect_points = PolygonBlock(PathStyles.OUTLINE)
+        self.blocks = GroupBlock(PathStyles.NO_FACE, "Divider_Blocks")
+        self.initialize_position_to_origin()
+        return
+
+    def initialize_position_to_origin(self):
+        self._xPos = 0
+        self._yPos = 0
+
+    def transform(self, x : float, y : float, angle : float):  
+        _transform = Transform(x, y, angle) 
+        self.edge_points.transform(_transform)      # Do the points that draw a face
+        self.face_rect_points.transform(_transform) # Do the points that outline a rectangular face
+        self.blocks.transform(_transform)
+        return
+  
+    def skew(self, shx : float, shy : float):  
+        self.edge_points.skew(shx, shy) 
+        self.face_rect_points.skew(shx, shy) 
+        self.blocks.skew(shx, shy)
+        return
+             
+    def get_bounding_box(self) -> Extents:
+        """Returns the bounding box for the block as class 'Extent' or [left, top, right, bottom]"""
+        extents = Extents()
+        for index in range(0, 3):
+            match index:
+                case 0: sub_block = self.edge_points
+                case 1: sub_block = self.face_rect_points
+                case 2: sub_block = self.blocks
+                case _: assert False, "Logic error"
+ 
+            if sub_block.has_content():
+                sub_extents = sub_block.get_bounding_box()
+                merge_sub_extent(extents, sub_extents)
+        return extents
+
+class FaceElements:
+    """
+    Class for holding the SVG elements for a single that contain a list of points
+
+    This includes the <path>, <polygon> and <polygon elements
+
+    :var d: Description
+    :vartype d: Any
+    """
+           
+    def __init__(self, theCore):
+        super().__init__()
+        self.elements = Elements()
+        self.theCore = theCore
+        return            
+  
+    def _draw_face_edge_name(self, text : str, transform : Transform, side_length : float, angle : float, material_thickness : float):
+        """Draws the name of the adjoining face just below the face edge"""
+
+        cx = side_length / 2
+        font_size = 14
+        cy = 10 + material_thickness + font_size / 2 # position below the face edge slots
+        text_block = _draw_text_string(text, transform , cx, cy, angle, font_size) 
+        self.elements.blocks.append_block(transform, text_block)
+        return
+        
+    def _draw_face_name(self, text : str, transform : Transform, cx : float, cy : float, angle : float):
+        """Draws the face name in the center of the face"""
+
+        text_block = _draw_text_string(text, transform, cx, cy, angle, 30) 
+        self.elements.blocks.append_block(transform, text_block)
+        return
+        
+    def draw_filled_face_rect_outline(self, side_length : float, side_height : float) -> None:
+        """draw rectangular outline of face"""
+
+        half_kerf = self.theCore.parms.kerf.px() / 2 
+        points = (
+                    SVG_Point(0.0 - half_kerf,               0.0 - half_kerf),
+                    SVG_Point(0.0 + side_length + half_kerf, 0.0 - half_kerf),
+                    SVG_Point(0.0 + side_length + half_kerf, 0.0 + side_height + half_kerf),
+                    SVG_Point(0.0 - half_kerf,               0.0 + side_height + half_kerf),
+                    SVG_Point(0.0 - half_kerf,               0.0 - half_kerf),
+        )
+        transform = Transform(0, 0, 0)
+        for i, point in enumerate(points):
+            self.elements.face_rect_points.transform_and_append_SVG_Point(transform, point)
+        return 
+
+    def draw_face_one_edge(self, transform: Transform, face_name : str, other_name : BoxMakerCore.BoxFace, horiz : bool, is_divider : bool, 
+                           side_length : float, side_width : float, numb_of_dividers : int, 
+                           left_corner : Corner, right_corner : Corner, next_corner : Corner):
+
+        class NodeType(IntEnum):
+            TAB_STRT = 0
+            TAB_END = 1
+            DIVIDER_START = 2
+            DIVIDER_END = 3
+            START = 4
+            END = 5
+
+        def get_node_type_str(node_type : NodeType):
+            match  node_type:
+                case NodeType.TAB_STRT:      return "TbStrt"
+                case NodeType.TAB_END:       return "TbEnd "
+                case NodeType.DIVIDER_START: return "DvStrt"
+                case NodeType.DIVIDER_END:   return "DvEnd "
+                case NodeType.START:         return "STRT  "
+                case NodeType.END:           return "END   "
+                case _:                      return "BAD   "
+    
+        class EdgeItem():
+            def __init__(self, position : float, node_type : NodeType):
+                self.node_type = node_type
+                self.position = position
+
+        def add_point(pt : SVG_Point):
+
+            last_pts.append(pt.copy())
+            if (pt.x < - half_kerf) or (pt.x > side_length + half_kerf):
+                print("s/w error adding last point")
+            elif (pt.y < - half_kerf):
+                print("s/w error adding last point")
+            self.elements.edge_points.transform_and_append_SVG_Point(transform, pt)
+
+        def add_node(position : float, node_type : NodeType):
+            if (position < - half_kerf) or (position > side_length + half_kerf):
+                raise SoftwareError("Invalid x-position value for 'add_node'")
+            # print(f"Add node: {len(nodes)} at {formatNumeric(position)} {get_node_type_str(node_type)}")
+            nodes.append(EdgeItem(position, node_type))
+
+        def add_edge_nodes_for_dividers():
+            # add nodes for divider slots first so that they come first in sort order
+            # when a TAB_END or TAB node starts at the same 'x' position
+
+            if is_divider:
+                has_divider_edge_slots = False
+            elif (numb_of_dividers == 0):
+                has_divider_edge_slots = False
+            elif (left_corner.vert == CornerType.TAB):   # corner is not slotted. No slots are required!!
+                has_divider_edge_slots = False
+            else:
+                has_divider_edge_slots = True
+            
+            if (has_divider_edge_slots):
+                divider_width = (side_length - 2 * material_thickness) / (numb_of_dividers + 1)
+
+                for index in range(0, numb_of_dividers):
+                    end_x = material_thickness + (divider_width * (index + 1))
+                    div_start = end_x - material_thickness / 2 + half_kerf
+                    div_end =   end_x + material_thickness / 2 - half_kerf
+                    add_node(div_start, NodeType.DIVIDER_START)
+                    add_node(div_end, NodeType.DIVIDER_END)
+
+                assert math.isclose(side_length, (material_thickness * 2) + (divider_width * (numb_of_dividers + 1)), rel_tol = 1e-5),\
+                   f"S/W error. Bad divider calculation {side_length} is not {(material_thickness * 2) + (divider_width * (numb_of_dividers + 1))}"
+
+        def add_nodes_for_tabs_and_gaps(_tab : bool):
+            
+            for index in range(0, divisions):
+                # if (index == divisions - 1):
+                #     end_x = end_pt.x
+                # else:
+                #     end_x = material_thickness + (index * gap_width)
+                end_x = material_thickness + (index * gap_width)
+                if _tab:
+                    add_node(end_x - half_kerf, NodeType.TAB_STRT)
+                else:
+                    add_node(end_x + half_kerf, NodeType.TAB_END)
+                _tab = not _tab
+
+        # print(f"\nFace edge::{face_name}::{other_name}: {"Horiz" if horiz else "Vert"}  {formatNumeric(side_length)}, {formatNumeric(side_width)}, {left_corner.get_corner_string()} {right_corner.get_corner_string()} {next_corner.get_corner_string()}")
+        
+        # calculate starting positions and spacing for TAB_STRT and TAB_END
+        [start_pt, end_pt, gap_width, divisions,
+          dummy, half_kerf] = self.theCore.calculate_gap_tab_sizes("Tab Size      ", horiz, side_length, left_corner, right_corner)
+              
+        # calculate the depth of corner cutouts for dividers
+        [dummy, dummy, slot_depth, slot_cnt,
+          material_thickness, dummy] = self.theCore.calculate_gap_tab_sizes("Divider Height", not horiz, side_width, right_corner, next_corner)
+        divider_depth = material_thickness + slot_depth
+        end_pt.x -= half_kerf
+        # print(f"Face edge::{face_name}::{other_name}: {"Horiz" if horiz else "Vert"}  width {side_width}, {slot_cnt}, {formatNumeric(slot_depth)} :::length {formatNumeric(side_length)}, {divisions}, {formatNumeric(gap_width)}")
+        pt = start_pt.copy()
+        nodes: List[EdgeItem] = []
+        last_pts: List[SVG_Point] = []
+        save_divider_return = 0
+                # build list of line segments nodes
+
+        # add the first point - i.e. start of edge
+        add_node(start_pt.x, NodeType.START)
+
+        add_edge_nodes_for_dividers()            # must precede tab-gap list for sort order
+        if (horiz):
+            _tab = left_corner.horiz == CornerType.TAB
+        else:   
+            _tab = left_corner.vert == CornerType.TAB
+        add_nodes_for_tabs_and_gaps(_tab)
+
+        add_node(end_pt.x, NodeType.END)            
+        # sort the nodes by x-position
+        
+        def sort_key(item : EdgeItem) -> float: 
+            return item.position
+        
+        old = nodes.copy()
+        nodes = sorted(old, key = sort_key)
+        
+        # process each node with a single vertical and horizontal line based
+        last_pos = SVG_Point(0, 0)
+        pt = start_pt
+        divider_active = False
+
+        last_y = start_pt.y
+        for index, this_node in enumerate(nodes):
+            
+            match (this_node.node_type):
+                case NodeType.START:
+                    pt = start_pt
+                    add_point(pt)
+                    if HAS_DEBUG_MESSAGES and False:
+                        print(f'Node Start:  {"TAB_STRT" if (pt.y == - half_kerf) else "TAB_END"}  {formatNumeric(pt.x)} ({formatNumeric(last_pos.x - pt.x)}) ({formatNumeric(last_pos.y - pt.y)})')
+                
+                case NodeType.END:
+                    #  assert((pt.x == end_pt.x) and (pt.y == end_pt.y)), "S/W error"
+                    
+                    if HAS_DEBUG_MESSAGES and False:
+                        print(f'Node   End:  {"TAB_STRT" if (pt.y == - half_kerf) else "TAB_END"}  {formatNumeric(pt.x)} ({formatNumeric(last_pos.x - pt.x)}) ({formatNumeric(last_pos.y - pt.y)})')
+                    pt = end_pt
+                    # pt.x += half_kerf
+                    add_point(pt)
+
+                    break  # exit the for loop
+                
+                case NodeType.TAB_STRT | NodeType.TAB_END | NodeType.DIVIDER_START | NodeType.DIVIDER_END:
+                    
+                    # Calculate vertical line point for this node based on the node type and whether a divider is active
+
+                    n_type = get_node_type_str(this_node.node_type)
+                    no_vert_line = False
+                    match (this_node.node_type):
+                        case NodeType.TAB_STRT:
+                            if divider_active:
+                                save_divider_return = (0.0 - half_kerf)
+                                # print(f'Node {index:5}: {n_type}  {formatNumeric(pt.x)}           Save return {formatNumeric(save_divider_return)})')
+                                no_vert_line = True
+                            else:
+                                pt.y = (0.0 - half_kerf)
+                                    
+                        case NodeType.TAB_END:        
+                            if divider_active:
+                                save_divider_return = (0.0 - half_kerf) + material_thickness 
+                                # print(f'Node {index:5}: {n_type}  {formatNumeric(pt.x)}           Save return {formatNumeric(save_divider_return)})')
+                                no_vert_line = True
+                            else:
+                                pt.y = (0.0 - half_kerf) + material_thickness 
+
+                        case NodeType.DIVIDER_START:
+                            save_divider_return = pt.y              
+                            pt.y = (0.0 - half_kerf) + divider_depth
+                            assert not divider_active, "S/W error"
+                            # print(f'Node {index:5}: {n_type}  {formatNumeric(pt.x)}            Save return {formatNumeric(save_divider_return)})')
+                            divider_active = True
+
+                        case NodeType.DIVIDER_END:
+                            pt.y = save_divider_return
+                            divider_active = False
+                            # print(f'Node {index:5}: {n_type}  {formatNumeric(pt.x)} Restore     {formatNumeric(save_divider_return)})')
+                            
+                        case _:                     
+                            assert False, "S/W error"
+                    
+
+                    def add_point_with_optional_dogbone():
+
+                        if self.theCore.parms.dogbone:
+                            # optional dogbone and vert line to the horiz position for this node
+                            if (pt.y < last_y):
+                                add_point(SVG_Point(pt.x, last_y + half_kerf))  # add vertical line
+                                add_point(pt) # back to original point
+                                    
+                            elif (pt.y > last_y):
+                                add_point(pt)  # add vertical line
+                                add_point(SVG_Point(pt.x, pt.y + half_kerf)) # add right bottom dogbone
+                                add_point(pt) # back to original point
+                        else:
+                            add_point(pt)  # add vertical line
+                                                        
+                        return
+                    
+                    if HAS_DEBUG_MESSAGES and False:
+                        n_type = get_node_type_str(this_node.node_type)
+                        print(f'Node {index:5}: {n_type}  {formatNumeric(pt.x)} ({formatNumeric(pt.x - last_pos.x)}, {formatNumeric(pt.y - last_pos.y)}) Div-ret: {formatNumeric(save_divider_return)}')   
+
+                    #if (pt.y != last_y):
+                    if (not no_vert_line):
+                        add_point_with_optional_dogbone()
+
+                    if (this_node.node_type == NodeType.END):
+                        pt = end_pt
+                    else:
+                        next_node = nodes[index + 1]
+                        #end_x = next_node.position
+                        pt.x = next_node.position
+                    # match (this_node.node_type):
+                    #     case NodeType.TAB_END | NodeType.DIVIDER_END:    pt.x  = end_x + half_kerf     
+                    #     case NodeType.TAB_STRT | NodeType.DIVIDER_START: pt.x  = end_x - half_kerf                    
+                    #     case NodeType.START:                             assert False, 's/w error'                     
+                    #     case NodeType.END:                               pt.x  = end_x + half_kerf
+
+                    add_point(pt) # add horiz line
+                    last_y = pt.y
+        pass
+        return
 

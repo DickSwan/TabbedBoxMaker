@@ -81,12 +81,12 @@ if INKSCAPE_AVAILABLE:
 
         add_arg("hairline",    type = int, default = 0, help = "Display Line Width")
         
-        add_Bool_argument("open_top",        False, "Is top face open?")
-        add_Bool_argument("open_bottom",     False, "Is bottom face open?")
-        add_Bool_argument("open_left",       False, "Is left face open?")
-        add_Bool_argument("open_right",      False, "Is right face open?")
-        add_Bool_argument("open_front",      False, "Is front face open?")
-        add_Bool_argument("open_back",       False, "Is back face open?")
+        add_Bool_argument("top",        False, "Is top face open?")
+        add_Bool_argument("bottom",     True, "Is bottom face open?")
+        add_Bool_argument("left",       True, "Is left face open?")
+        add_Bool_argument("right",      True, "Is right face open?")
+        add_Bool_argument("front",      True, "Is front face open?")
+        add_Bool_argument("back",       True, "Is back face open?")
 
         add_Bool_argument("debug_zero_spacing",   False,  "Use zero spacing between faces")
         add_Bool_argument("debug_face_fill",      False,  "Backgroumd Fill of face names")

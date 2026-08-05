@@ -61,16 +61,16 @@
 								<label appearance="header">Faces:</label>
 								<hbox>
 									<vbox>
-										<param name="open_top" type="bool" indent="0" gui-text="Top">False</param>
-										<param name="open_bottom" type="bool" indent="0" gui-text="Bottom">True</param>
+										<param name="top" type="bool" indent="0" gui-text="Top">False</param>
+										<param name="bottom" type="bool" indent="0" gui-text="Bottom">True</param>
 									</vbox>
 									<vbox>
-										<param name="open_left" type="bool" indent="0" gui-text="Left">True</param>
-										<param name="open_right" type="bool" indent="0" gui-text="Right">True</param>
+										<param name="left" type="bool" indent="0" gui-text="Left">True</param>
+										<param name="right" type="bool" indent="0" gui-text="Right">True</param>
 									</vbox>
 									<vbox>
-										<param name="open_front" type="bool" indent="0" gui-text="Front">True</param>
-										<param name="open_back" type="bool" indent="0" gui-text="Back">True</param>
+										<param name="front" type="bool" indent="0" gui-text="Front">True</param>
+										<param name="back" type="bool" indent="0" gui-text="Back">True</param>
 									</vbox>
 								</hbox>
 							</vbox>
