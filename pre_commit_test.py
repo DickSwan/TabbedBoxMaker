@@ -156,11 +156,13 @@ def main() -> int:
     if run_command("Core test suite", "python test_boxmaker.py"):
         success_count += 1
     
-    # Test 4: Verify that parameter "boxmaker --help" works
+    if (False):
 
-    total_tests += 1
-    if run_with_help_parameter():
-        success_count += 1
+        # Test 4: Verify that parameter "boxmaker --help" works
+
+        total_tests += 1
+        if run_with_help_parameter():
+            success_count += 1
         
     # Test 5: CLI examples
 

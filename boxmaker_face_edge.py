@@ -1,37 +1,28 @@
 import math
 from enum import IntEnum
+from ssl import HAS_ALPN
 from numpy import angle
 
 from boxmaker_constants import (HAS_DEBUG_MESSAGES, Corner, CornerType, get_style, PathStyles)
 from boxmaker_exceptions import (SoftwareError) 
-from SVG_Drawing_Utilities import (SVG_Point, formatNumeric, Transform, GroupBlock, TextBlock, PolygonBlock)
-
+from SVG_Drawing_Utilities import (SVG_Point, formatNumeric, Transform, GroupBlock, TextBlock, 
+                                   PolygonBlock, Extents, merge_sub_extent)
+from boxmaker_core import _draw_text_string
 from typing import List
-            
-class FaceElements:
-    """
-    Class for holding the SVG elements that contain a list of points
 
-    This includes the <path>, <polygon> and <polygon elements
+class Elements():
 
-    :var d: Description
-    :vartype d: Any
-    """
-           
-    def __init__(self, the_box):
-        super().__init__()
-        self.reset_position_to_origin()
-        self.the_box = the_box
-        return            
-
-    def reset_position_to_origin(self) -> None:
+    def __init__(self):
         self.edge_points = PolygonBlock(PathStyles.EDGE_LINES)
         self.face_rect_points = PolygonBlock(PathStyles.OUTLINE)
         self.blocks = GroupBlock(PathStyles.NO_FACE, "Divider_Blocks")
+        self.initialize_position_to_origin()
+        return
+
+    def initialize_position_to_origin(self):
         self._xPos = 0
         self._yPos = 0
-        return
-            
+
     def transform(self, x : float, y : float, angle : float):  
         _transform = Transform(x, y, angle) 
         self.edge_points.transform(_transform)      # Do the points that draw a face
@@ -44,44 +35,59 @@ class FaceElements:
         self.face_rect_points.skew(shx, shy) 
         self.blocks.skew(shx, shy)
         return
-         
-    def get_bounding_box(self) -> tuple[float, float, float, float]:
-        """Returns the bounding box for the block as [min_x, min_y, max_x, max_y] or [left, top, right, bottom]"""
-        [left, top, right, bottom] = [+ float("inf"), + float("inf"), - float("inf"), - float("inf")]
+             
+    def get_bounding_box(self) -> Extents:
+        """Returns the bounding box for the block as class 'Extent' or [left, top, right, bottom]"""
+        extents = Extents()
         for index in range(0, 3):
             match index:
-                case 0: [block_left, block_top, block_right, block_bottom] = self.edge_points.get_bounding_box()
-                case 1: [block_left, block_top, block_right, block_bottom] = self.face_rect_points.get_bounding_box()
-                case 2 | _: [block_left, block_top, block_right, block_bottom] = self.blocks.get_bounding_box()
-            left   = min(left,   block_left)
-            top    = min(top,    block_top)
-            bottom = max(bottom, block_bottom)
-            right  = max(right,  block_right)
-        return (left, top, right, bottom)
-        
+                case 0: sub_block = self.edge_points
+                case 1: sub_block = self.face_rect_points
+                case 2: sub_block = self.blocks
+                case _: assert False, "Logic error"
+ 
+            if sub_block.has_content():
+                sub_extents = sub_block.get_bounding_box()
+                merge_sub_extent(extents, sub_extents)
+        return extents
+
+class FaceElements:
+    """
+    Class for holding the SVG elements for a singlethat contain a list of points
+
+    This includes the <path>, <polygon> and <polygon elements
+
+    :var d: Description
+    :vartype d: Any
+    """
+           
+    def __init__(self, theCore):
+        super().__init__()
+        self.elements = Elements()
+        self.theCore = theCore
+        return            
+  
     def _draw_face_edge_name(self, text : str, transform : Transform, side_length : float, angle : float, material_thickness : float):
         """Draws the name of the adjoining face just below the face edge"""
 
-        font_size = 14
         cx = side_length / 2
+        font_size = 14
         cy = 10 + material_thickness + font_size / 2 # position below the face edge slots
-        text_block =  TextBlock(PathStyles.TEXT, cx, cy, angle, text, font_size, "middle", "middle", None, None)
-        self.blocks.append_block(transform, text_block)
+        text_block = _draw_text_string(text, transform , cx, cy, angle, font_size) 
+        self.elements.blocks.append_block(transform, text_block)
         return
         
     def _draw_face_name(self, text : str, transform : Transform, cx : float, cy : float, angle : float):
         """Draws the face name in the center of the face"""
 
-        font_size = 30
-        text_style = None
-        text_block =  TextBlock(PathStyles.TEXT, cx, cy, 0, text, font_size, "middle", "middle", text_style, None)
-        self.blocks.append_block(transform, text_block)
+        text_block = _draw_text_string(text, transform, cx, cy, angle, 30) 
+        self.elements.blocks.append_block(transform, text_block)
         return
         
     def draw_filled_face_rect_outline(self, side_length : float, side_height : float) -> None:
         """draw rectangular outline of face"""
 
-        half_kerf = self.the_box.parms.kerf.px() / 2 
+        half_kerf = self.theCore.parms.kerf.px() / 2 
         points = (
                     SVG_Point(0.0 - half_kerf,               0.0 - half_kerf),
                     SVG_Point(0.0 + side_length + half_kerf, 0.0 - half_kerf),
@@ -91,7 +97,7 @@ class FaceElements:
         )
         transform = Transform(0, 0, 0)
         for i, point in enumerate(points):
-            self.face_rect_points.transform_and_append_SVG_Point(transform, point)
+            self.elements.face_rect_points.transform_and_append_SVG_Point(transform, point)
         return 
 
     def draw_face_one_edge(self, transform: Transform, face_name : str, other_name : str, horiz : bool, is_divider : bool, 
@@ -128,7 +134,7 @@ class FaceElements:
                 print("s/w error adding last point")
             elif (pt.y < - half_kerf):
                 print("s/w error adding last point")
-            self.edge_points.transform_and_append_SVG_Point(transform, pt)
+            self.elements.edge_points.transform_and_append_SVG_Point(transform, pt)
 
         def add_node(position : float, node_type : NodeType):
             if (position < - half_kerf) or (position > side_length + half_kerf):
@@ -180,11 +186,11 @@ class FaceElements:
         
         # calculate starting positions and spacing for TAB_STRT and TAB_END
         [start_pt, end_pt, gap_width, divisions,
-          dummy, half_kerf] = self.the_box.calculate_gap_tab_sizes("Tab Size      ", horiz, side_length, left_corner, right_corner)
+          dummy, half_kerf] = self.theCore.calculate_gap_tab_sizes("Tab Size      ", horiz, side_length, left_corner, right_corner)
               
         # calculate the depth of corner cutouts for dividers
         [dummy, dummy, slot_depth, slot_cnt,
-          material_thickness, dummy] = self.the_box.calculate_gap_tab_sizes("Divider Height", not horiz, side_width, right_corner, next_corner)
+          material_thickness, dummy] = self.theCore.calculate_gap_tab_sizes("Divider Height", not horiz, side_width, right_corner, next_corner)
         divider_depth = material_thickness + slot_depth
         end_pt.x -= half_kerf
         # print(f"Face edge::{face_name}::{other_name}: {"Horiz" if horiz else "Vert"}  width {side_width}, {slot_cnt}, {formatNumeric(slot_depth)} :::length {formatNumeric(side_length)}, {divisions}, {formatNumeric(gap_width)}")
@@ -280,7 +286,7 @@ class FaceElements:
 
                     def add_point_with_optional_dogbone():
 
-                        if self.the_box.parms.dogbone:
+                        if self.theCore.parms.dogbone:
                             # optional dogbone and vert line to the horiz position for this node
                             if (pt.y < last_y):
                                 add_point(SVG_Point(pt.x, last_y + half_kerf))  # add vertical line
@@ -319,3 +325,4 @@ class FaceElements:
                     last_y = pt.y
         pass
         return
+

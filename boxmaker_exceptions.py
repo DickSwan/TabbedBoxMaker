@@ -72,7 +72,7 @@ finally:
 
 def printWarning(e: str):
     msg = f"⚠️ Warning: '{e}'\n"
-    if INKSCAPE_AVAILABLE:
+    if INKSCAPE_AVAILABLE and inkex is not None:
         inkex.errormsg(msg)
     else:
         sys.stderr.write(msg)
@@ -80,7 +80,7 @@ def printWarning(e: str):
 
 def printError(e: str):
     msg = f"❌ Error: '{e}'\n"
-    if INKSCAPE_AVAILABLE:
+    if INKSCAPE_AVAILABLE and inkex is not None:
         inkex.errormsg(msg)
     else:
         sys.stderr.write(msg)

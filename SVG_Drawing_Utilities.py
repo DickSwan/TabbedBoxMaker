@@ -1,6 +1,9 @@
 """utility functions to generate SVG objects"""
 
+from pickle import FALSE
+
 from boxmaker_constants import HAS_DEBUG_MESSAGES, get_style
+
 from abc import ABC, abstractmethod
 
 from typing import (List)
@@ -10,18 +13,18 @@ import math
 def formatNumeric( value: float | int) -> str:
     """Format a numeric for display without excessive decimal places"""
 
-    if isinstance(value, int):
-        return f"{value}"
+    # if isinstance(value, int):
+    #     return f"{value}"
 
-    if isinstance(value, float):
-        if value > 1000:
-            return f"{value:.1f}"
-        elif value > 100:
-            return f"{value:.1f}"
-        elif value > 10:
-            return f"{value:.2f}"
-        else:
-            return f"{value:.5}"
+    # if isinstance(value, float):
+    #     if value > 1000:
+    #         return f"{value:.1f}"
+    #     elif value > 100:
+    #         return f"{value:.1f}"
+    #     elif value > 10:
+    #         return f"{value:.2f}"
+    #     else:
+    #         return f"{value:.5}"
     return str(value)
 
 class SvgString():
@@ -30,8 +33,9 @@ class SvgString():
     def __init__(self, s : str):
         self.s = s
         return
+
     
-def rect(_svg : SvgString, X: float, Y: float, width: float, height: float, fill: str | None = None) -> None:
+def rect(_svg : SvgString, X: float, Y: float, length: float, height: float, fill: str | None = None) -> None:
     """generate SVG element for SVG <rect>"""
     # <rect x="nnn" y="nnn" width="nnn" height="nnn" fill="white"/>
 
@@ -39,7 +43,7 @@ def rect(_svg : SvgString, X: float, Y: float, width: float, height: float, fill
         style = ""
     else:
         style = f' fill="{fill}"'
-    _svg.s += f'<rect x="{X}" y="{X}" width="{formatNumeric(width)}" height="{formatNumeric(height)}"{style}></rect>'
+    _svg.s += f'<rect x="{X}" y="{X}" length="{formatNumeric(length)}" height="{formatNumeric(height)}"{style}></rect>'
     return
 
 
@@ -156,6 +160,14 @@ class SVG_Point():
         # Validate coordinates
         if not isinstance(x, (int, float)) or not isinstance(y, (int, float)):
             raise TypeError("Coordinates must be int or float values.")
+        
+        try:
+            assert x != float("inf"), "svg_point.x is 'inf'"
+            assert x != float("inf"), "svg_point.x is '-inf'"
+            assert y != float("inf"), "svg_point.y is 'inf'"
+            assert y != float("inf"), "svg_point.y is '-inf'"
+        except AssertionError as e:
+            pass
 
         self.x = float(x)
         self.y = float(y)
@@ -262,6 +274,73 @@ class SVG_Point():
         return SVG_Point(self.x, self.y)
 
 
+class Extents:
+    """Bounding box container [left, top, right, bottom] or [left, top, right, bottom]"""
+    def __init__(self) -> None:
+        
+        """Initialize min/max box extents for placing faces and calculating bounds of SVG path"""
+        self.left   = float("inf")
+        self.top    = float("inf")
+        self.right  = float("-inf")
+        self.bottom = float("-inf")  
+        return
+
+    def initialize(self, left: float, top: float, right: float, bottom: float) -> None:
+        self.left = left
+        self.top = top
+        self.right = right
+        self.bottom = bottom
+ 
+        try:
+            assert right != float("-inf"), "svg_point.x is 'inf'"
+            assert bottom != float("-inf"), "svg_point.x is '-inf'"
+            assert left != float("inf"), "svg_point.y is 'inf'"
+            assert self.top != float("inf"), "svg_point.y is '-inf'"
+        except AssertionError as e:
+            pass
+
+    
+    def update(self, pt: SVG_Point):
+        self.right = max(self.right, pt.x)
+        self.bottom = max(self.bottom, pt.y)
+        self.left = min(self.left, pt.x)
+        self.top = min(self.top, pt.y) 
+        try:
+            assert self.right != float("-inf"), "svg_point.x is 'inf'"
+            assert self.bottom != float("-inf"), "svg_point.x is '-inf'"
+            assert self.left != float("inf"), "svg_point.y is 'inf'"
+            assert self.top != float("inf"), "svg_point.y is '-inf'"
+        except AssertionError as e:
+            pass
+        
+    def length(self) -> float:
+        return self.right - self.left 
+
+    def width(self) -> float:
+        return self.bottom - self.top
+    
+def merge_sub_extent(original: Extents, sub: Extents):
+
+    try:
+        assert sub.right != float("-inf"), "svg_point.x is 'inf'"
+        assert sub.bottom != float("-inf"), "svg_point.x is '-inf'"
+        assert sub.left != float("inf"), "svg_point.y is 'inf'"
+        assert sub.top != float("inf"), "svg_point.y is '-inf'"
+    except AssertionError as e:
+        pass
+
+    original.right = max(original.right, sub.right)
+    original.bottom = max(original.bottom, sub.bottom)
+    original.left = min(original.left, sub.left)
+    original.top = min(original.top, sub.top) 
+    try:
+        assert original.right != float("-inf"), "svg_point.x is 'inf'"
+        assert original.bottom != float("-inf"), "svg_point.x is '-inf'"
+        assert original.left != float("inf"), "svg_point.y is 'inf'"
+        assert original.top != float("inf"), "svg_point.y is '-inf'"
+    except AssertionError as e:
+        pass
+
 import math
 from enum import IntEnum
 from typing import (NoReturn, List)
@@ -300,6 +379,14 @@ class Transform:
         self.y_transform = y
         self.angle = angle
         assert (angle + 360) % 90 == 0, "bad angle" # program only uses 0. 90. 180. 270 degrees
+
+        try:
+            assert x != float("inf"), "svg_point.x is 'inf'"
+            assert x != float("inf"), "svg_point.x is '-inf'"
+            assert y != float("inf"), "svg_point.y is 'inf'"
+            assert y != float("inf"), "svg_point.y is '-inf'"
+        except AssertionError as e:
+            pass
 
         # Store sin and cos now as they only need to be calculated once
         self._sin = math.sin(math.radians(angle))
@@ -340,6 +427,15 @@ class Transform:
     # // shx = shear factor along X-axis
     # shy = shear factor along Y-axis
 
+        
+# def _draw_text_string(text : str, transform : Transform, x : float, y : float, angle: float, 
+#                         font_size: float = 14, dominant_baseline: str = "middle") -> TextBlock:
+#     """Draw text string at X, Y"""
+
+#     text_block = TextBlock(PathStyles.TEXT, x, y, angle, text, font_size, dominant_baseline, "middle", None, None)
+#     return text_block
+
+
 def skew_point(x : float, y : float, shx : float, shy : float) -> SVG_Point:
     
     # Apply shear transformation matrix:
@@ -362,7 +458,10 @@ class BasicBlock():
 
     @abstractmethod
     def generate_svg_string(self, _svg : SvgString, optionalStyleStr: str | None = None) -> None:
-        return
+            return
+        
+    @abstractmethod
+    def has_content(self) -> bool:   return False
     
     @abstractmethod
     def transform(self, transform : Transform) -> None:
@@ -375,8 +474,8 @@ class BasicBlock():
         raise SoftwareError("Virtual function 'skew' not over-written") 
 
     @abstractmethod
-    def get_bounding_box(self) -> tuple[float, float, float, float]:
-        """Returns the bounding box for the block as [min_x, min_y, max_x, max_y] or [left, top, right, bottom]"""
+    def get_bounding_box(self) -> Extents:
+        """Returns the bounding box for the block as [left, top, right, bottom] or [left, top, right, bottom]"""
         raise SoftwareError("Virtual function 'get_bounding_box' not over-written")
 
     def merge_style_options(self, optionalStyleStr : str | None) -> str | None:
@@ -406,22 +505,21 @@ class BlockWithSubBlocks(BasicBlock):
         self.sub_blocks: List[BasicBlock] = []
         self.group_id = group_id
 
-    def append_block(self, transform : Transform, block : BasicBlock) -> None:
+    def append_block(self, transform : Transform, new_block : BasicBlock) -> None:
         """
-        Appends a TextBlock to the 'self.sub_blocks' list.
-        
-        :param cx:          text horizontal center 
-        :type cx:           int | float
-        :param cy:          text vertical center
-        :type cy:           int | float
-        :param other_block:  text block to be added to list
-        :type other_block:   TextBlock
+        Appends a Block to the 'self.sub_blocks' list.
         """
-        
-        block.transform(transform)
-        self.sub_blocks.append(block)
+        new_block.transform(transform)
+        self.sub_blocks.append(new_block)
         return
     
+    def has_content(self) -> bool: 
+        for index, sub_block in enumerate(self.sub_blocks):
+            if sub_block.has_content():
+                return True
+
+        return False
+
     def generate_svg_string(self, _svg : SvgString, optionalStyleStr: str | None = None) -> None:
         if len(self.sub_blocks):
             group_start(_svg, self.group_id, self.merge_style_options(optionalStyleStr))
@@ -440,16 +538,16 @@ class BlockWithSubBlocks(BasicBlock):
             block.skew(shx, shy)
         return
 
-    def get_bounding_box(self) -> tuple[float, float, float, float]:
-        """Returns the bounding box for the block as [min_x, min_y, max_x, max_y] or [left, top, right, bottom]"""
-        [left, top, right, bottom] = [+ float("inf"), + float("inf"), - float("inf"), - float("inf")]
+    def has_contents(self) -> bool:
+        return len(self.sub_blocks) > 0
+        
+    def get_bounding_box(self) -> Extents:
+        """Returns the bounding box for the block as [left, top, right, bottom] or [left, top, right, bottom]"""
+        extents = Extents()
         for index, block in enumerate(self.sub_blocks):
-            [block_left, block_top, block_right, block_bottom] = block.get_bounding_box()
-            left   = min(left, block_left)
-            top    = min(top, block_top)
-            right  = max(right, block_right)
-            bottom = max(bottom, block_bottom)
-        return (top, left, bottom, right)
+            sub_extents = block.get_bounding_box()
+            merge_sub_extent(extents, sub_extents)
+        return extents
         
 class GroupBlock(BlockWithSubBlocks):
     def __init__(self, path_style : PathStyles, group_id : str | None):
@@ -476,6 +574,9 @@ class TextBlock(BasicBlock):
         self.transform_cnt = 0
         return
 
+    def has_content(self) -> bool: return False
+        
+    
     def generate_svg_string(self, _svg : SvgString, optionalStyleStr: str | None = None) -> None:
         angle_combined = (self.rotation_angle + self.base_text_angle) % 360
         text_start(_svg, self.pt.x, self.pt.y, self.rotation_angle, self.font_size, self.text_anchor, self.dominant_baseline, 
@@ -502,10 +603,13 @@ class TextBlock(BasicBlock):
         self.pt = skew_SVG_Point(self.pt, shx, shy)
         return 
 
-    def get_bounding_box(self) -> tuple[float, float, float, float]:
-        """Returns the bounding box for the block as [min_x, min_y, max_x, max_y] or [left, top, right, bottom]"""
-        [left, top, right,  bottom] = [self.pt.x, self.pt.y, self.pt.x, self.pt.y]
-        return (left, top, right, bottom)
+    def get_bounding_box(self) -> Extents:
+        """Returns the bounding box for the block as [left, top, right, bottom] """
+
+        # NOTE: box is length,width of zero because don't know size of text
+        extents = Extents()
+        extents.update(self.pt)
+        return extents
     
 class PolygonBlock(BlockWithSubBlocks):
     
@@ -543,7 +647,8 @@ class PolygonBlock(BlockWithSubBlocks):
             elif (math.isclose(new_point.y, last_point.y, abs_tol = 1e-7)):
                 pass # vertical line
             else:
-                print(f"Software integrity error. Line not horizontal or vertical {last_point.__str__()} to {new_point.__str__()}")
+                if False:
+                    print(f"Software integrity error. Line not horizontal or vertical {last_point.__str__()} to {new_point.__str__()}")
 
             if new_point.is_same_point(last_point):
                 if HAS_DEBUG_MESSAGES and False:
@@ -591,7 +696,10 @@ class PolygonBlock(BlockWithSubBlocks):
                 print(f"Index [{len(self.points)}] in path is {new_point.to_polygon_point()}.")
         self.points.append(new_point)
         return  
-        
+
+    def has_content(self) -> bool: 
+        return len(self.points) > 0
+    
     def generate_svg_string(self, _svg : SvgString, optionalStyleStr: str | None = None) -> None:
 
         def polygon_start(_svg : SvgString, points: str, optionalStyleStr: str | None) -> None:
@@ -644,13 +752,21 @@ class PolygonBlock(BlockWithSubBlocks):
             self.points[index] = temp
         return                 
 
-    def get_bounding_box(self) -> tuple[float, float, float, float]:
-        """Returns the bounding box for the block as [min_x, min_y, max_x, max_y] or [left, top, right, bottom]"""
-        [left, top, right, bottom] = [+ float("inf"), + float("inf"), - float("inf"), - float("inf")]
+    def get_bounding_box(self) -> Extents:
+        """Returns the bounding box for the block as [left, top, right, bottom] or [left, top, right, bottom]"""
+        extents = Extents()
         for index, point in enumerate(self.points):
-            left   = min(left, point.x)
-            top    = min(top, point.y)
-            right  = max(right, point.x)
-            bottom = max(bottom, point.y)
-        return (left, top, right, bottom)
+            extents.left = min(extents.left, point.x)
+            extents.top = min(extents.top , point.y)
+            extents.right = max(extents.right , point.x)
+            extents.bottom = max(extents.bottom , point.y)
+        return extents
+
+        
+def _draw_text_string(text : str, transform : Transform, x : float, y : float, angle: float, 
+                        font_size: float = 14, dominant_baseline: str = "middle") -> TextBlock:
+    """Draw text string at X, Y"""
+
+    text_block = TextBlock(PathStyles.TEXT, x, y, angle, text, font_size, dominant_baseline, "middle", None, None)
+    return text_block
 

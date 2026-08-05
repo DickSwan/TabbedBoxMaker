@@ -48,8 +48,8 @@ def main() -> int:
     """Main CLI function"""
     
     # force stdin and stdout to use "utf-8"
-    sys.stdin.reconfigure(encoding = "utf-8")
-    sys.stdout.reconfigure(encoding = "utf-8")
+    sys.stdin.reconfigure(encoding='utf-8')  # pyright: ignore[reportAttributeAccessIssue]
+    sys.stdout.reconfigure(encoding='utf-8') # pyright: ignore[reportAttributeAccessIssue]
 
     # Simple check: if we have CLI-style arguments, run in CLI mode
     cli_args = [

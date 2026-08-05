@@ -4,7 +4,7 @@ Core BoxMakerEffect functionality - refactored for testability
 from __future__ import annotations
 # other imports or code come afterwards
 from email import parser
-from typing import Final, List, Any
+from typing import Final, List, Any, Tuple
 
 #! /usr/bin/env python -t
 
@@ -17,6 +17,8 @@ import argparse
 # Try to import Inkscape modules, fallback gracefully for CLI usage
 
 import gettext
+
+
 _ = lambda x: x  # Simple fallback for translation
 _ = gettext.gettext
 
@@ -43,13 +45,12 @@ from boxmaker_exceptions import (
 )
 
 from SVG_Drawing_Utilities import (
-    formatNumeric, rect, group_start, group_end, title, svg_start, svg_end, 
-    SVG_Point, SvgString, PolygonBlock, GroupBlock, Transform, TextBlock, skew_point
+    formatNumeric, rect, group_start, group_end, title, svg_start, svg_end, merge_sub_extent,
+    _draw_text_string,
+    SVG_Point, SvgString, PolygonBlock, GroupBlock, TextBlock, Transform, Extents, skew_point
 )
 
 from boxmaker_face_edge import (FaceElements)
-
-
 
 def splitCommmandStr(command_str : str) :
     """Split the string safely into a list""" 
@@ -261,14 +262,13 @@ def add_parser_arguments_CLI(parser : argparse.ArgumentParser, cli_list : list[s
         group.add_argument(cmdPrefix + 'laser', action='store_true', help = "Cut with laser (no dogbones)")
 
         add_arg("debug_zero_spacing",   action='store_true',  help="Use zero spacing between faces")
-
         add_arg("debug_face_fill",      action='store_true',  help="Backgroumd Fill of face names")
         add_arg("debug_face_outline",   action='store_true',  help="Draw rectangular face outline")
         add_arg("debug_divider_outline",action='store_true',  help="Draw Divider outlines")
-
         add_arg("debug_face_names",     action='store_true',  help="Draw face names")
         add_arg("debug_edge_names",     action='store_true',  help="Draw face edge names")
         add_arg("debug_show_kerf",      action='store_true',  help="Show kerf")
+        add_arg("show_legend",    action='store_true',  help="Show legend")
         return
     
     addParameters()
@@ -325,60 +325,60 @@ def validate_dimensions(parms) -> None:
 
     minValue = MIN_THICKNESS.px()
     if parms.thickness.px() < MIN_THICKNESS.px():
-        e =  MaterialError(f"Material thickness '{parms.thickness}' must be at least {MIN_THICKNESS}")
+        e =  MaterialError(f"Material thickness '{parms.thickness}' must be at least '{MIN_THICKNESS}'")
         raise MaterialError(e)
 
     if parms.thickness.px() > MAX_THICKNESS.px():
-        e = f"Material thickness '{parms.thickness}' must be less than {MAX_THICKNESS}'"
+        e = f"Material thickness '{parms.thickness}' must be less than '{MAX_THICKNESS}'"
         raise MaterialError(e)
 
     # check minimum tab size
     if parms.tab.px() < MIN_TAB_WIDTH.px():
-        e = f"Tab width '{parms.tab}' must be at least {MIN_TAB_WIDTH}"
+        e = f"Tab width '{parms.tab}' must be at least '{MIN_TAB_WIDTH}'"
         raise TabSizeError(e)
                    
     # check kerf is smaller than material thickness
     if parms.kerf.px() >= parms.thickness.px():
-        e = f"Kerf '{parms.kerf}' must be smaller than material thickness {parms.thickness}"
+        e = f"Kerf '{parms.kerf}' must be smaller than material thickness '{parms.thickness}'"
         raise MaterialError(e)
 
     # check kerf is smaller than tab
     if parms.kerf.px() >= parms.tab.px():
-        e = f"Kerf '{parms.kerf}' must be smaller than tab width {parms.tab}"
+        e = f"Kerf '{parms.kerf}' must be smaller than tab width '{parms.tab}'"
         raise MaterialError(e)
                                                                    
     # check minimum kerf width for dogbone
     if (parms.dogbone):
         if parms.kerf.px() < MIN_KERF_WIDTH_CNC.px():
-            e = f"CNC Kerf width '{parms.kerf}' must be at least {MIN_KERF_WIDTH_CNC}"
+            e = f"CNC Kerf width '{parms.kerf}' must be at least '{MIN_KERF_WIDTH_CNC}'"
             raise TabSizeError(e)
     
     else: # laser cutting:
         # check minimum kerf width for laser cutting
         if parms.kerf.px() < MIN_KERF_WIDTH_LASER.px():
-            e = f"Laser Kerf width '{parms.kerf}' must be at least {MIN_KERF_WIDTH_LASER}"
+            e = f"Laser Kerf width '{parms.kerf}' must be at least '{MIN_KERF_WIDTH_LASER}'"
             raise TabSizeError(e)
 
     # check each dimension to make sure it is in range 'MIN < sideLength < MAX'
     for name, sideLength in dimensions:
         if sideLength.px() < MIN_DIMENSION.px():
-            e = f"'{name}' of  '{sideLength}' is less than minimum allowed {MIN_DIMENSION}"
+            e = f"'{name}' of  '{sideLength}' is less than minimum allowed '{MIN_DIMENSION}'"
             raise DimensionError(e)
         if sideLength.px() > MAX_DIMENSION.px():
-            e = f"'{name}' of '{sideLength}' is more than maximum allowed {MAX_DIMENSION}"
+            e = f"'{name}' of '{sideLength}' is more than maximum allowed '{MAX_DIMENSION}'"
             raise DimensionError(e)
         if sideLength.px() < parms.kerf.px():
-            e = f"'{name}' length of '{sideLength}' is too small for kerf {parms.kerf}"
+            e = f"'{name}' length of '{sideLength}' is too small for kerf '{parms.kerf}'"
             raise DimensionError(e)
         
         # Validate that all side lengths are at least 3 times the tab size
         if (sideLength.px() / 3) < parms.tab.px():
-            e = f"Side '{name}' of {sideLength} is too small for tab width {parms.tab}"
+            e = f"'{name}' of '{sideLength}' is too small for tab width '{parms.tab}'"
             raise TabSizeError(e)
         
         # Check if material is too thick for dimensions
         if (sideLength.px() / 3) <= parms.thickness.px():
-            e = f"Side '{name}' of {sideLength} is too small for material thickness of {parms.thickness}"
+            e = f"'{name}' of '{sideLength}' is too small for material thickness of '{parms.thickness}'"
             raise MaterialError(e)
 
     def scaled(base: UUnitParm, scale_factor : float) -> UUnitParm:
@@ -407,7 +407,7 @@ def validate_dimensions(parms) -> None:
     if parms.tab.px() < recommended_min_tab.px() :
         printWarning(
             f"Tab width '{parms.tab}' is less than recommended minimum of "
-            f"{recommended_min_tab}. Tabs may be weak."
+            f"'{recommended_min_tab}'. Tabs may be weak."
         )
 
     # fixed bug where height was not checked. And incorrectly used 'min' instead of 'max'
@@ -435,34 +435,26 @@ def validate_dimensions(parms) -> None:
         raise TabSizeError("Cannot have dividers in all three planes")
     return
 
-    
+         
 class BoxMakerCore:
     """Core logic for generating tabbed box SVG files"""
 
-    def initialize_extents(self) -> None:
-        """Initialize min/max box extents for placing faces and calculating bounds of SVG path"""
-        self.min_x = float("inf")
-        self.min_y = float("inf")
-        self.max_x = float("-inf")
-        self.max_y = float("-inf")
-        return
-       
     class Faces:
 
-        def __init__(self, core):
-            self.front     = core.allocate_BoxFace("Front")
-            self.back      = core.allocate_BoxFace("Back")
-            self.div_front_back = core.allocate_BoxFace("Div Front Back")
+        def __init__(self, the_core : BoxMakerCore):
+            self.front     = the_core.allocate_BoxFace("Front")
+            self.back      = the_core.allocate_BoxFace("Back")
+            self.div_front_back = the_core.allocate_BoxFace("Div Front Back")
 
-            self.left      = core.allocate_BoxFace("Left")
-            self.right     = core.allocate_BoxFace("Right")
-            self.div_left_right  = core.allocate_BoxFace("Div Left Right")
+            self.left      = the_core.allocate_BoxFace("Left")
+            self.right     = the_core.allocate_BoxFace("Right")
+            self.div_left_right  = the_core.allocate_BoxFace("Div Left Right")
 
-            self.top       = core.allocate_BoxFace("Top")
-            self.bottom    = core.allocate_BoxFace("Bottom")
-            self.div_top_bottom = core.allocate_BoxFace("Div Top Bottom")  
+            self.top       = the_core.allocate_BoxFace("Top")
+            self.bottom    = the_core.allocate_BoxFace("Bottom")
+            self.div_top_bottom = the_core.allocate_BoxFace("Div Top Bottom")  
             return
-            
+                
     def __init__(self, args) -> None:
             
         """Initialize parameters to default"""
@@ -471,7 +463,7 @@ class BoxMakerCore:
 
         # Internal state variables, not user modifiable
 
-        self.initialize_extents()
+        # self.extents = Extents()
         # Create 'BoxFace' for each side and divider     
         self.faces = self.Faces(self)
         return
@@ -551,19 +543,21 @@ class BoxMakerCore:
 
     def place_box_description(self, _svg : SvgString, x_pos: float , y_pos : float):
         return
-
+    def build_box_description_at_origin(self) -> None:
+        return   
+    
     class BoxFace():
         """class to hold definition of one face (sides or dividers) of a box definition"""
 
-        def __init__(self, name: str, theBox: BoxMakerCore) -> None:
+        def __init__(self, name: str, _the_core: BoxMakerCore) -> None:
             """
             Initialize a BoxFace instance.
             Args:
                 name (str): The name identifier for this face.
-                theBox (BoxMakerCore): Reference to the parent BoxMakerCore object.
+                _the_core (BoxMakerCore): Reference to the parent BoxMakerCore object.
             Attributes:
                 _name (str): The name identifier for this face.
-                _theBox (BoxMakerCore): Reference to the parent BoxMakerCore object.
+                _the_core (BoxMakerCore): Reference to the parent BoxMakerCore object.
                 _faceTop (BoxFace | None): Reference to the top edge's corresponding BoxFace.
                 _faceRight (BoxFace | None): Reference to the right edge's corresponding BoxFace.
                 _faceBottom (BoxFace | None): Reference to the bottom edge's corresponding BoxFace.
@@ -577,7 +571,7 @@ class BoxMakerCore:
             """
 
             self._faceName = name
-            self._theBox = theBox
+            self.the_core = _the_core
 
             # link the four edges of the face to their coresponding 'BoxFace'
             self._faceTop: BoxMakerCore.BoxFace    = None # pyright: ignore[reportAttributeAccessIssue]
@@ -590,7 +584,7 @@ class BoxMakerCore:
             self._width = 0
             self._is_divider = False
             self.corners = Corners()
-            self._face_elements = FaceElements(self._theBox)
+            self._face_elements = FaceElements(self.the_core)
             return
     
         def get_start_corner(self, other: BoxMakerCore.BoxFace) -> Corner:
@@ -599,7 +593,6 @@ class BoxMakerCore:
             if (self._faceBottom == other):  return self.corners.bottom_right
             if (self._faceRight == other):   return self.corners.bottom_left
             assert False, "Invalid face name found"
-            return None
         
         def get_end_corner(self, other: BoxMakerCore.BoxFace) -> Corner:
             if (self._faceTop == other):    return self.corners.top_right
@@ -607,9 +600,8 @@ class BoxMakerCore:
             if (self._faceRight == other):  return self.corners.top_left
             if (self._faceBottom == other): return self.corners.bottom_left
             assert False, "Invalid face name found"
-            return None
         
-        def check_integrity_of_corners(self, alias = None):
+        def check_integrity_of_corners(self, alias: BoxMakerCore.BoxFace | None = None):
             
             def _check_corner_integrity(alias, other: BoxMakerCore.BoxFace):
 
@@ -661,15 +653,14 @@ class BoxMakerCore:
             _check_corner_integrity(alias, self._faceTop)
             return
         
-
         def initialize_position_to_origin(self) -> None:
-            self._face_elements.reset_position_to_origin()
+            self._face_elements.elements.initialize_position_to_origin()
             return
         
         def place_face_at(self, _svg : SvgString, x_pos: float , y_pos : float, angle : float, shx : float = 0.0 , shy : float = 0.0) -> tuple[float, float]:
             """place the face at specified location in the generated SVG"""
             
-            # self._face_elements = FaceElements(self._theBox)
+            # self._face_elements = FaceElements(self.the_core)
             self.initialize_position_to_origin()
 
             if False:
@@ -680,35 +671,29 @@ class BoxMakerCore:
             # print(f"Transform  to {formatNumeric(0)}, {formatNumeric(0)}, angle {angle}")
             self.build_face_at_origin()
             
-            [min_x, min_y, max_x, max_y] = self.get_face_bounding_box_after_rotation_and_skew(angle, shx, shy)
-            width  = max_x - min_x
-            height = max_y - min_y
+            extents = self.get_face_bounding_box_after_rotation_and_skew(angle, shx, shy)
+            width  = extents.length()
+            height = extents.width()
      
             self._rotation = angle
-            self._face_elements.skew(shx, shy)
-            self._face_elements.transform(x_pos - min_x, y_pos - min_y, angle)
+            self._face_elements.elements.skew(shx, shy)
+            self._face_elements.elements.transform(x_pos - extents.left, y_pos - extents.top, angle)
 
             # integrity checks
-            assert (width >= 0),  f"Face '{self._faceName}' width '{to_Uunit_Value(width, self._theBox.parms.unit)}' must be non-negative"
-            assert (height >= 0), f"Face '{self._faceName}' height '{to_Uunit_Value(height, self._theBox.parms.unit)}' must be non-negative"
+            assert (width >= 0),  f"Face '{self._faceName}' width '{to_Uunit_Value(width, self.the_core.parms.unit)}' must be non-negative"
+            assert (height >= 0), f"Face '{self._faceName}' height '{to_Uunit_Value(height, self.the_core.parms.unit)}' must be non-negative"
 
-            [block_left, block_top, block_right, block_bottom] = self._face_elements.get_bounding_box()
+            sub_extents = self._face_elements.elements.get_bounding_box()
             # try:
             #     assert(block_right - block_left)  == (max_x - min_x), f"Face '{self._faceName}' length '{formatNumeric(block_right  - block_left)}' != calculated '{formatNumeric(max_x - min_x)}'"
             #     assert(block_bottom - block_top)  == (max_y - min_y), f"Face '{self._faceName}' width  '{formatNumeric(block_bottom - block_top)}'  != calculated '{formatNumeric(max_y - min_y)}'"
             # except AssertionError as e:
             #     print(e)
                 
-            self._theBox.min_x = min(self._theBox.min_x, block_left)
-            self._theBox.min_y = min(self._theBox.min_y, block_top)
-            self._theBox.max_x = max(self._theBox.max_x, block_right)
-            self._theBox.max_y = max(self._theBox.max_y, block_bottom)
-            
-            # width  = block_right - block_left
-            # height = block_bottom - block_top
+            merge_sub_extent(extents, sub_extents)
             
             self.generate_svg_string(_svg)
-            spacing = self._theBox.get_space_between_faces()
+            spacing = self.the_core.get_space_between_faces()
             return (x_pos + width  + spacing,
                     y_pos + height + spacing)
     
@@ -720,10 +705,10 @@ class BoxMakerCore:
 
             transform = Transform(x, y, angle_edge)
             self._face_elements.draw_face_one_edge(transform, self._faceName, adjacent_face_name, horiz, is_divider, side_length, side_width, numb_of_dividers, left_corner, right_corner, divider_left_corner)
-            if self._theBox.parms.debug_edge_names:
+            if self.the_core.parms.debug_edge_names:
                 # temp = f"{adjacent_face_name}:: {left_corner.get_corner_string()}, {right_corner.get_corner_string()})"
                 temp = adjacent_face_name
-                self._face_elements._draw_face_edge_name(temp, transform, side_length, angle_edge, self._theBox.parms.thickness.px())
+                self._face_elements._draw_face_edge_name(temp, transform, side_length, angle_edge, self.the_core.parms.thickness.px())
             return
         
         def draw_divider_holes(self, x : float, y : float, horiz : bool, angle_edge : float, 
@@ -738,7 +723,7 @@ class BoxMakerCore:
                     print(f"***draw Hole depth {formatNumeric(y_pos - half_kerf + hole_length)}, length {formatNumeric(side_width)}, gap {formatNumeric(gap_width)} ")
             
                 _y = y_pos 
-                if (self._theBox.parms.dogbone):
+                if (self.the_core.parms.dogbone):
                     if False:
                         # vertical dogbones
                         hole_points: List[SVG_Point] = [
@@ -814,7 +799,7 @@ class BoxMakerCore:
                 return
                 
             [dummy, dummy, gap_width, numb_of_holes_and_gaps,
-                material_thickness, half_kerf] = self._theBox.calculate_gap_tab_sizes("Divider holes ", horiz, side_width, left_corner, right_corner)
+                material_thickness, half_kerf] = self.the_core.calculate_gap_tab_sizes("Divider holes ", horiz, side_width, left_corner, right_corner)
            
             if (numb_of_dividers > 0):
                 transform_edge = Transform(0, 0, angle_edge)
@@ -829,7 +814,7 @@ class BoxMakerCore:
 
                     x_pos = material_thickness + divider_spacing * (i + 1)
                     
-                    if self._theBox.parms.debug_divider_outline:
+                    if self.the_core.parms.debug_divider_outline:
                         # For debugging -- draw a rectangle around this line of holes
                         polygon_block = draw_divider_outline(transform_edge, x_pos)
                         group_block_holes.append_block(transform_null, polygon_block)
@@ -865,7 +850,7 @@ class BoxMakerCore:
                             numb_gaps += 1
                         _tab = not _tab
                     
-                    self._face_elements.blocks.append_block(transform_face, group_block_holes)
+                    self._face_elements.elements.blocks.append_block(transform_face, group_block_holes)
                     temp = numb_holes + numb_gaps
                     if (numb_of_holes_and_gaps != temp):
                         print(f"Divider '{self._faceName}' hole count mismatch. Expected {numb_of_holes_and_gaps} vs {temp}")
@@ -878,7 +863,7 @@ class BoxMakerCore:
 
         def build_face_at_origin(self) -> None:      
 
-            unit = self._theBox.parms.unit
+            unit = self.the_core.parms.unit
 
             # Create elements with face located at (0, 0)
 
@@ -887,19 +872,19 @@ class BoxMakerCore:
             right  = left + self._length
             bottom = top + self._width
 
-            if self._theBox.parms.debug_face_outline or True:
+            if self.the_core.parms.debug_face_outline or True:
                 # Draw outline of face.
                 # Used for debugging. First item drawn so it can be over-written by actual shape
                 # draw a unfilled rectangle around the face
                 self._face_elements.draw_filled_face_rect_outline(self._width, self._length)   
 
-            if (self._theBox.parms.debug_face_names):
+            if (self.the_core.parms.debug_face_names):
                 name = self._faceName
                 self._face_elements._draw_face_name(name, Transform(0, 0, 0), (left + right) / 2, (top + bottom) / 2, 0)            
 
             # draw the four side of the face. 
 
-            match (self._theBox.parms.tabsymmetry):
+            match (self.the_core.parms.tabsymmetry):
                 # NOTE:  four 'flip' calls are required in each case (FOR THE FIRST TWO CORNERS)!!
                 case TabSymmetry.XY_SYMMETRIC_BIG | TabSymmetry.ROTATE_SYMMETRIC:
                     self.draw_face_edge(left,  top,    True,  self._faceTop._faceName,      0, self._is_divider, self._length, self._width,  self.numb_of_horiz_dividers, self.corners.top_left,     self.corners.top_right,    self.corners.bottom_right)
@@ -929,19 +914,19 @@ class BoxMakerCore:
             
             group_start(_svg, self._faceName, optionalStyleStr)
 
-            if self._theBox.parms.debug_face_outline:
+            if self.the_core.parms.debug_face_outline:
                 # draw a unfilled rectangle around the face                      
-                self._face_elements.face_rect_points.generate_svg_string(_svg)
+                self._face_elements.elements.face_rect_points.generate_svg_string(_svg)
                 
-            if self._theBox.parms.debug_show_kerf:
+            if self.the_core.parms.debug_show_kerf:
                 # draw the kerf so that it will be underneath the line   
-                self._face_elements.edge_points.generate_svg_string(_svg, "'stroke-width'='1px'")
+                self._face_elements.elements.edge_points.generate_svg_string(_svg, "'stroke-width'='1px'")
             
             # draw the narrow "cut line" which is mid-point of kerf
-            self._face_elements.edge_points.generate_svg_string(_svg)
+            self._face_elements.elements.edge_points.generate_svg_string(_svg)
 
             # draw any other blocks (i.e. either 'text' | 'polygon' | 'group' )
-            self._face_elements.blocks.generate_svg_string(_svg)
+            self._face_elements.elements.blocks.generate_svg_string(_svg)
                  
             group_end(_svg)
             return 
@@ -970,7 +955,7 @@ class BoxMakerCore:
             self.corners = Corners()
             return
 
-        def get_face_bounding_box_after_rotation_and_skew(self, angle : float, shx : float, shy : float) -> tuple[float, float, float, float]:
+        def get_face_bounding_box_after_rotation_and_skew(self, angle : float, shx : float, shy : float) -> Extents:
             """Returns the bounding box for the face as [min_x, min_y, max_x, max_y] or [left, top, right, bottom]"""
             # Note: does not include kerf!!!
 
@@ -1003,46 +988,33 @@ class BoxMakerCore:
                 SVG_Point(self._length,   self._width),
                 SVG_Point(0,              self._width)]
 
-            max_x = - float("inf")
-            max_y = - float("inf")
-            min_x = + float("inf")    
-            min_y = + float("inf")    
-
-            for index, rect_pt in enumerate(rect_pts):
-                pt1 = skew_point(rect_pt.x, rect_pt.y, shx, shy)
-                # max_x = max(max_x, pt1.x)
-                # max_y = max(max_y, pt1.y)
-                # min_x = min(min_x, pt1.x)
-                # min_y = min(min_y, pt1.y)   
-                
-                pt = rotate(pt1.x, pt1.y, angle)
-                max_x = max(max_x, pt.x)
-                max_y = max(max_y, pt.y)
-                min_x = min(min_x, pt.x)
-                min_y = min(min_y, pt.y)       
+            extents = Extents()
  
-            length_after_skew = max_x - min_x
-            width_after_skew  = max_y - min_y  
+            for index, rect_pt in enumerate(rect_pts):
+                pt1 = skew_point(rect_pt.x, rect_pt.y, shx, shy)  
+                pt = rotate(pt1.x, pt1.y, angle)
+                extents.update(pt)
+      
+            length_after_skew = extents.length()
+            width_after_skew  = extents.width()
             # length_after_skew = bottom_right.x - top_left.x
             # width_after_skew  = bottom_right.y - top_left.y 
             # x = min(top_left.x, bottom_right.x)
             # y = min(top_left.y, bottom_right.y) 
-            return (min_x, min_y, max_x, max_y)   
+            return extents 
 
-        def get_face_width_after_rotation_and_skew(self, rotation : float, shx : float, shy : float) -> float:
-            [left, top, right, bottom] = self.get_face_bounding_box_after_rotation_and_skew(rotation, shx, shy)
-            return abs(right - left)
+        def get_face_length_after_rotation_and_skew(self, rotation : float, shx : float, shy : float) -> float:
+            extents = self.get_face_bounding_box_after_rotation_and_skew(rotation, shx, shy)
+            return (extents.length())
 
         def get_face_height_after_rotation_and_skew(self, rotation : float, shx : float, shy : float) -> float:
-            [left, top, right, bottom] = self.get_face_bounding_box_after_rotation_and_skew(rotation, shx, shy)
-            return abs(bottom - top)
+            extents = self.get_face_bounding_box_after_rotation_and_skew(rotation, shx, shy)
+            return (extents.width())
 
     def allocate_BoxFace(self, name: str) -> BoxFace:
         """get a new 'face' object for one face (top, bottom, left, right, front, back, divider faces)"""
         theFace = self.BoxFace(name, self)
         return theFace
-
-    
 
     def log(self, text: str) -> None:
         """Log text to file if SCHROFF_LOG environment variable is set"""
@@ -1050,8 +1022,7 @@ class BoxMakerCore:
            schroff_filename = str(os.environ.get("SCHROFF_LOG"))
            with open(schroff_filename, "a") as f:
                 f.write(text + "\n")
-
-    
+ 
     def check_corners(self):
         self.faces.top.check_integrity_of_corners()
         self.faces.bottom.check_integrity_of_corners()
@@ -1079,7 +1050,7 @@ class BoxMakerCore:
         """\
         
         validate_dimensions(self.parms)
-        svg_string_content = self.generate_box_faces()
+        svg_string_content = self.generate_box()
 
         # Write to file
         if (isinstance(self.parms.output, str) and (len(self.parms.output) > 0)):
@@ -1088,7 +1059,275 @@ class BoxMakerCore:
     
         return svg_string_content
 
-    def generate_box_faces(self):
+    def place_box(self) -> str:
+
+        # Get face widths for layout calculations
+
+        def place_dividers(_svg : SvgString, _yPos: float) -> tuple[float, float]:
+            """Function to place all three divider types, if they exist, into the SVG"""
+
+            def place_divider(face, _xPos : float, _yPos : float, _angle : float) -> tuple[float, float]:
+                if face._hasface:
+                    (_xPos, _yPos) = face.place_face_at(_svg, _xPos, _yPos, _angle)
+                    return (_xPos, _yPos)
+                else:
+                    extents = face.get_face_bounding_box_after_rotation_and_skew(_angle, 0, 0)
+                    _xPos += extents.length() + face.the_core.get_space_between_faces()
+                    return (_xPos, _yPos)
+
+            _xPos = VIEW_MARGINS.px()
+
+            if not (self.faces.div_left_right._hasface or self.faces.div_top_bottom._hasface or self.faces.div_front_back._hasface):
+                return (_xPos, _yPos)  # no dividers to place
+            
+            [_xPos, next_y1] = place_divider(self.faces.div_left_right, _xPos, _yPos, 90)
+            if self.faces.div_top_bottom._hasface:
+                [temp, next_y2] = place_divider(self.faces.div_top_bottom, _xPos, _yPos, 0)
+                [_xPos, next_y2] = place_divider(self.faces.div_front_back, _xPos, next_y2, 0)
+                [_xPos, next_y3] = place_divider(self.faces.div_front_back, temp, _yPos, 90)
+                next_y2 = max(next_y2, next_y3)
+            else:
+                [_xPos, next_y2] = place_divider(self.faces.div_front_back, _xPos, _yPos, 0)
+            next_y = max(next_y1, next_y2)
+            return (_xPos, next_y)
+
+        def place_left_top_front(_svg : SvgString, _yPos : float) ->  tuple[float, float]:
+            """Function to place left, top, front into the SVG"""
+            
+            _xPos = VIEW_MARGINS.px()
+            (_xPos, height1) = self.faces.left.place_face_at(_svg, _xPos, _yPos, 90)
+            (_xPos, height2) = self.faces.top.place_face_at(_svg, _xPos, _yPos, 0)
+            (_xPos, height3) = self.faces.front.place_face_at(_svg, _xPos, _yPos, 270)  
+            next_y = max(height1, height2, height3)
+            return (_xPos, next_y)
+            
+        def place_left_top_right_bottom(_svg : SvgString, _yPos : float) -> tuple[float, float]:
+            """Function to place left, top, right into the SVG"""
+                
+            _xPos = VIEW_MARGINS.px()
+            (_xPos, height1) = self.faces.left.place_face_at(_svg, _xPos, _yPos, 90)
+            (_xPos, height2) = self.faces.top.place_face_at(_svg, _xPos, _yPos, 0)
+            (_xPos, height3) = self.faces.right.place_face_at(_svg, _xPos, _yPos, 270)   
+            (_xPos, height4) = self.faces.bottom.place_face_at(_svg, _xPos , _yPos, 180) 
+            next_y = max(height1, height2, height3, height4)
+            return (_xPos, next_y)
+
+        def place_separate(_svg : SvgString, _yPos : float) -> tuple[float, float]:   
+
+            # First row contains back face in column 2
+            _xPos = VIEW_MARGINS.px()
+            column2 = VIEW_MARGINS.px()
+            column2 += self.faces.left.get_face_length_after_rotation_and_skew(90, 0, 0) + self.get_space_between_faces()
+
+            (xPos1, _yPos) = self.faces.back.place_face_at(_svg, column2, _yPos, 180)
+
+            # second row contains left, top, right, bottom faces in columns 1,2,3,4                   
+            (xPos2, _yPos) = place_left_top_right_bottom(_svg, _yPos)
+
+            # third row contains bottom face in column 2, followed by optional legend
+            (xPos3, _yPos1) = self.faces.front.place_face_at(_svg, column2, _yPos, 0)
+            (xPos3, _yPos2) = optionally_place_legend(_svg, xPos3, _yPos)
+            _yPos = max(_yPos1, _yPos2)
+
+            # fourth row contains divider faces
+            (xPos4, _yPos) = place_dividers(_svg, _yPos)
+            next_x = max(xPos1, xPos2, xPos3, xPos4)
+            return (next_x, _yPos)
+                            
+        def place_debug(_svg : SvgString, _yPos : float)  -> tuple[float, float]:
+            """Function to place all nine faces into the SVG for debugging"""
+
+            _xPos = VIEW_MARGINS.px()
+            (_xPos, height1) = self.faces.left.place_face_at(_svg, _xPos, _yPos, 0)
+            (_xPos, height2) = self.faces.right.place_face_at(_svg, _xPos, _yPos, 0)
+            (_xPos, height3) = self.faces.div_left_right.place_face_at(_svg, _xPos, _yPos, 0)   
+            _yPos = max(height1, height2, height3)   
+            
+            _xPos = VIEW_MARGINS.px()
+            (_xPos, height1) = self.faces.top.place_face_at(_svg, _xPos, _yPos, 0)
+            (_xPos, height2) = self.faces.bottom.place_face_at(_svg, _xPos, _yPos, 0)
+            (_xPos, height3) = self.faces.div_top_bottom.place_face_at(_svg, _xPos, _yPos, 0)  
+            _yPos = max(height1, height2, height3)   
+
+            _xPos = VIEW_MARGINS.px()
+            (_xPos, height1) = self.faces.front.place_face_at(_svg, _xPos, _yPos, 0)
+            (_xPos, height2) = self.faces.back.place_face_at(_svg, _xPos, _yPos, 0)
+            (_xPos, height3) = self.faces.div_front_back.place_face_at(_svg, _xPos, _yPos, 0)  
+            _yPos = max(height1, height2, height3)    
+            return (_xPos, _yPos)
+
+        def place_3D(_svg : SvgString,  _yPos : float) -> tuple[float, float]:
+            
+            # create face elements so that they can be skewed
+            # 
+            shx = 0.0
+            shy = 0.0
+            height_top_1 = self.faces.top.get_face_height_after_rotation_and_skew(0.0, -0.5,  0.0) 
+            height_top_2 = self.faces.top.get_face_height_after_rotation_and_skew( 0.0,  0.0,  0.0) 
+            height_top_3 = self.faces.top.get_face_height_after_rotation_and_skew( 0.0, +0.5,  0.0) 
+            height_top_4 = self.faces.top.get_face_height_after_rotation_and_skew( 0.0,  0.0, -0.5) 
+            height_top_5 = self.faces.top.get_face_height_after_rotation_and_skew( 0.0,  0.0,  0.0) 
+            height_top_6 = self.faces.top.get_face_height_after_rotation_and_skew( 0.0,  0.0, +0.5) 
+
+            width_top_1 = self.faces.top.get_face_length_after_rotation_and_skew( 0.0, -0.5,  0.0) 
+            width_top_2 = self.faces.top.get_face_length_after_rotation_and_skew( 0.0,  0.0,  0.0) 
+            width_top_3 = self.faces.top.get_face_length_after_rotation_and_skew( 0.0, +0.5,  0.0) 
+            width_top_4 = self.faces.top.get_face_length_after_rotation_and_skew( 0.0,  0.0, -0.5) 
+            width_top_5 = self.faces.top.get_face_length_after_rotation_and_skew( 0.0,  0.0,  0.0) 
+            width_top_6 = self.faces.top.get_face_length_after_rotation_and_skew( 0.0,  0.0, +0.5) 
+
+            _yPos = VIEW_MARGINS.px()
+            
+            # first row
+            _xPos = VIEW_MARGINS.px()
+            (_xPos, height2) = self.faces.top.place_face_at(  _svg, _xPos, _yPos,   0, 0.0,  0.0)     
+            _xPos += 50    
+            (_xPos, height1) = self.faces.top.place_face_at(  _svg, _xPos, _yPos,   0, 0.0, +0.5) 
+            _xPos += 50    
+            (_xPos, height3) = self.faces.top.place_face_at(  _svg, _xPos, _yPos,   0, 0.0, -0.5)     
+            _xPos += 50    
+            _yPos = max(height1, height2, height3)                
+            _yPos = (height1)                
+            
+            _yPos += 50
+
+            # new row
+            _xPos = VIEW_MARGINS.px()
+            (_xPos, height1) = self.faces.top.place_face_at(  _svg, _xPos, _yPos,   0, -0.5,  0.0)     
+            _xPos += 50    
+            (_xPos, height2) = self.faces.top.place_face_at(  _svg, _xPos, _yPos,   0,  0.0,  0.0)     
+            _xPos += 50 
+            (_xPos, height3) = self.faces.top.place_face_at(  _svg, _xPos, _yPos,   0, +0.5,  0.0)     
+            _yPos = max(height1, height2, height3)    
+
+            _yPos += 50
+
+            # # new row
+            _xPos = VIEW_MARGINS.px()
+            (_xPos, height1) = self.faces.top.place_face_at(  _svg, _xPos, _yPos,   0, -0.5, -0.5)     
+            _xPos += 50    
+            (_xPos, height2) = self.faces.top.place_face_at(  _svg, _xPos, _yPos,   0,  0.0,  0.0)     
+            _xPos += 50 
+            (_xPos, height3) = self.faces.top.place_face_at(  _svg, _xPos, _yPos,   0, +0.5, +0.6)     
+            _yPos = max(height1, height2, height3)    
+
+            _yPos += 50
+            
+            # new row
+            _yPos = max(height1, height2)
+            _xPos = VIEW_MARGINS.px()
+            (_xPos, height1) = self.faces.top.place_face_at(  _svg, _xPos, _yPos,   0, 0.0, -0.5)     
+            (_xPos, height2) = self.faces.top.place_face_at(  _svg, _xPos, _yPos,   0, 0.0, +0.5)     
+            (_xPos, height3) = self.faces.front.place_face_at(_svg, _xPos, _yPos,   0, 0.0,  0.0)         
+            (_xPos, height4) = self.faces.right.place_face_at(_svg, _xPos, _yPos, 270, 0.0,  0.5)  
+            _yPos = max(height1, height2, height3, height4)
+
+            return (_xPos, _yPos)
+
+        def optionally_place_legend(_svg: SvgString, _xPos : float, _yPos : float) -> tuple[float, float]:
+
+            if (not self.parms.show_legend) and False:
+                return (_xPos, _yPos)
+
+            LEGEND_LENGTH = 400
+            LEGEND_HEIGHT = 400
+            (legend, height) = self.draw_legend() 
+            transform = Transform(_xPos + LEGEND_LENGTH / 2, _yPos, 0)  # All text about center point 
+            legend.transform(transform)
+            legend.generate_svg_string(_svg)
+            extents = legend.get_bounding_box() # Doesn't work. No easy way to get text span without
+                                                # access to 'inkex' to calculate text span
+
+            
+            return (extents.left + LEGEND_LENGTH,
+                     _yPos + height)
+                         
+        _svg = SvgString("")
+        _yPos = VIEW_MARGINS.px()
+        match (self.parms.style):
+
+            case LayoutStyle.SEPARATED:  # Diagramatic Layout
+                (_xPos, _yPos) = place_separate(_svg,  _yPos)
+
+            case LayoutStyle.NESTED:  # 3 Piece Layout
+                # single row contains left, top and front faces in columns 1,2,3. Followed by legend
+                (_xPos, _yPos1) = place_left_top_front(_svg, _yPos)
+                (_xPos, _yPos2) = optionally_place_legend(_svg, _xPos, _yPos)
+                _yPos = max(_yPos1, _yPos2)
+
+            case LayoutStyle.COMPACT:  # Inline(compact) Layout
+                # single row contains left, top and front faces in columns 1,2,3, and dividers in columns 4, 5, 6
+
+                (_xPos, _yPos1) = place_left_top_front(_svg, _yPos)
+                (_xPos, _yPos2) = place_dividers(_svg, _yPos)
+                (_xPos, _yPos3) = optionally_place_legend(_svg, _xPos, _yPos)
+                _yPos = max(_yPos1, _yPos2, _yPos3)
+
+            case LayoutStyle.THREE_D:  # Inline(compact) Layout
+                # three dimensional view of box with three faces visible
+                (_xPos, _yPos1) = place_3D(_svg, _yPos)
+                (_xPos, _yPos2) = optionally_place_legend(_svg, 0, _yPos1)
+                _yPos = max(_yPos1, _yPos2)
+
+            case LayoutStyle.DEBUG:  # Inline(compact) Layout
+                # three dimensional view of box with three faces visible
+                (_xPos, _yPos1) = place_separate(_svg, _yPos)
+                (_xPos, _yPos2) = place_debug(_svg, _yPos1)
+                (_xPos, _yPos3) = optionally_place_legend(_svg, 0, _yPos2)
+                _yPos = max(_yPos1, _yPos2, _yPos3)
+
+            case _:
+                raise SoftwareError("Invalid layout style of {self.style}")
+
+        self.extents = Extents()
+        self.extents.update(SVG_Point(0, 0))
+        self.extents.update(SVG_Point(_xPos, _yPos))
+        return _svg.s
+
+    def draw_legend(self) -> Tuple[GroupBlock, float]:
+        
+        font_size = 14
+        cx = 0
+        cy:float = font_size / 2
+        transform = Transform(0, 0, 0)
+
+        def draw_text(text: str, _cy : float, font_size : float, alignment : str = "middle") -> float:
+            angle = 0
+            _cy += font_size * 0.5 # Center of line
+            text_block = _draw_text_string(text, transform, cx, cy, angle, font_size, alignment) 
+            legend.append_block(transform, text_block)
+            return _cy + font_size * 0.75 # leave 0.25 space below line
+            
+        def draw_parm(name: str, value: str, font_size : float) -> None:
+            nonlocal cy
+            save = cy
+            temp1 = draw_text(name, cy, font_size, "end") # Left aligned
+            temp2 = draw_text(":  " + value, cy, font_size, "start")  # right aligned
+            temp = max(temp1, temp2)
+            cy = temp
+
+        legend = GroupBlock(PathStyles.TEXT, "Legend")
+        if hasattr(self.parms, "description") and len(self.parms.description) > 0:
+            title = self.parms.description
+        else:
+            title = "Legend"
+        cy = draw_text(title, 0, 18, "middle")
+
+        draw_parm(f"L x W x H ({self.parms.unit})", f"{self.parms.length} x {self.parms.width} x {self.parms.height}", font_size)
+        if (self.parms.unit != "px"):
+            draw_parm("L x W x H (px)", f"{int(self.parms.length.px())} x {int(self.parms.width.px())} x {int(self.parms.height.px())}", font_size)
+        draw_parm("Dividers [L, W, H]", f"{self.parms.div_l} x {self.parms.div_w} x {self.parms.div_h}", font_size)
+        draw_parm("Material thickness", f"{self.parms.thickness}", font_size)
+        draw_parm("Kerf", f"{self.parms.kerf}", font_size)
+        draw_parm("Tab", f"{self.parms.tab}", font_size)
+        if (self.parms.inside):  
+            draw_parm("Inside", f"True", font_size)
+        if (self.parms.dogbone):  
+            draw_parm("Dogbone", f"True", font_size)
+
+        return (legend, cy)
+    
+    def generate_box(self): 
 
         try:
             # Setup global variables (converted from original)
@@ -1192,198 +1431,9 @@ class BoxMakerCore:
 
             self.check_corners()
 
-            # Get face widths for layout calculations
-
-            def place_dividers(_svg : SvgString, _yPos: float) -> tuple[float, float]:
-                """Function to place all three divider types, if they exist, into the SVG"""
-
-                def place_divider(face, _xPos : float, _yPos : float, _angle : float) -> tuple[float, float]:
-                    if face._hasface:
-                        (_xPos, _yPos) = face.place_face_at(_svg, _xPos, _yPos, _angle)
-                        return (_xPos, _yPos)
-                    else:
-                        [left, top, right, bottom] = face.get_face_bounding_box_after_rotation_and_skew(_angle, 0, 0)
-                        width = right - left
-                        _xPos += width + face._theBox.get_space_between_faces()
-                        return (_xPos, _yPos)
-
-                _xPos = VIEW_MARGINS.px()
-
-                if not (self.faces.div_left_right._hasface or self.faces.div_top_bottom._hasface or self.faces.div_front_back._hasface):
-                    return (_xPos, _yPos)  # no dividers to place
-               
-                [_xPos, next_y1] = place_divider(self.faces.div_left_right, _xPos, _yPos, 90)
-                if self.faces.div_top_bottom._hasface:
-                    [temp, next_y2] = place_divider(self.faces.div_top_bottom, _xPos, _yPos, 0)
-                    [_xPos, next_y2] = place_divider(self.faces.div_front_back, _xPos, next_y2, 0)
-                    [_xPos, next_y3] = place_divider(self.faces.div_front_back, temp, _yPos, 90)
-                    next_y2 = max(next_y2, next_y3)
-                else:
-                    [_xPos, next_y2] = place_divider(self.faces.div_front_back, _xPos, _yPos, 0)
-                next_y = max(next_y1, next_y2)
-                return (_xPos, next_y)
-
-            def place_left_top_front(_svg : SvgString, _yPos : float) ->  tuple[float, float]:
-                """Function to place left, top, front into the SVG"""
-                
-                _xPos = VIEW_MARGINS.px()
-                (_xPos, height1) = self.faces.left.place_face_at(_svg, _xPos, _yPos, 90)
-                (_xPos, height2) = self.faces.top.place_face_at(_svg, _xPos, _yPos, 0)
-                (_xPos, height3) = self.faces.front.place_face_at(_svg, _xPos, _yPos, 270)  
-                next_y = max(height1, height2, height3)
-                return (_xPos, next_y)
-                
-            def place_left_top_right_bottom(_svg : SvgString, _yPos : float) -> tuple[float, float]:
-                """Function to place left, top, right into the SVG"""
-                    
-                _xPos = VIEW_MARGINS.px()
-                (_xPos, height1) = self.faces.left.place_face_at(_svg, _xPos, _yPos, 90)
-                (_xPos, height2) = self.faces.top.place_face_at(_svg, _xPos, _yPos, 0)
-                (_xPos, height3) = self.faces.right.place_face_at(_svg, _xPos, _yPos, 270)   
-                (_xPos, height4) = self.faces.bottom.place_face_at(_svg, _xPos , _yPos, 180) 
-                next_y = max(height1, height2, height3, height4)
-                return (_xPos, next_y)
-
-            def place_separate(_svg : SvgString, _yPos : float) -> tuple[float, float]:   
-
-                # First row contains back face in column 2
-                _xPos = VIEW_MARGINS.px()
-                column2 = VIEW_MARGINS.px()
-                column2 += self.faces.left.get_face_width_after_rotation_and_skew(90, 0, 0) + self.get_space_between_faces()
-
-                (_xPos, _yPos) = self.faces.back.place_face_at(_svg, column2, _yPos, 180)
-
-                # second row contains left, top, right, bottom faces in columns 1,2,3,4                   
-                (_xPos, _yPos) = place_left_top_right_bottom(_svg, _yPos)
-
-                # third row contains bottom face in column 2
-                (_xPos, _yPos) = self.faces.front.place_face_at(_svg, column2, _yPos, 0)
-
-                # fourth row contains divider faces
-                (_xPos, _yPos) = place_dividers(_svg, _yPos)
-                return (_xPos, _yPos)
-                                
-            def place_debug(_svg : SvgString, _yPos : float)  -> tuple[float, float]:
-                """Function to place all nine faces into the SVG for debugging"""
-
-                _xPos = VIEW_MARGINS.px()
-                (_xPos, height1) = self.faces.left.place_face_at(_svg, _xPos, _yPos, 0)
-                (_xPos, height2) = self.faces.right.place_face_at(_svg, _xPos, _yPos, 0)
-                (_xPos, height3) = self.faces.div_left_right.place_face_at(_svg, _xPos, _yPos, 0)   
-                _yPos = max(height1, height2, height3)   
-                
-                _xPos = VIEW_MARGINS.px()
-                (_xPos, height1) = self.faces.top.place_face_at(_svg, _xPos, _yPos, 0)
-                (_xPos, height2) = self.faces.bottom.place_face_at(_svg, _xPos, _yPos, 0)
-                (_xPos, height3) = self.faces.div_top_bottom.place_face_at(_svg, _xPos, _yPos, 0)  
-                _yPos = max(height1, height2, height3)   
-
-                _xPos = VIEW_MARGINS.px()
-                (_xPos, height1) = self.faces.front.place_face_at(_svg, _xPos, _yPos, 0)
-                (_xPos, height2) = self.faces.back.place_face_at(_svg, _xPos, _yPos, 0)
-                (_xPos, height3) = self.faces.div_front_back.place_face_at(_svg, _xPos, _yPos, 0)  
-                _yPos = max(height1, height2, height3)    
-                return (_xPos, _yPos)
-
-            def place_3D(_svg : SvgString,  _yPos : float) ->  tuple[float, float]:
-                
-                # create face elements so that they can be skewed
-                # 
-                shx = 0.0
-                shy = 0.0
-                height_top_1 = self.faces.top.get_face_height_after_rotation_and_skew(0.0, -0.5,  0.0) 
-                height_top_2 = self.faces.top.get_face_height_after_rotation_and_skew( 0.0,  0.0,  0.0) 
-                height_top_3 = self.faces.top.get_face_height_after_rotation_and_skew( 0.0, +0.5,  0.0) 
-                height_top_4 = self.faces.top.get_face_height_after_rotation_and_skew( 0.0,  0.0, -0.5) 
-                height_top_5 = self.faces.top.get_face_height_after_rotation_and_skew( 0.0,  0.0,  0.0) 
-                height_top_6 = self.faces.top.get_face_height_after_rotation_and_skew( 0.0,  0.0, +0.5) 
-
-                width_top_1 = self.faces.top.get_face_width_after_rotation_and_skew( 0.0, -0.5,  0.0) 
-                width_top_2 = self.faces.top.get_face_width_after_rotation_and_skew( 0.0,  0.0,  0.0) 
-                width_top_3 = self.faces.top.get_face_width_after_rotation_and_skew( 0.0, +0.5,  0.0) 
-                width_top_4 = self.faces.top.get_face_width_after_rotation_and_skew( 0.0,  0.0, -0.5) 
-                width_top_5 = self.faces.top.get_face_width_after_rotation_and_skew( 0.0,  0.0,  0.0) 
-                width_top_6 = self.faces.top.get_face_width_after_rotation_and_skew( 0.0,  0.0, +0.5) 
-
-                _yPos = VIEW_MARGINS.px()
-                
-                # first row
-                _xPos = VIEW_MARGINS.px()
-                (_xPos, height2) = self.faces.top.place_face_at(  _svg, _xPos, _yPos,   0, 0.0,  0.0)     
-                _xPos += 50    
-                (_xPos, height1) = self.faces.top.place_face_at(  _svg, _xPos, _yPos,   0, 0.0, +0.5) 
-                _xPos += 50    
-                (_xPos, height3) = self.faces.top.place_face_at(  _svg, _xPos, _yPos,   0, 0.0, -0.5)     
-                _xPos += 50    
-                _yPos = max(height1, height2, height3)                
-                _yPos = (height1)                
-                
-                _yPos += 50
-
-                # new row
-                _xPos = VIEW_MARGINS.px()
-                (_xPos, height1) = self.faces.top.place_face_at(  _svg, _xPos, _yPos,   0, -0.5,  0.0)     
-                _xPos += 50    
-                (_xPos, height2) = self.faces.top.place_face_at(  _svg, _xPos, _yPos,   0,  0.0,  0.0)     
-                _xPos += 50 
-                (_xPos, height3) = self.faces.top.place_face_at(  _svg, _xPos, _yPos,   0, +0.5,  0.0)     
-                _yPos = max(height1, height2, height3)    
-
-                _yPos += 50
-
-                # # new row
-                _xPos = VIEW_MARGINS.px()
-                (_xPos, height1) = self.faces.top.place_face_at(  _svg, _xPos, _yPos,   0, -0.5, -0.5)     
-                _xPos += 50    
-                (_xPos, height2) = self.faces.top.place_face_at(  _svg, _xPos, _yPos,   0,  0.0,  0.0)     
-                _xPos += 50 
-                (_xPos, height3) = self.faces.top.place_face_at(  _svg, _xPos, _yPos,   0, +0.5, +0.6)     
-                _yPos = max(height1, height2, height3)    
-
-                _yPos += 50
-                
-                # new row
-                _yPos = max(height1, height2)
-                _xPos = VIEW_MARGINS.px()
-                (_xPos, height1) = self.faces.top.place_face_at(  _svg, _xPos, _yPos,   0, 0.0, -0.5)     
-                (_xPos, height2) = self.faces.top.place_face_at(  _svg, _xPos, _yPos,   0, 0.0, +0.5)     
-                (_xPos, height3) = self.faces.front.place_face_at(_svg, _xPos, _yPos,   0, 0.0,  0.0)         
-                (_xPos, height4) = self.faces.right.place_face_at(_svg, _xPos, _yPos, 270, 0.0,  0.5)  
-                _yPos = max(height1, height2, height3, height4)
-
-                return (_xPos, _yPos)
-        
-            
-            _svg = SvgString("")
-            _yPos = VIEW_MARGINS.px()
-            match (self.parms.style):
-
-                case LayoutStyle.SEPARATED:  # Diagramatic Layout
-                    (_xPos, _yPos) = place_separate(_svg,  _yPos)
-
-                case LayoutStyle.NESTED:  # 3 Piece Layout
-                    # single row contains left, top and front faces in columns 1,2,3
-                    (_xPos, _yPos) = place_left_top_front(_svg, _yPos)
-
-                case LayoutStyle.COMPACT:  # Inline(compact) Layout
-                    # single row contains left, top and front faces in columns 1,2,3, and dividers in columns 4, 5, 6
- 
-                    (_xPos, _yPos) = place_left_top_front(_svg, _yPos)
-                    (_xPos, _yPos) = place_dividers(_svg, _yPos)
-
-                case LayoutStyle.THREE_D:  # Inline(compact) Layout
-                    # three dimensional view of box with three faces visible
-                    (_xPos, _yPos) = place_3D(_svg, _yPos)
-
-                case LayoutStyle.DEBUG:  # Inline(compact) Layout
-                    # three dimensional view of box with three faces visible
-                    (_xPos, _yPos) = place_separate(_svg, _yPos)
-                    (_xPos, _yPos) = place_debug(_svg, _yPos)
-
-                case _:
-                    raise SoftwareError("Invalid layout style of {self.style}")
-
-            return _svg.s
+            s = self.place_box()
+           
+            return s
 
         except Exception as e:
             e = f"Error: Error in generate_SVG_SnippetForBox: {e}"
@@ -1412,12 +1462,14 @@ class BoxMakerCore:
         check_validity_of_SVG_string(box_svg, False)
 
         margin = DOCUMENT_MARGINS.px()
-        width  = (self.max_x - self.min_x) + 2 * margin
-        height = (self.max_y - self.min_y) + 2 * margin
+        length  = self.extents.length()
+        height = self.extents.width()
 
+        # can't generate the header until we have calculated the box
+        # so that extent of drawing is none
         _svg = SvgString("")
-        generate_svg_header(_svg, width, height)
-        rect(_svg, 0, 0, width, height, fill="white")  # for debugging, fill the window with 'white'
+        generate_svg_header(_svg, length, height)
+        rect(_svg, 0, 0, length, height, fill="white")  # for debugging, fill the window with 'white'
 
         try:
             if (box_svg is not None) and (len(box_svg) > 0):
@@ -1471,7 +1523,7 @@ def createTabbedBoxFrom_CLI_List(cli : list[str], expectParameterRrror : bool) -
         if args is None:
             sys.exit(0)
 
-        core = BoxMakerCore(args)
+        core = getBoxMakerCore(args)
 
         # Generate SVG string
         core.generate_file_svg(True)

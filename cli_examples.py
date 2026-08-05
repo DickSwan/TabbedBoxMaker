@@ -90,6 +90,21 @@ def run_CLI_examples(directory : str = DIRECTORY_FOR_TEST_FILES) -> bool:
 
     examples = [    
         {
+            "description": "Basic box for laser",
+            "cmd" : "--unit px --length 1000 --width 800 --height 500 --spacing 15px "
+                     "--thickness 6mm --kerf 0 --tab 60px --laser  "
+                     f"--div_l 3 --keydiv {DividerKeys.ALL}  "
+                     "--output 'test_assets/basic_laser_box.svg'"
+        },
+
+        {
+            "description": "Same box but for CNC with dogbone",
+            "cmd" : "--unit mm --length 100 --width 80 --height 50 "
+                     "--thickness 3 --tab 6 --kerf 2mm --CNC "
+                     "--output 'test_assets/basic_CNC_box.svg'"
+        },
+
+                {
             "description": "Basic box for laser with div_h (top-bottom)",
             "cmd" : "--unit px --length 1860 --width 810 --height 510 --spacing 15px "
                     "--thickness 6mm --kerf 0 --tab 6mm --laser " 
@@ -170,22 +185,7 @@ def run_CLI_examples(directory : str = DIRECTORY_FOR_TEST_FILES) -> bool:
                      "--output 'test_assets/box_with_dividers_30px.svg'"
         },
 
-        {
-            "description": "Basic box for laser",
-            "cmd" : "--unit px --length 1000 --width 800 --height 500 --spacing 15px "
-                     "--thickness 6mm --kerf 0 --tab 6mm --laser  "
-                     f"--div_l 3 --keydiv {DividerKeys.ALL}  "
-                     "--output 'test_assets/basic_laser_box.svg'"
-        },
-
-        {
-            "description": "Same box but for CNC with dogbone",
-            "cmd" : "--unit mm --length 100 --width 80 --height 50 "
-                     "--thickness 3 --tab 6 --kerf 2mm --CNC "
-                     "--output 'test_assets/basic_CNC_box.svg'"
-        },
-
-        {
+       {
             "description": "Box with (2 length 1 width)",
             "cmd" : "--unit mm --length 120 --width 100 --height 60 " 
                      "--thickness 3 --kerf 0 --tab 10 "
@@ -298,8 +298,8 @@ def run_CLI_examples(directory : str = DIRECTORY_FOR_TEST_FILES) -> bool:
 def main():
     """Run CLI examples"""
 
-    sys.stdin.reconfigure(encoding='utf-8')
-    sys.stdout.reconfigure(encoding='utf-8')
+    sys.stdin.reconfigure(encoding='utf-8')  # pyright: ignore[reportAttributeAccessIssue]
+    sys.stdout.reconfigure(encoding='utf-8') # pyright: ignore[reportAttributeAccessIssue]
 
     run_CLI_examples()
 

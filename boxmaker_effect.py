@@ -7,7 +7,6 @@ from boxmaker_constants import UUnitParm, get_UUnitParm_from_float
 
 
 try:
-    INKSCAPE_AVAILABLE = False
     import inkex #### pyright: ignore[reportMissingImports]
     INKSCAPE_AVAILABLE = True
 except ImportError:
@@ -17,7 +16,7 @@ except ImportError:
 if INKSCAPE_AVAILABLE:
 
     import sys
-        
+
     from lxml import etree
 
     import gettext
@@ -40,7 +39,7 @@ if INKSCAPE_AVAILABLE:
 
     import argparse
 
-    def add_arguments_commom(pars : argparse.ArgumentParser):
+    def add_arguments_effect(pars : argparse.ArgumentParser):
                             
         cmdPrefix = "--"
         
@@ -96,6 +95,7 @@ if INKSCAPE_AVAILABLE:
         add_Bool_argument("debug_face_names",     False,  "Draw face name")
         add_Bool_argument("debug_edge_names",     False,  "Draw face edge names")
         add_Bool_argument("debug_show_kerf",      False,  "Show kerf")
+        add_Bool_argument("show_legend",    False,  "Show legendsudo apt-get install python-lxml")
         
         add_arg("tabsymmetry", type = int, default = TabSymmetry.XY_SYMMETRIC_BIG, help = "Taabbing Types")
         add_arg("style",       type = int, default = LayoutStyle.COMPACT, help = "Layout Style")
@@ -106,86 +106,89 @@ if INKSCAPE_AVAILABLE:
         add_arg("div_h",       type = int, default = 0, help = "Dividers (top-bottom plane)")
         return
 
-    def use_Inkscape_Extension_to_Create_TabbedBox() -> int:
-             
-        class BoxMakerEffect(inkex.Effect):
 
-            def __init__(self):
-                # Call the base class constructor.
-                super().__init__()     
-                # inkex.utils.debug(f"Boxmaker extension - post __init()__")
-                return
+    class BoxMakerEffect(inkex.Effect):
 
-            def add_arguments(self, pars: ArgumentParser) -> None:
-                super().add_arguments(pars)
-                add_arguments_commom(pars)
-                return
+        def __init__(self):
+            # Call the base class constructor.
+            super().__init__()     
+            # inkex.utils.debug(f"Boxmaker extension - post __init()__")
+            return
 
-            def normalize_extension_unit_parameters(self, parms):
-                """ convert original length parameters to numeric values of pixels"""
+        def add_arguments(self, pars: ArgumentParser) -> None:
+            super().add_arguments(pars)
+            add_arguments_effect(pars)
+            return
 
-                # when running from Inkscape Extension instead of via CLI command the
-                # measurements are obtained from a 'float' value with a second param
-                # for the unit ( px | mm | ...) value 
-                #
-                # On the CLI side, there is only a single string param that can be
-                # optionally postfixed with unit type ('px' | 'mm' | ...)
+        def normalize_extension_unit_parameters(self, parms):
+            """ convert original length parameters to numeric values of pixels"""
 
-                def getDimensionParm(value : float) -> UUnitParm:
-                    return get_UUnitParm_from_float(value, parms.unit)
+            # when running from Inkscape Extension instead of via CLI command the
+            # measurements are obtained from a 'float' value with a second param
+            # for the unit ( px | mm | ...) value 
+            #
+            # On the CLI side, there is only a single string param that can be
+            # optionally postfixed with unit type ('px' | 'mm' | ...)
 
-                # Box dimensions share a single 'unit' parm
-                parms.length       = getDimensionParm(parms.length)
-                parms.width        = getDimensionParm(parms.width)
-                parms.height       = getDimensionParm(parms.height)
-                parms.thickness    = getDimensionParm(parms.thickness)
-                parms.tab          = getDimensionParm(parms.tab)
+            def getDimensionParm(value : float) -> UUnitParm:
+                return get_UUnitParm_from_float(value, parms.unit)
 
-                # These dimensions have their owne 'unit' parm
-                parms.kerf         = get_UUnitParm_from_float(parms.kerf, parms.unit_kerf)
-                parms.spacing      = get_UUnitParm_from_float(parms.spacing, parms.unit_spacing)
+            # Box dimensions share a single 'unit' parm
+            parms.length       = getDimensionParm(parms.length)
+            parms.width        = getDimensionParm(parms.width)
+            parms.height       = getDimensionParm(parms.height)
+            parms.tab          = getDimensionParm(parms.tab)
 
-                # these still need to be fixed
-                parms.dimpleheight = get_UUnitParm_from_float(parms.dimpleheight, parms.unit)
-                parms.dimplelength = get_UUnitParm_from_float(parms.dimplelength, parms.unit)
-
-            def effect(self):
-                # Create BoxMakerCore instance and configure it
-                # inkex.utils.debug(f"Boxmaker extension - Effect called")
-
-                core = getBoxMakerCore()
-
-                # inkex.utils.debug(f"Boxmaker extension - Partial initialization")
+            # These dimensions have their owne 'unit' parm
             
-                # Get script's option values and transfer to core
-                core.parms = self.options
-                normalize_parameters(core.parms)
-                self.normalize_extension_unit_parameters(core.parms)
+            parms.thickness    = get_UUnitParm_from_float(parms.thickness, parms.unit_thickness)
+            parms.kerf         = get_UUnitParm_from_float(parms.kerf, parms.unit_kerf)
+            parms.spacing      = get_UUnitParm_from_float(parms.spacing, parms.unit_spacing)
 
-                # inkex.utils.debug(f"Boxmaker extension - Parameters normalized")
+            # these still need to be fixed
+            parms.dimpleheight = get_UUnitParm_from_float(parms.dimpleheight, parms.unit)
+            parms.dimplelength = get_UUnitParm_from_float(parms.dimplelength, parms.unit)
 
-                # Generate the box using core functionality
+        def effect(self):
+            # Create BoxMakerCore instance and configure it
+            # inkex.utils.debug(f"Boxmaker extension - Effect called")
 
-                _svg = SvgString("")
-                group_start(_svg, "the_box", None)
-                _svg.s += core.generate_SVG_SnippetForBox()
-                group_end(_svg)
-                svg_string_content = _svg.s
-                            
-                inkex.utils.debug(f"Boxmaker extension - generate SVG finished. Size {len(svg_string_content)}")
-                inkex.utils.debug("")
-                # printWarning(f"{svg_string_content[:100]} ... {svg_string_content[-100:]}")
-                # printWarning(f"{svg_string_content[1800:2100]}")
-                # printWarning(f"{svg_string_content[1900:2100]}")
-                # printWarning(f"{svg_string_content[2000:2100]}")
-                                                                                
-                svg_element = etree.fromstring(svg_string_content)
-                current_layer = self.svg.get_current_layer()
-                current_layer.append(svg_element)
-                
-                #inkex.utils.debug(f"Boxmaker extension - svg string added to main file")
+            core = getBoxMakerCore()
+
+            # inkex.utils.debug(f"Boxmaker extension - Partial initialization")
         
+            # Get script's option values and transfer to core
+            core.parms = self.options
+            normalize_parameters(core.parms)
+            self.normalize_extension_unit_parameters(core.parms)
+
+            # inkex.utils.debug(f"Boxmaker extension - Parameters normalized")
+
+            # Generate the box using core functionality
+
+            _svg = SvgString("")
+            group_start(_svg, "theCore", None)
+            _svg.s += core.generate_SVG_SnippetForBox()
+            group_end(_svg)
+            svg_string_content = _svg.s
+                        
+            # inkex.utils.debug(f"Boxmaker extension - generate SVG finished. Size {len(svg_string_content)}")
+            # inkex.utils.debug("")
+            # printWarning(f"{svg_string_content[:100]} ... {svg_string_content[-100:]}")
+            # printWarning(f"{svg_string_content[1800:2100]}")
+            # printWarning(f"{svg_string_content[1900:2100]}")
+            # printWarning(f"{svg_string_content[2000:2100]}")
+                                                                            
+            svg_element = etree.fromstring(svg_string_content)
+            current_layer = self.svg.get_current_layer()
+            current_layer.append(svg_element)
+            
+            # inkex.utils.debug(f"Boxmaker extension - svg string added to main file")
+        
+    def use_Inkscape_Extension_to_Create_TabbedBox() -> int:
+                                  
         def handleParameterError(exceptionType : str, e : str, tip : str = ""):
+
             err = f"❌  {exceptionType} Error: {e}"
             if (len(tip) > 0):
                 err += "\n  💡 Tip: " + tip
@@ -231,4 +234,4 @@ if INKSCAPE_AVAILABLE:
         else:
             return 1  
 
-        return 1                                                              
+        return 1
