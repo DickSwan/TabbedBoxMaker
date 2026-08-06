@@ -318,6 +318,9 @@ class Extents:
 
     def width(self) -> float:
         return self.bottom - self.top
+
+    def get_str(self) -> str:
+        return  f"{self.left}, {self.top},    {self.right}, {self.bottom}"
     
 def merge_sub_extent(original: Extents, sub: Extents):
 
@@ -763,10 +766,10 @@ class PolygonBlock(BlockWithSubBlocks):
         return extents
 
         
-def _draw_text_string(text : str, transform : Transform, x : float, y : float, angle: float, 
+def _draw_text_string(text : str, style : PathStyles, transform : Transform, x : float, y : float, angle: float, 
                         font_size: float = 14, dominant_baseline: str = "middle") -> TextBlock:
     """Draw text string at X, Y"""
 
-    text_block = TextBlock(PathStyles.TEXT, x, y, angle, text, font_size, dominant_baseline, "middle", None, None)
+    text_block = TextBlock(style, x, y, angle, text, font_size, dominant_baseline, "middle", None, None)
     return text_block
 

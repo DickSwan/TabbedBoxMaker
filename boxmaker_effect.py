@@ -162,6 +162,17 @@ if INKSCAPE_AVAILABLE:
             normalize_parameters(core.parms)
             self.normalize_extension_unit_parameters(core.parms)
 
+            # inkex.utils.debug(f"self.options:\n    {str(self.options)}\n")
+            # inkex.utils.debug(f"core.parms:\n     {str(core.parms)}\n")
+
+            # inkex.utils.debug(f"self.options: L x W x H    {str(self.options.length)} x {str(self.options.width)} x {str(self.options.height)}\n")
+            # inkex.utils.debug(f"core.parms: L x W x H    {str(core.parms.length)} x {str(core.parms.width)} x {str(core.parms.height)}\n")
+
+            # inkex.utils.debug(f"self.options: L x W x H    {str(self.options.length.px())} x {str(self.options.width.px())} x {str(self.options.height.px())}\n")
+            # inkex.utils.debug(f"core.parms: L x W x H    {str(core.parms.length.px())} x {str(core.parms.width.px())} x {str(core.parms.height.px())}\n")
+
+
+
             # inkex.utils.debug(f"Boxmaker extension - Parameters normalized")
 
             # Generate the box using core functionality

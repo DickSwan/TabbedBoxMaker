@@ -5,6 +5,7 @@ from __future__ import annotations
 # other imports or code come afterwards
 from email import parser
 from typing import Final, List, Any, Tuple
+from types import NoneType
 
 #! /usr/bin/env python -t
 
@@ -122,7 +123,35 @@ def convert_to_universal_units_for_CLI(parms):
     except ConversionError as e:
         pass
     return
-    
+
+def normalize_special_CLI_parameters(parms):
+
+
+    # some parameters are declared differently between CLI syntax and inx syntax
+    #
+    # for example:
+    # 1) inx file has 6 checkboxes for boolean flags indicating for each of the
+    #    six faces is visible.
+    #
+    #    CLI format is six 'argparse.BooleanOptionalAction' parameters.
+    #       --front      indicates 'front' face is visible
+    #       --no-front   indicates it is invisible
+    #
+    #2) inx has checkbox for 'dogbone'
+    # 
+    #   CLI has two parameters '--CNC' and '--laser' boe to set the flag
+
+    # assert hasattr(parms, "front"), "'front' is undefined CLI parameter. S/W error"
+    # assert parms.front,   "'front' is not true. S/W error"
+    # assert hasattr(parms, "back"),  "'back' is undefined CLI parameter. S/W error"
+    if hasattr(parms, "CNC") and parms.CNC:
+        parms.dogbone = True
+    elif hasattr(parms, "laser") and parms.laser:
+        parms.dogbone = False
+    elif not hasattr(parms, "dogbone"): 
+        parms.dogbone = False # default if neither specified
+    return
+
 def normalize_parameters(parms):
     """convert symbolic names to numeric values"""
 
@@ -244,12 +273,13 @@ def add_parser_arguments_CLI(parser : argparse.ArgumentParser, cli_list : list[s
         add_arg("div_w",        type = int, default = 0, help = "Dividers (front-back plane)")
         add_arg("div_h",        type = int, default = 0, help = "Dividers (top-bottom plane)")
 
-        add_arg("front",  action=argparse.BooleanOptionalAction,  help="Open Face (front)")
-        add_arg("back",   action=argparse.BooleanOptionalAction,  help="Open Face (back)")
-        add_arg("left",   action=argparse.BooleanOptionalAction,  help="Open Face (left)")
-        add_arg("right",  action=argparse.BooleanOptionalAction,  help="Open Face (right)")
-        add_arg("top",    action=argparse.BooleanOptionalAction,  help="Open Face (top)")
-        add_arg("bottom", action=argparse.BooleanOptionalAction,  help="Open Face (bottom)")
+        # Flags for which faces are visible. Parms are '--front' or '__no-front'
+        add_arg("front",  action=argparse.BooleanOptionalAction,  default = True,  help="Visible Face (front)")
+        add_arg("back",   action=argparse.BooleanOptionalAction,  default = True,  help="Visible Face (back)")
+        add_arg("left",   action=argparse.BooleanOptionalAction,  default = True,  help="Visible Face (left)")
+        add_arg("right",  action=argparse.BooleanOptionalAction,  default = True,  help="Visible Face (right)")
+        add_arg("top",    action=argparse.BooleanOptionalAction,  default = False, help="Visible Face (top)")
+        add_arg("bottom", action=argparse.BooleanOptionalAction,  default = True,  help="Visible Face (bottom)")
         
         add_arg("divideredges",   action='store_true',  help="Divider holes on edges")
         
@@ -261,13 +291,13 @@ def add_parser_arguments_CLI(parser : argparse.ArgumentParser, cli_list : list[s
         group.add_argument(cmdPrefix + 'laser', action='store_true', help = "Cut with laser (no dogbones)")
 
         add_arg("debug_zero_spacing",   action='store_true',  help="Use zero spacing between faces")
-        add_arg("debug_face_fill",      action='store_true',  help="Backgroumd Fill of face names")
+        add_arg("debug_face_fill",      action='store_true',  help="Backgroumd Fill of face")
         add_arg("debug_face_outline",   action='store_true',  help="Draw rectangular face outline")
         add_arg("debug_divider_outline",action='store_true',  help="Draw Divider outlines")
         add_arg("debug_face_names",     action='store_true',  help="Draw face names")
         add_arg("debug_edge_names",     action='store_true',  help="Draw face edge names")
         add_arg("debug_show_kerf",      action='store_true',  help="Show kerf")
-        add_arg("show_legend",    action='store_true',  help="Show legend")
+        add_arg("show_legend",          action='store_true',  help="Show legend")
         return
     
     addParameters()
@@ -296,13 +326,7 @@ def add_parser_arguments_CLI(parser : argparse.ArgumentParser, cli_list : list[s
     finally:
         pass 
 
-    if hasattr(args, "CNC") and args.CNC:
-        args.dogbone = True
-    elif hasattr(args, "laser") and args.laser:
-        args.dogbone = False
-    elif not hasattr(args, "dogbone"): 
-        args.dogbone = False # default if neither specified
-
+    normalize_special_CLI_parameters(args)
     normalize_parameters(args)
     convert_to_universal_units_for_CLI(args)  
     return args
@@ -388,25 +412,23 @@ def validate_dimensions(parms) -> None:
 
     # Tab to thickness ratio validation (tabs can be thinner but become weak)
 
-    min_tab_for_thickness = scaled(parms.thickness, MIN_TAB_TO_THICKNESS_RATIO)
-    recommended_min_tab = scaled(parms.thickness, RECOMMENDED_MIN_TAB_TO_THICKNESS_RATIO)
-    recommended_max_tab = scaled(parms.thickness, RECOMMENDED_MAX_TAB_TO_THICKNESS_RATIO)
+    tab_thickness_ratio = parms.tab.px() / parms.thickness.px()
     absolute_max_tab = scaled(parms.thickness, MAX_TAB_TO_THICKNESS_RATIO)
 
-    if parms.tab.px() < min_tab_for_thickness.px():
+    if tab_thickness_ratio < MIN_TAB_TO_THICKNESS_RATIO:
         e = (
             f"Tab width '{parms.tab}' is too small. "
-            f"Minimum is '{min_tab_for_thickness}' "
-            f"(thickness({parms.thickness}) × {MIN_TAB_TO_THICKNESS_RATIO}). "
+            f"Tab / Thickness ratio of {tab_thickness_ratio} must be above {MIN_TAB_TO_THICKNESS_RATIO}). "
             f"Tabs thinner than this become very weak."
         )
         raise TabSizeError(e)
 
     # Issue warning for weak tabs (but don't fail)
-    if parms.tab.px() < recommended_min_tab.px() :
+    if tab_thickness_ratio < RECOMMENDED_MIN_TAB_TO_THICKNESS_RATIO:
         printWarning(
-            f"Tab width '{parms.tab}' is less than recommended minimum of "
-            f"'{recommended_min_tab}'. Tabs may be weak."
+            f"Tab width {parms.tab} is too small. "
+            f"Tab / Thickness ratio of {tab_thickness_ratio} is below recommended value of "
+            f"{RECOMMENDED_MIN_TAB_TO_THICKNESS_RATIO}). "
         )
 
     # fixed bug where height was not checked. And incorrectly used 'min' instead of 'max'
@@ -423,10 +445,10 @@ def validate_dimensions(parms) -> None:
             )
 
     # Issue warning for unusually large tabs (but allow them for big boxes)
-    if parms.tab.px() > recommended_max_tab.px() and parms.tab.px() <= absolute_max_tab.px():
+    if tab_thickness_ratio > RECOMMENDED_MAX_TAB_TO_THICKNESS_RATIO and tab_thickness_ratio <= MAX_TAB_TO_THICKNESS_RATIO:
         printWarning(
             f"Large tab width '{parms.tab}' is "
-            f"{(parms.tab.px() / parms.thickness.px()):.1f} x thickness ({parms.thickness}). "
+            f"{(tab_thickness_ratio):.1f} x thickness ({parms.thickness}). "
             f"This is fine for large boxes but may be excessive for smaller ones."  
         )
     
@@ -578,7 +600,7 @@ class BoxMakerCore:
                 _width (float): The width dimension of the face.
                 _is_divider (bool): Flag indicating whether this face is a divider.
                 corners (Corners): Object managing the corner properties of this face.
-                _face_elements (FaceElements): Object managing the elements contained within this face.
+                _face_elements (FaceElement): Object managing the elements contained within this face.
             """
 
             self.name = name
@@ -592,7 +614,7 @@ class BoxMakerCore:
             self._width = 0
             self._is_divider = False
             self.corners = Corners()
-            self._face_elements = FaceElements(self.the_core)
+            self._face_elements = FaceElement(self.the_core)
             return
     
         def get_start_corner(self, other: BoxMakerCore.BoxFace) -> Corner:
@@ -668,7 +690,7 @@ class BoxMakerCore:
         def place_face_at(self, _svg : SvgString, x_pos: float , y_pos : float, angle : float, shx : float = 0.0 , shy : float = 0.0) -> tuple[float, float]:
             """place the face at specified location in the generated SVG"""
             
-            # self._face_elements = FaceElements(self.the_core)
+            # self._face_elements = FaceElement(self.the_core)
             self.initialize_position_to_origin()
 
             if False:
@@ -678,10 +700,12 @@ class BoxMakerCore:
 
             # print(f"Transform  to {formatNumeric(0)}, {formatNumeric(0)}, angle {angle}")
             self.build_face_at_origin()
+
             
             extents = self.get_face_bounding_box_after_rotation_and_skew(angle, shx, shy)
             width  = extents.length()
             height = extents.width()
+            # sys.stderr.write(f"Place Face Rect 1: {self.name} width: {width} height: {height} :::: {extents.get_str()}\n")
      
             self._rotation = angle
             self._face_elements.elements.skew(shx, shy)
@@ -692,13 +716,16 @@ class BoxMakerCore:
             assert (height >= 0), f"Face '{self.name}' height '{to_Uunit_Value(height, self.the_core.parms.unit)}' must be non-negative"
 
             sub_extents = self._face_elements.elements.get_bounding_box()
+            # sys.stderr.write(f"Place Face Subs: {self.name} width: {sub_extents.width()} height: {sub_extents.length()} :::: {extents.get_str()}\n")
             # try:
             #     assert(block_right - block_left)  == (max_x - min_x), f"Face '{self.name}' length '{formatNumeric(block_right  - block_left)}' != calculated '{formatNumeric(max_x - min_x)}'"
             #     assert(block_bottom - block_top)  == (max_y - min_y), f"Face '{self.name}' width  '{formatNumeric(block_bottom - block_top)}'  != calculated '{formatNumeric(max_y - min_y)}'"
             # except AssertionError as e:
             #     print(e)
                 
-            merge_sub_extent(extents, sub_extents)
+            # merge_sub_extent(extents, sub_extents)
+            # 
+            # sys.stderr.write(f"Place Face Mrge: {self.name} width: {extents.width()} height: {extents.length()} :::: {extents.get_str()}\n")
             
             self.generate_svg_string(_svg)
             spacing = self.the_core.get_space_between_faces()
@@ -715,9 +742,9 @@ class BoxMakerCore:
             self._face_elements.draw_face_one_edge(transform, self.name, adjacent_face, horiz, is_divider, side_length, side_width, numb_of_dividers, left_corner, right_corner, divider_left_corner)
             if self.the_core.parms.debug_edge_names:
                 if adjacent_face.has_face:
-                    temp = adjacent_face.name + "(Visible)"
+                    temp = adjacent_face.name
                 else:
-                    temp = adjacent_face.name + "(invisible)"
+                    temp = adjacent_face.name + " (invisible)"
                 self._face_elements._draw_face_edge_name(temp, transform, side_length, angle_edge, self.the_core.parms.thickness.px())
             return
         
@@ -882,6 +909,13 @@ class BoxMakerCore:
             right  = left + self._length
             bottom = top + self._width
 
+            if not self.has_face:
+                # The face is invisible
+                self._face_elements.draw_filled_face_rect_outline(self._length, self._width)  
+                temp = self.name + "(invisible)"
+                self._face_elements._draw_face_name(temp, PathStyles.INVISIBLE, Transform(0, 0, 0), (left + right) / 2, (top + bottom) / 2, 0)   
+                return 
+            
             if self.the_core.parms.debug_face_outline or True:
                 # Draw outline of face.
                 # Used for debugging. First item drawn so it can be over-written by actual shape
@@ -890,10 +924,10 @@ class BoxMakerCore:
 
             if (self.the_core.parms.debug_face_names):
                 if self.has_face:
-                    temp = self.name + "(Visible)"
+                    style = PathStyles.TEXT
                 else:
-                    temp = self.name + "(invisible)"
-                self._face_elements._draw_face_name(temp, Transform(0, 0, 0), (left + right) / 2, (top + bottom) / 2, 0)            
+                    style = PathStyles.INVISIBLE
+                self._face_elements._draw_face_name(self.name, style, Transform(0, 0, 0), (left + right) / 2, (top + bottom) / 2, 0)            
 
             # draw the four side of the face. 
 
@@ -927,7 +961,7 @@ class BoxMakerCore:
             
             group_start(_svg, self.name, optionalStyleStr)
 
-            if self.the_core.parms.debug_face_outline:
+            if (not self.has_face) or self.the_core.parms.debug_face_outline:
                 # draw a unfilled rectangle around the face                      
                 self._face_elements.elements.face_rect_points.generate_svg_string(_svg)
                 
@@ -1065,6 +1099,8 @@ class BoxMakerCore:
         validate_dimensions(self.parms)
         svg_string_content = self.generate_box()
 
+        # sys.stderr.write(f"After Box Gen: L x W x H    {str(self.parms.length.px())} x {str(self.parms.width.px())} x {str(self.parms.height.px())}\n")
+                   
         # Write to file
         if (isinstance(self.parms.output, str) and (len(self.parms.output) > 0)):
             with open(self.parms.output, "w") as f:
@@ -1307,7 +1343,7 @@ class BoxMakerCore:
         def draw_text(text: str, _cy : float, font_size : float, alignment : str = "middle") -> float:
             angle = 0
             _cy += font_size * 0.5 # Center of line
-            text_block = _draw_text_string(text, transform, cx, cy, angle, font_size, alignment) 
+            text_block = _draw_text_string(text, PathStyles.TEXT, transform, cx, cy, angle, font_size, alignment) 
             legend.append_block(transform, text_block)
             return _cy + font_size * 0.75 # leave 0.25 space below line
             
@@ -1355,12 +1391,15 @@ class BoxMakerCore:
             X = self.parms.length.px()
             Y = self.parms.width.px()
             H = self.parms.height.px()
-
+            # sys.stderr.write(f"generate_box 1 L x W x H    {str(self.parms.length.px())} x {str(self.parms.width.px())} x {str(self.parms.height.px())}\n")
+ 
             if (self.parms.inside):  # if inside dimension selected correct values to outside dimension
                 X += self.parms.thickness.px() * 2
                 Y += self.parms.thickness.px() * 2
                 H += self.parms.thickness.px() * 2 
 
+            # sys.stderr.write(f"generate_box 2 L x W x H    {X} x {Y} x {H}\n")
+ 
             # Determine which faces the box has based on the box type
             hasTop    = self.parms.top
             hasBottom = self.parms.bottom
@@ -1586,7 +1625,7 @@ from SVG_Drawing_Utilities import (SVG_Point, formatNumeric, Transform, GroupBlo
 from boxmaker_core import _draw_text_string
 from typing import List
 
-class Elements():
+class Element():
 
     def __init__(self):
         self.edge_points = PolygonBlock(PathStyles.EDGE_LINES)
@@ -1627,7 +1666,7 @@ class Elements():
                 merge_sub_extent(extents, sub_extents)
         return extents
 
-class FaceElements:
+class FaceElement:
     """
     Class for holding the SVG elements for a single that contain a list of points
 
@@ -1639,7 +1678,7 @@ class FaceElements:
            
     def __init__(self, theCore):
         super().__init__()
-        self.elements = Elements()
+        self.elements = Element()
         self.theCore = theCore
         return            
   
@@ -1649,14 +1688,14 @@ class FaceElements:
         cx = side_length / 2
         font_size = 14
         cy = 10 + material_thickness + font_size / 2 # position below the face edge slots
-        text_block = _draw_text_string(text, transform , cx, cy, angle, font_size) 
+        text_block = _draw_text_string(text,  PathStyles.TEXT, transform , cx, cy, angle, font_size) 
         self.elements.blocks.append_block(transform, text_block)
         return
         
-    def _draw_face_name(self, text : str, transform : Transform, cx : float, cy : float, angle : float):
+    def _draw_face_name(self, text : str, style: PathStyles, transform : Transform, cx : float, cy : float, angle : float):
         """Draws the face name in the center of the face"""
 
-        text_block = _draw_text_string(text, transform, cx, cy, angle, 30) 
+        text_block = _draw_text_string(text, style, transform, cx, cy, angle, 30) 
         self.elements.blocks.append_block(transform, text_block)
         return
         

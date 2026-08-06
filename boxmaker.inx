@@ -58,7 +58,7 @@
 									<param name="div_h" type="int" min="0" max="20" _gui-text="Top / Bottom Planes" gui-description="Number of dividers (top-bottom face)">0</param>
 								</hbox>
 
-								<label appearance="header">Faces:</label>
+								<label appearance="header">Visible Faces:</label>
 								<hbox>
 									<vbox>
 										<param name="top" type="bool" indent="0" gui-text="Top">False</param>
@@ -83,8 +83,8 @@
 
 					<hbox>
 						<spacer size="expand" />
-						<param name="thickness" type="float" precision="3" min="0.0" max="10000.0" _gui-text="Material Thickness" gui-description="Set the material thickness">3</param>
-						<param name="unit_thickness" type="optiongroup" appearance="combo" _gui-text=" " gui-description="Set the units for the material">
+						<param name="thickness" type="float" precision="3" min="0.0" max="10000.0" _gui-text="Thickness" gui-description="Set the material thickness">3</param>
+						<param name="unit_thickness" type="optiongroup" appearance="combo" _gui-text="" gui-description="Set the units for the material">
 							<option value="cm">cm</option>
 							<option value="in">in</option>
 							<option value="mm" default="true">mm</option>
@@ -93,8 +93,8 @@
 					</hbox>
 					<hbox>
 						<spacer size="expand" />
-						<param name="kerf" type="float" precision="3" min="0.0" max="10000.0" _gui-text="Kerf (cut width)" gui-description="Set the width of the kerf">0.1</param>
-						<param name="unit_kerf" type="optiongroup" appearance="combo" _gui-text=" " gui-description="Set the units for the kerf width">
+						<param name="kerf" type="float" precision="3" min="0.0" max="1000.0" _gui-text="Kerf"  gui-description="Set the cut width of the kerf">0.1</param>
+						<param name="unit_kerf" type="optiongroup" appearance="combo" _gui-text="" gui-description="Set the units for the kerf width">
 							<option value="cm">cm</option>
 							<option value="in">in</option>
 							<option value="mm" default="true">mm</option>

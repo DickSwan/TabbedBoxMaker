@@ -290,6 +290,7 @@ class PathStyles(IntEnum):
     KERF = 8
     FILLED = 9
     NULL = 10
+    INVISIBLE = 11 # For invisible faces. Draw name with GRAY color
 
 _style_strings = [""] * 15 # hopefully we'll never need more than 15 styles, but this is a safe upper bound
     
@@ -303,7 +304,8 @@ _styles = (
     (PathStyles.DEBUG_1,     ('purple',     '2px',          'lightgreen',    0.1)),
     (PathStyles.DEBUG_2,     ('green',      '2px',          'lightblue',     0.1)),
     (PathStyles.KERF,        ('green',      None,           'lightblue',     0.5)),
-    (PathStyles.FILLED,      ('purple',     '1px',         'palegray',      0.4))
+    (PathStyles.FILLED,      ('purple',     '1px',          'palegray',      0.4)),
+    (PathStyles.INVISIBLE,   ('lightgray',  '1px',          'lightgray',     0.4)), # Text color for non-existant faces
     )
 
 def calculate_one_style(type_key : PathStyles, kerf : float | None) -> str:

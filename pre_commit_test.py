@@ -7,6 +7,7 @@ Run this before committing to catch issues early
 import sys
 import subprocess
 from pathlib import Path
+
 from cli_examples import run_CLI_examples, run_with_help_parameter
 
 try:
@@ -21,10 +22,10 @@ def check_file_exists(file_path, description):
     """Check if a file exists"""
     if Path(file_path).exists():
         size = Path(file_path).stat().st_size
-        print(f"✅ {description} - EXISTS ({size} bytes)")
+        # print(f"✅ {description} - EXISTS ({size} bytes)")
         return True
     else:
-        print(f"❌ {description} - MISSING")
+        # print(f"❌ {description} - MISSING")
         return False
 
 def validate_svg_file(file_path):
@@ -85,7 +86,6 @@ def main() -> int:
         "boxmaker_constants.py", 
         "boxmaker_core.py", 
         "boxmaker_exceptions.py", 
-        "boxmaker_face_edge.py", 
         "SVG_Drawing_Utilities.py", 
         "boxmaker.py", 
         "cli_examples.py",
@@ -110,19 +110,24 @@ def main() -> int:
     total_tests += 1
     inx_files = []
     
-    # Collect all generated SVG files
+    # Collect all .inx files
     inx_files.extend(Path().glob("*.inx"))
-    
-    inx_syntax_ok = True
-    for file in inx_files:
-        if not run_command( f"'.inx' file syntax check: {file}", f"python -m inkex.tester.test_inx_file {file}"):
-            inx_syntax_ok = False
 
-    if inx_syntax_ok:
-        success_count += 1
-        print("✅ All Extension '.inx' files have valid syntax")
+    tester_fname = "inkex.tester.test_inx_file"
+    if check_file_exists(tester_fname, f"Check availaability of '{tester_fname}' module"):
+        inx_syntax_ok = True
+        for file in inx_files:
+            if not run_command( f"'.inx' file syntax check: {file}", f"python -m inkex.tester.test_inx_file {file}"):
+                inx_syntax_ok = False
+
+        if inx_syntax_ok:
+            success_count += 1
+            print("✅ All Extension '.inx' files have valid syntax")
+        else:
+            print("❌ Some Extension '.inx' have syntax errors")
     else:
-        print("❌ Some Extension '.inx' have syntax errors")
+        print(f"   ⚠️ File '{tester_fname}' not found. Can't check '*.inx' file syntax")
+        print("❌ Could not verify syntax of 'inx' files")
     print("")
 
 
@@ -156,7 +161,7 @@ def main() -> int:
     if run_command("Core test suite", "python test_boxmaker.py"):
         success_count += 1
     
-    if (False):
+    if (False):  # Disable for now. It simply calls 'boxmaker --help' to generate wau too much output 
 
         # Test 4: Verify that parameter "boxmaker --help" works
 
@@ -173,15 +178,16 @@ def main() -> int:
     # Test 6: Basic CLI functionality
 
     total_tests += 1
-    if run_command("Basic CLI test", "python boxmaker.py --unit mm --length 100 --width 80 --height 50 "
+    print("\n")
+    if run_command("Test CLI parameter calling", "python boxmaker.py --unit mm --length 100 --width 80 --height 50 "
                 "--thickness 3 --tab 12 --output test_precommit.svg"):
         if check_file_exists("test_precommit.svg", "CLI output file"):
             if validate_svg_file("test_precommit.svg"):
                 success_count += 1
-                print("✅ CLI generates valid SVG")
-                success_count += 1
+                # print("     ✅ CLI generates valid SVG")
             else:
-                print("❌ CLI generated invalid SVG")
+                # print("     ❌ CLI generated invalid SVG")
+                pass
         else:
             print("❌ CLI did not generate SVG output file")
     
