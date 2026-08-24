@@ -47,7 +47,7 @@ python boxmaker.py --unit mm --length 100 --width 80 --height 50 --thickness 3 -
 python boxmaker.py --unit mm --length 100 --width 80 --height 50 --thickness 3 --CNC --output cnc_box.svg
 
 # Box /w dividers (2 length, 1 width)
-python boxmaker.py --unit mm --length 120 --width 100 --height 60 --div_l 2 --div_w 1 --output box_with_dividers.svg
+python boxmaker.py --unit mm --length 120 --width 100 --height 60 --div_front 2 --div_side 1 --output box_with_dividers.svg
 
 # Thick material (6mm plywood)
 python boxmaker.py --unit mm --length 150 --width 100 --height 75 --thickness 6 --kerf 0.2 --tab 25 --output thick_box.svg
@@ -66,8 +66,8 @@ python boxmaker.py --unit mm --length 100 --width 80 --height 50 --thickness 3 -
 --tab FLOAT         Tab width (mm)
 --style {1,2,3}     Layout style (1=diagramatic, 2=3-piece, 3=compact)
 --dogbone           Tab type (False=laser, True=CNC/dogbone)
---div_l INT         Dividers along length
---div_w INT         Dividers along width
+--div_front INT         Dividers along length
+--div_side INT         Dividers along width
 --inside            Dimensions are inside measurements
 --output FILE       Output SVG file
 ```

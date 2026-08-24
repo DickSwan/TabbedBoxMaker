@@ -7,77 +7,76 @@
 		<page name="main" gui-text="Dimensions">
 			<hbox>
 				<vbox>
+					<label appearance="header">Box Dimensions</label>
 					<hbox>
-						<hbox>
-							<vbox>
-								<label appearance="header">Box Dimensions</label>
-								<hbox>
-									<spacer size="expand" />
-									<param name="unit" type="optiongroup" appearance="combo" _gui-text="Unit" gui-description="Set the units for the box dimensions">
-										<option value="cm">cm</option>
-										<option value="in">in</option>
-										<option value="mm" default="true">mm</option>
-										<option value="px">px</option>
-									</param>
-								</hbox>
-
-								<hbox>
-									<spacer size="expand" />
-									<param name="length" type="float" precision="3" min="0.0" max="10000.0" _gui-text="Length" gui-description="Set the length of the box">180</param>
-								</hbox>
-								<hbox>
-									<spacer size="expand" />
-									<param name="width" type="float" precision="3" min="0.0" max="10000.0" _gui-text="Width  " gui-description="Set the width of the box">240</param>
-								</hbox>
-								<hbox>
-									<spacer size="expand" />
-									<param name="height" type="float" precision="3" min="0.0" max="10000.0" _gui-text="Height " gui-description="Set the height of the box">100</param>
-								</hbox>
-								<hbox>
-									<spacer size="expand" />
-									<param name="tab" type="float" precision="2" min="0.0" max="10000.0" _gui-text="Tab /Slot Width" gui-description="Set the minimum or preferred width of the tabs">6.0mm</param>
-								</hbox>
-
-								<param name="inside" type="bool" indent="1" _gui-text="Use Inside dimensions" gui-description="Flag indicates whether to use inside or outside dimensions">False</param>
-							</vbox>
-							<separator />
-							<spacer size="expand" />
-							<separator />
-							<vbox>
-								<label appearance="header">Number of Dividers:</label>
-								<hbox>
-									<spacer size="expand" />
-									<param name="div_l" type="int" min="0" max="20" _gui-text="Left / Right Planes" gui-description="Number of dividers (left-right face)">2</param>
-								</hbox>
-								<hbox>
-									<spacer size="expand" />
-									<param name="div_w" type="int" min="0" max="20" _gui-text="Front / Back Planes" gui-description="Number of dividers (front-back face)">1</param>
-								</hbox>
-								<hbox>
-									<spacer size="expand" />
-									<param name="div_h" type="int" min="0" max="20" _gui-text="Top / Bottom Planes" gui-description="Number of dividers (top-bottom face)">0</param>
-								</hbox>
-
-								<label appearance="header">Visible Faces:</label>
-								<hbox>
-									<vbox>
-										<param name="top" type="bool" indent="0" gui-text="Top">False</param>
-										<param name="bottom" type="bool" indent="0" gui-text="Bottom">True</param>
-									</vbox>
-									<vbox>
-										<param name="left" type="bool" indent="0" gui-text="Left">True</param>
-										<param name="right" type="bool" indent="0" gui-text="Right">True</param>
-									</vbox>
-									<vbox>
-										<param name="front" type="bool" indent="0" gui-text="Front">True</param>
-										<param name="back" type="bool" indent="0" gui-text="Back">True</param>
-									</vbox>
-								</hbox>
-							</vbox>
-
-
-						</hbox>
+						<spacer size="expand" />
+						<param name="unit" type="optiongroup" appearance="combo" _gui-text="Unit" gui-description="Set the units for the box dimensions">
+							<option value="cm">cm</option>
+							<option value="in">in</option>
+							<option value="mm" default="true">mm</option>
+							<option value="px">px</option>
+						</param>
 					</hbox>
+
+					<hbox>
+						<spacer size="expand" />
+						<param name="length" type="float" precision="3" min="0.0" max="10000.0" _gui-text="Length" gui-description="Set the length of the box">180</param>
+					</hbox>
+					<hbox>
+						<spacer size="expand" />
+						<param name="width" type="float" precision="3" min="0.0" max="10000.0" _gui-text="Width  " gui-description="Set the width of the box">240</param>
+					</hbox>
+					<hbox>
+						<spacer size="expand" />
+						<param name="height" type="float" precision="3" min="0.0" max="10000.0" _gui-text="Height " gui-description="Set the height of the box">100</param>
+					</hbox>
+					<hbox>
+						<spacer size="expand" />
+						<param name="tab" type="float" precision="2" min="0.0" max="10000.0" _gui-text="Tab /Slot Width" gui-description="Set the minimum or preferred width of the tabs">6.0mm</param>
+					</hbox>
+
+					<param name="inside" type="bool" indent="1" _gui-text="Use Inside dimensions" gui-description="Flag indicates whether to use inside or outside dimensions">False</param>
+				</vbox>
+				<separator />
+				<spacer size="expand" />
+				<separator />
+				<vbox>
+					<label appearance="header">Number of Dividers:</label>
+					<hbox>
+						<spacer size="expand" />
+						<param name="div_side" type="int" min="0" max="20" _gui-text="Left / Right Planes" gui-description="Number of dividers (left-right face)">2</param>
+					</hbox>
+					<hbox>
+						<spacer size="expand" />
+						<param name="div_front" type="int" min="0" max="20" _gui-text="Front / Back Planes" gui-description="Number of dividers (front-back face)">1</param>
+					</hbox>
+					<hbox>
+						<spacer size="expand" />
+						<param name="div_top" type="int" min="0" max="20" _gui-text="Top / Bottom Planes" gui-description="Number of dividers (top-bottom face)">0</param>
+					</hbox>
+				</vbox>
+			</hbox>
+
+			<hbox>
+				<vbox>
+					<label appearance="header">Visible Faces:</label>
+					<hbox>
+						<vbox>
+							<param name="top" type="bool" indent="0" gui-text="Top">False</param>
+							<param name="bottom" type="bool" indent="0" gui-text="Bottom">True</param>
+						</vbox>
+						<vbox>
+							<param name="left" type="bool" indent="0" gui-text="Left">True</param>
+							<param name="right" type="bool" indent="0" gui-text="Right">True</param>
+						</vbox>
+						<vbox>
+							<param name="front" type="bool" indent="0" gui-text="Front">True</param>
+							<param name="back" type="bool" indent="0" gui-text="Back">True</param>
+						</vbox>
+					</hbox>
+				</vbox>
+
+				<vbox>
 					<separator />
 					<label appearance="header">Material:</label>
 
@@ -93,7 +92,7 @@
 					</hbox>
 					<hbox>
 						<spacer size="expand" />
-						<param name="kerf" type="float" precision="3" min="0.0" max="1000.0" _gui-text="Kerf"  gui-description="Set the cut width of the kerf">0.1</param>
+						<param name="kerf" type="float" precision="3" min="0.0" max="1000.0" _gui-text="Kerf" gui-description="Set the cut width of the kerf">0.1</param>
 						<param name="unit_kerf" type="optiongroup" appearance="combo" _gui-text="" gui-description="Set the units for the kerf width">
 							<option value="cm">cm</option>
 							<option value="in">in</option>
@@ -102,10 +101,11 @@
 						</param>
 					</hbox>
 				</vbox>
-				<!-- <vbox>
+			</hbox>
+			<!-- <vbox>
 					<spacer size="expand" />
 				</vbox> -->
-			</hbox>
+
 		</page>
 		<page name="Appearance" gui-text="Appearance">
 			<hbox>
@@ -171,13 +171,15 @@
 					<p>Settings on this page</p>
 				]]>
 			</param>
+			
+			<param name="show_kerf" type="bool" indent="1" gui-text="Show kerf">True</param>
+			<param name="show_shape_outline" type="bool" indent="1" gui-text="Show shape outline">True</param>
+			
 			<param name="debug_zero_spacing" type="bool" indent="1" gui-text="Debug: no spacing between face">True</param>
 			<param name="debug_face_fill" type="bool" indent="1" gui-text="Debug: face fill">True</param>
-			<param name="debug_face_outline" type="bool" indent="1" gui-text="Debug: face outlines">True</param>
 			<param name="debug_divider_outline" type="bool" indent="1" gui-text="Debug: Divider outlines">True</param>
 			<param name="debug_face_names" type="bool" indent="1" gui-text="Debug: show face names">True</param>
 			<param name="debug_edge_names" type="bool" indent="1" gui-text="Debug: show face edge names">True</param>
-			<param name="debug_show_kerf" type="bool" indent="1" gui-text="Debug: Show kerf">True</param>
 		</page>
 
 		<page name="Dimples" gui-text="Dimples">

@@ -30,45 +30,6 @@ class TabSymmetry(IntEnum):
     ROTATE_SYMMETRIC = 2
     ANTI_SYMMETRIC = 3   # Deprecated
 
-class CornerType(IntEnum):
-    SLOT = 0
-    TAB  = 1
-    UNKNOWN = 2
-    
-    def get_corner_name(self) -> str: 
-        match  self:
-            case CornerType.TAB: return "TAB"
-            case CornerType.SLOT: return "SLOT"
-            case _: return "UNKN" 
-    
-class Corner():
-    """
-    Contains the "IN" (aka "TAB_END" or FALSE) or "OUT" (aka "TAB_STRT" or TRUE) orientation for horizontal and vertical corner or a face"
-    """
-    def __init__(self, vert : CornerType, horiz : CornerType) -> None:
-        self.vert = vert
-        self.horiz = horiz
-
-    def flip(self):
-        return Corner(self.horiz, self.vert)
-
-    def get_corner_string(self) -> str:
-        if self.vert == CornerType.TAB:
-            if self.horiz == CornerType.TAB :     return "TAB_TAB"
-            elif self.horiz == CornerType.SLOT:   return "TAB_SLOT"
-        elif self.vert == CornerType.SLOT:
-            if self.horiz == CornerType.TAB :     return "SLOT_TAB"
-            elif self.horiz == CornerType.SLOT:   return "SLOT_SLOT" 
-        assert False, "S/W Error. Invalid corner type" 
-      
-    
-TAB_TAB   = Corner(CornerType.TAB,  CornerType.TAB)
-TAB_SLOT  = Corner(CornerType.TAB,  CornerType.SLOT)
-SLOT_SLOT = Corner(CornerType.SLOT, CornerType.SLOT)
-SLOT_TAB  = Corner(CornerType.SLOT, CornerType.TAB)
-UNK_UNK   = Corner(CornerType.UNKNOWN, CornerType.UNKNOWN)
-
-
 
 
 # Conversion factors
@@ -299,7 +260,7 @@ _styles = (
     (PathStyles.EDGE_LINES,  ('black',      stroke_width,   'lightblue',     0.5)),
     (PathStyles.TEXT,        ('blue',       '1px',          'blue',          1)),
     (PathStyles.NO_FACE,     ('pink',       stroke_width,   'lightpink',     0.4)),
-    (PathStyles.HOLES,       ('red',        stroke_width,   'white',         1.0)),
+    (PathStyles.HOLES,       ('red',        stroke_width,   'white',         0.5)),
     (PathStyles.OUTLINE,     ('purple',     '1px',          None,            0.4)),
     (PathStyles.DEBUG_1,     ('purple',     '2px',          'lightgreen',    0.1)),
     (PathStyles.DEBUG_2,     ('green',      '2px',          'lightblue',     0.1)),

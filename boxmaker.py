@@ -18,7 +18,6 @@ __version__ = (
 import os
 import sys
 
-
 # Try to import Inkscape modules, fallback gracefully for CLI usage
 
 INKSCAPE_AVAILABLE = True
@@ -34,15 +33,9 @@ import gettext
 _ = lambda x: x  # Simple fallback for translation
 _ = gettext.gettext
 
-#from typing import TextIO, IO
 
-from boxmaker_core import createTabbedBoxFrom_CLI_List, BoxMakerCore
+from boxmaker_core import createTabbedBoxFrom_CLI_List
 
-def log(text: str):
-    if "SCHROFF_LOG" in os.environ:
-        schroff_filename = str(os.environ.get("SCHROFF_LOG"))
-        with open(schroff_filename, "a") as f:
-            f.write(text + "\n")
 
 def main() -> int:
     """Main CLI function"""
@@ -54,7 +47,7 @@ def main() -> int:
     # Simple check: if we have CLI-style arguments, run in CLI mode
     cli_args = [
         "--unit", "--length", "--width", "--height", "--thickness", "--kerf", 
-        "--tab", "--dogbone", "--div_l", "--div_w", "--div_h", "--inside", 
+        "--tab", "--dogbone", "--div_front", "--div_side", "--div_top", "--inside", 
         "--output", "--tabsymmetry", "--divkey", "--divideredges",
         "--fixedSizeTabs", "--spacing", "--dimpleheight", "--dimplelength", "--hairline", 
         "--opentop","--openbottom","--openleft","--openright","--openfront","--openback",
@@ -71,7 +64,7 @@ def main() -> int:
         return use_Inkscape_Extension_to_Create_TabbedBox()
     else:
         result = createTabbedBoxFrom_CLI_List(sys.argv, False)
-        return isinstance(result, BoxMakerCore)
+        return len(result) > 0
 
 if __name__ ==  "__main__":
 

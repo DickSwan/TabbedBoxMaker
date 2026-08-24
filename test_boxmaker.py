@@ -74,15 +74,15 @@ def test_basic_box() -> bool:
         failed = True
     if not test_for_success("Basic Box", "--length 100.0  --width 80.0  --height 50.0  --thickness 3.0  --kerf 0.1  --tab 15.0  --laser"):
         failed = True
-    if not test_for_success("Box with 3 x 1 dividers", "--length 120.0  --width 100.0  --height 60.0  --thickness 3.0  --kerf 0.1  --tab 20.0  --div_l 3  --div_w 1  --laser"):
+    if not test_for_success("Box with 3 x 1 dividers", "--length 120.0  --width 100.0  --height 60.0  --thickness 3.0  --kerf 0.1  --tab 20.0  --div_front 3  --div_side 1  --laser"):
         failed = True
     if not test_for_success("6mm vs 3mm material thickness", "--length 150.0  --width 100.0  --height 75.0  --thickness 6.0  --kerf 0.2  --tab 25.0  --laser"):
         failed = True
 
 
-    if not test_for_success("Box /w dividers",  "--length 200  --width 250  --height 100  --thickness 3  --kerf 0.1  --tab 12  --div_l 3"): 
+    if not test_for_success("Box /w dividers",  "--length 200  --width 250  --height 100  --thickness 3  --kerf 0.1  --tab 12  --div_front 3"): 
         failed = True   
-    if not test_for_success("Thin Tabs", "--length 200  --width 250  --height 100  --thickness 6  --tab 6  --div_l 3"):
+    if not test_for_success("Thin Tabs", "--length 200  --width 250  --height 100  --thickness 6  --tab 6  --div_front 3"):
        failed = True
     if not test_for_success("Large Box with Large Tabs", "--length 600  --width 400  --height 300  --thickness 6  --tab 60"): 
        failed = True
@@ -115,7 +115,7 @@ def test_error_conditions() -> bool:
         failed = True
     
     if check_for_bad_parms_failed("Dividers on all three axis", 
-            "--length 200  --width 250  --height 100  --tab 80  --div_l 0  --div_w 1  --div_h 3 --thickness 3"):
+            "--length 200  --width 250  --height 100  --tab 80  --div_front 0  --div_side 1  --div_top 3 --thickness 3"):
         failed = True
     
     # Test for thick materials -- 3.5cm
@@ -163,7 +163,7 @@ def test_box_layouts() -> bool:
         print("✅ All layout styles passed")
     return True
 
-def createTabbedBoxFrom_CLI_String(cli : str) -> BoxMakerCore:
+def createTabbedBoxFrom_CLI_String(cli : str) -> str:
     return createTabbedBoxFrom_CLI_List(splitCommmandStr(cli), False)
 
 def test_cnc_vs_laser() -> bool:
@@ -172,12 +172,10 @@ def test_cnc_vs_laser() -> bool:
     
     try:
         # Test laser cutting
-        core_laser = createTabbedBoxFrom_CLI_String("--length 100.0 --width 80.0 --height 50.0 --thickness 3.0 --kerf=0.1 --tab=15.0 --laser")
-        result_laser_svg = core_laser.generate_file_svg(False)
+        result_laser_svg = createTabbedBoxFrom_CLI_String("--length 100.0 --width 80.0 --height 50.0 --thickness 3.0 --kerf=0.1 --tab=15.0 --laser")
         
         # Test CNC cutting (dogbone)
-        core_cnc = createTabbedBoxFrom_CLI_String("--length 100.0  --width 80.0 --height 50.0 --thickness 3.0 --tab 15.0  --kerf 2 --CNC")
-        result_cnc_svg = core_cnc.generate_file_svg(False)
+        result_cnc_svg = createTabbedBoxFrom_CLI_String("--length 100.0  --width 80.0 --height 50.0 --thickness 3.0 --tab 15.0  --kerf 2 --CNC")
         
         assert (result_laser_svg is not None) and (len(result_laser_svg) > 0),  "Laser should generate paths"
         assert (result_cnc_svg is not None) and (len(result_cnc_svg) > 0),  "CNC should generate paths"
@@ -215,13 +213,13 @@ def test_save_test_files() -> bool:
             'name':  "box_with_dividers_CNC",
             'cli':  "--unit mm --length  180.0 --width  120.0 --height  80.0 "
                 "--thickness  3.0 --tab  10 "
-                "--div_l  3 --div_w  2 --kerf  2 --CNC"
+                "--div_front  3 --div_side  2 --kerf  2 --CNC"
         },
         {
             'name':  "box_with_dividers_laser",
             'cli':  "--unit mm --length  180.0 --width  120.0 --height  80.0 "
                 "--thickness  3.0 --tab  10 "
-                "--div_l  3 --div_w  2 --kerf  0.1px --laser"
+                "--div_front  3 --div_side  2 --kerf  0.1px --laser"
         },
         {
             'name': "thick_material_box",
@@ -237,8 +235,7 @@ def test_save_test_files() -> bool:
         output_fileName = f"test_results/{fileName}.svg"
         cli_str = f"{cli_str} --output '{output_fileName}'"
         try:   
-            core = createTabbedBoxFrom_CLI_String(cli_str) 
-            core.generate_file_svg(True)         
+            createTabbedBoxFrom_CLI_String(cli_str)          
             print(f"   ✅ Generated: {output_fileName}")
 
         except Exception as e:

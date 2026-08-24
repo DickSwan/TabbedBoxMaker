@@ -42,7 +42,7 @@ python boxmaker.py --length 100 --width 80 --height 50 --thickness 3 --kerf 0.1 
 python boxmaker.py --length 100 --width 80 --height 50 --thickness 3 --CNC --output cnc_box.svg
 
 # Box /w dividers
-python boxmaker.py --length 120 --width 100 --height 60 --div_l 2 --div_w 1 --output box_with_dividers.svg
+python boxmaker.py --length 120 --width 100 --height 60 --div_front 2 --div_side 1 --output box_with_dividers.svg
 
 # Thick material (6mm)
 python boxmaker.py --length 150 --width 100 --height 75 --thickness 6 --kerf 0.2 --tab 25 --output thick_box.svg
@@ -65,9 +65,9 @@ python boxmaker.py --length 150 --width 100 --height 75 --thickness 6 --kerf 0.2
 --open_front        Front face is open
 --open_back         Back face is open
 --dogbone           use dogbone tabs
---div_l INT         Dividers along length
---div_w INT         Dividers along width
---div_h INT         Dividers along height
+--div_front INT         Dividers along length
+--div_side INT         Dividers along width
+--div_top INT         Dividers along height
 --keydiv          Key Dividers (none, walls, Top+Bottom, walls+top+Bottom, ...)
 --inside            Dimensions are inside measurements
 --output FILE       Output SVG file

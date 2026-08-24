@@ -81,7 +81,7 @@ if INKSCAPE_AVAILABLE:
 
         add_arg("hairline",    type = int, default = 0, help = "Display Line Width")
         
-        add_Bool_argument("top",        False, "Is top face open?")
+        add_Bool_argument("top",        False,"Is top face open?")
         add_Bool_argument("bottom",     True, "Is bottom face open?")
         add_Bool_argument("left",       True, "Is left face open?")
         add_Bool_argument("right",      True, "Is right face open?")
@@ -90,29 +90,28 @@ if INKSCAPE_AVAILABLE:
 
         add_Bool_argument("debug_zero_spacing",   False,  "Use zero spacing between faces")
         add_Bool_argument("debug_face_fill",      False,  "Backgroumd Fill of face names")
-        add_Bool_argument("debug_face_outline",   False,  "Draw rectangular face outline")
         add_Bool_argument("debug_divider_outline",False,  "Draw Divider outlines")
         add_Bool_argument("debug_face_names",     False,  "Draw face name")
         add_Bool_argument("debug_edge_names",     False,  "Draw face edge names")
-        add_Bool_argument("debug_show_kerf",      False,  "Show kerf")
-        add_Bool_argument("show_legend",    False,  "Show legendsudo apt-get install python-lxml")
+
+        add_Bool_argument("show_shape_outline",   False,  "Show shape outline")
+        add_Bool_argument("show_kerf",            False,  "Show kerf")
+        add_Bool_argument("show_legend",          False,  "Show legend")
         
         add_arg("tabsymmetry", type = int, default = TabSymmetry.XY_SYMMETRIC_BIG, help = "Taabbing Types")
         add_arg("style",       type = int, default = LayoutStyle.COMPACT, help = "Layout Style")
         add_arg("keydiv",      type = int, default = DividerKeys.ALL, help = "Key divider into sides")      
         
-        add_arg("div_l",       type = int, default = 0, help = "Dividers (left-right plane)")
-        add_arg("div_w",       type = int, default = 0, help = "Dividers (front-back plane)")
-        add_arg("div_h",       type = int, default = 0, help = "Dividers (top-bottom plane)")
+        add_arg("div_front",       type = int, default = 0, help = "Dividers (left-right plane)")
+        add_arg("div_side",       type = int, default = 0, help = "Dividers (front-back plane)")
+        add_arg("div_top",       type = int, default = 0, help = "Dividers (top-bottom plane)")
         return
-
 
     class BoxMakerEffect(inkex.Effect):
 
         def __init__(self):
             # Call the base class constructor.
             super().__init__()     
-            # inkex.utils.debug(f"Boxmaker extension - post __init()__")
             return
 
         def add_arguments(self, pars: ArgumentParser) -> None:
@@ -151,11 +150,8 @@ if INKSCAPE_AVAILABLE:
 
         def effect(self):
             # Create BoxMakerCore instance and configure it
-            # inkex.utils.debug(f"Boxmaker extension - Effect called")
 
             core = getBoxMakerCore()
-
-            # inkex.utils.debug(f"Boxmaker extension - Partial initialization")
         
             # Get script's option values and transfer to core
             core.parms = self.options
@@ -170,8 +166,6 @@ if INKSCAPE_AVAILABLE:
 
             # inkex.utils.debug(f"self.options: L x W x H    {str(self.options.length.px())} x {str(self.options.width.px())} x {str(self.options.height.px())}\n")
             # inkex.utils.debug(f"core.parms: L x W x H    {str(core.parms.length.px())} x {str(core.parms.width.px())} x {str(core.parms.height.px())}\n")
-
-
 
             # inkex.utils.debug(f"Boxmaker extension - Parameters normalized")
 

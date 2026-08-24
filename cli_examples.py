@@ -93,7 +93,7 @@ def run_CLI_examples(directory : str = DIRECTORY_FOR_TEST_FILES) -> bool:
             "description": "Basic box for laser",
             "cmd" : "--unit px --length 1000 --width 800 --height 500 --spacing 15px "
                      "--thickness 6mm --kerf 0 --tab 60px --laser  "
-                     f"--div_l 3 --keydiv {DividerKeys.ALL}  "
+                     f"--div_front 3 --keydiv {DividerKeys.ALL}  "
                      "--output 'test_assets/basic_laser_box.svg'"
         },
 
@@ -105,46 +105,46 @@ def run_CLI_examples(directory : str = DIRECTORY_FOR_TEST_FILES) -> bool:
         },
 
                 {
-            "description": "Basic box for laser with div_h (top-bottom)",
+            "description": "Basic box for laser with div_top (top-bottom)",
             "cmd" : "--unit px --length 1860 --width 810 --height 510 --spacing 15px "
                     "--thickness 6mm --kerf 0 --tab 6mm --laser " 
-                    f"--div_h 3 --keydiv {DividerKeys.WALLS} --style {LayoutStyle.SEPARATED} "
+                    f"--div_top 3 --keydiv {DividerKeys.WALLS} --style {LayoutStyle.SEPARATED} "
                     f"--tabsymmetry {TabSymmetry.XY_SYMMETRIC_BIG} "
-                    " --output 'test_assets/basic_laser_box_div_h1.svg'"
+                    " --output 'test_assets/basic_laser_box_div_top1.svg'"
         },
 
         {
-            "description": "Basic box for laser with div_h (top-bottom)",
+            "description": "Basic box for laser with div_top (top-bottom)",
             "cmd" : "--unit px --length 1860 --width 810 --height 510 --spacing 15px "
                     " --thickness 6mm --kerf 0 --tab 6mm --laser "
-                    f" --div_h 2 --keydiv {DividerKeys.ALL} --style {LayoutStyle.SEPARATED} " 
+                    f" --div_top 2 --keydiv {DividerKeys.ALL} --style {LayoutStyle.SEPARATED} " 
                     f" --tabsymmetry {TabSymmetry.XY_SYMMETRIC_SMALL} "
-                    " --output 'test_assets/basic_laser_box_div_h2.svg'"
+                    " --output 'test_assets/basic_laser_box_div_top2.svg'"
         },
 
         {
-            "description": "Basic box for laser with div_h (top-bottom)",
+            "description": "Basic box for laser with div_top (top-bottom)",
             "cmd" : "--unit px --length 1860 --width 810 --height 510 --spacing 15px "
                     " --thickness 6mm --kerf 0 --tab 6mm --laser  "
-                    f" --div_h 2 --keydiv {DividerKeys.ALL} --style {LayoutStyle.SEPARATED}  "
+                    f" --div_top 2 --keydiv {DividerKeys.ALL} --style {LayoutStyle.SEPARATED}  "
                     f" --tabsymmetry {TabSymmetry.ROTATE_SYMMETRIC} "
-                    " --output 'test_assets/basic_laser_box_div_h.svg'"
+                    " --output 'test_assets/basic_laser_box_div_top.svg'"
         },
 
         {
-            "description": "Basic box for laser with div_l (front-back)",
+            "description": "Basic box for laser with div_front (front-back)",
             "cmd" : "--unit px --length 1000 --width 800 --height 500 --spacing 15px "
                      "--thickness 6mm --kerf 0 --tab 6mm --laser  "
-                     f"--div_l 3 --keydiv {DividerKeys.ALL}  "
-                     "--output 'test_assets/basic_laser_box_div_l.svg'"
+                     f"--div_front 3 --keydiv {DividerKeys.ALL}  "
+                     "--output 'test_assets/basic_laser_box_div_front.svg'"
         },
 
         {
-            "description": "Basic box for laser with div_w (left-right)",
+            "description": "Basic box for laser with div_side (left-right)",
             "cmd" : "--unit px --length 1000 --width 800 --height 500 --spacing 15px "
                      "--thickness 6mm --kerf 0 --tab 6mm --laser  "
-                     f"--div_w 3 --keydiv {DividerKeys.ALL}  "
-                     "--output 'test_assets/basic_laser_box_div_w.svg'"
+                     f"--div_side 3 --keydiv {DividerKeys.ALL}  "
+                     "--output 'test_assets/basic_laser_box_div_side.svg'"
         },  
 
         {
@@ -152,7 +152,7 @@ def run_CLI_examples(directory : str = DIRECTORY_FOR_TEST_FILES) -> bool:
             "cmd" : "--unit mm --length 120 --width 100 --height 60 " 
                      "--thickness 3 --tab 10 "
                      "--spacing 10px "
-                     f"--div_l 1 --div_w 2 --div_h 0 --style {LayoutStyle.SEPARATED} " 
+                     f"--div_front 1 --div_side 2 --div_top 0 --style {LayoutStyle.SEPARATED} " 
                      f"--kerf 2mm --CNC --tabsymmetry {TabSymmetry.ROTATE_SYMMETRIC} "
                      "--output 'test_assets/box_with_dividers_10px.svg'"
        },
@@ -162,7 +162,7 @@ def run_CLI_examples(directory : str = DIRECTORY_FOR_TEST_FILES) -> bool:
             "cmd" : "--unit mm --length 180 --width 180 --height 60 " 
                      "--thickness 3 --tab 10 "
                      "--spacing 10px "
-                     f"--div_l 7 --div_w 5 --div_h 0 --style {LayoutStyle.DEBUG} " 
+                     f"--div_front 7 --div_side 5 --div_top 0 --style {LayoutStyle.DEBUG} " 
                      f"--kerf 2mm --CNC --tabsymmetry {TabSymmetry.ROTATE_SYMMETRIC} "
                      "--output 'test_assets/box_with_dividers_debug.svg'"
         },
@@ -172,7 +172,7 @@ def run_CLI_examples(directory : str = DIRECTORY_FOR_TEST_FILES) -> bool:
             "cmd" : "--unit mm --length 120 --width 100 --height 60  "
                      "--thickness 3 --kerf 0 --tab 10 "
                      "--spacing 20px "
-                    f"--div_l 3 --div_w 1 --div_h 0 --style {LayoutStyle.SEPARATED} " 
+                    f"--div_front 3 --div_side 1 --div_top 0 --style {LayoutStyle.SEPARATED} " 
                      "--output 'test_assets/box_with_dividers_20px.svg'"
         },
        
@@ -181,7 +181,7 @@ def run_CLI_examples(directory : str = DIRECTORY_FOR_TEST_FILES) -> bool:
             "cmd" : "--unit mm --length 120 --width 100 --height 60  "
                      "--thickness 3 --kerf 0 --tab 10 "
                      "--spacing 30px "
-                     f"--div_l 3 --div_w 1 --div_h 0 --style {LayoutStyle.SEPARATED} " 
+                     f"--div_front 3 --div_side 1 --div_top 0 --style {LayoutStyle.SEPARATED} " 
                      "--output 'test_assets/box_with_dividers_30px.svg'"
         },
 
@@ -189,7 +189,7 @@ def run_CLI_examples(directory : str = DIRECTORY_FOR_TEST_FILES) -> bool:
             "description": "Box with (2 length 1 width)",
             "cmd" : "--unit mm --length 120 --width 100 --height 60 " 
                      "--thickness 3 --kerf 0 --tab 10 "
-                     f"--div_l 2 --div_w 1 --div_h 0 --style {LayoutStyle.COMPACT} " 
+                     f"--div_front 2 --div_side 1 --div_top 0 --style {LayoutStyle.COMPACT} " 
                      "--output 'test_assets/box_with_dividers.svg'"
         },
        
@@ -246,7 +246,7 @@ def run_CLI_examples(directory : str = DIRECTORY_FOR_TEST_FILES) -> bool:
             "description": "Euchre Box - COMPACT",
             "cmd" : "--unit mm     --length 2.5in --width 2.25in --height 3.5in "
                     f"--thickness 0.06125in --kerf 0     --tab 0.15in --style {LayoutStyle.COMPACT} "
-                    f"--div_l 2     --div_w 0 --div_h 0 --keydiv {DividerKeys.WALLS} "
+                    f"--div_front 2     --div_side 0 --div_top 0 --keydiv {DividerKeys.WALLS} "
                     "--output 'test_assets/Euchre_Box Compact.svg'"
         },
 
@@ -254,7 +254,7 @@ def run_CLI_examples(directory : str = DIRECTORY_FOR_TEST_FILES) -> bool:
             "description": "Euchre Box - SEPARATED",
             "cmd" : "--unit mm      --length 2.5in --width 2.25in --height 3.5in "
                      f"--thickness 0.06125in  --kerf 0     --tab 0.15in  --style {LayoutStyle.SEPARATED} "
-                     f"--div_l 2      --div_w 0 --div_h 0 --keydiv {DividerKeys.WALLS} "
+                     f"--div_front 2      --div_side 0 --div_top 0 --keydiv {DividerKeys.WALLS} "
                     "--output 'test_assets/Euchre_Box Separated.svg'"
         },
 
@@ -262,7 +262,7 @@ def run_CLI_examples(directory : str = DIRECTORY_FOR_TEST_FILES) -> bool:
             "description": "Euchre Box",
             "cmd" : "--unit mm      --length 2.5in --width 2.25in --height 3.5in "
                      f"--thickness 0.06125in --kerf 0      --tab 0.15in --style {LayoutStyle.NESTED} "
-                     f"--div_l 2     --div_w 0 --div_h 0 --keydiv {DividerKeys.WALLS} "
+                     f"--div_front 2     --div_side 0 --div_top 0 --keydiv {DividerKeys.WALLS} "
                      "--output 'test_assets/Euchre_Box Nested.svg'"
         },
     ]
