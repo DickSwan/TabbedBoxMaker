@@ -36,7 +36,7 @@ def check_for_bad_parms_failed(test_name : str,  cli :str) -> bool:
         return True
 
     except ParameterError:
-        print(f"    ✅ Detected Error: '{test_name}")
+        print(f"    ✅ Properly Detected Error: '{test_name}")
         return False  
 
     
@@ -149,8 +149,8 @@ def test_box_layouts() -> bool:
     layouts =  [("Separated Layout",        LayoutStyle.SEPARATED), 
                 ("Nested Layout",           LayoutStyle.NESTED),
                 ("Inline Layout",           LayoutStyle.COMPACT),
-                ("3-D Perspective Layout",  LayoutStyle.THREE_D),
-                ("Debug Layout",            LayoutStyle.DEBUG)]
+                # ("Debug Layout",            LayoutStyle.DEBUG),
+                ("3-D Perspective Layout",  LayoutStyle.THREE_D)]
     
     failed = False
     for layout_name, layout_type  in layouts:
@@ -202,29 +202,29 @@ def test_save_test_files() -> bool:
         {
             'name': 'basic_box_laser',
             'cli': "--unit mm --length  100.0 --width  80.0 --height  50.0 "
-                "--thickness  3.0 --tab  10 --kerf  0.1px --laser"
+                "--thickness  3.0 --tab  5 --kerf  0.1px --laser"
         },
         {
             'name':  "basic_box_cnc",
             'cli':  "--unit mm --length  100.0 --width  80.0 --height  50.0 "
-                "--thickness  3.0 --tab  10 --kerf  2mm --CNC"
+                "--thickness  3.0 --tab  5 --kerf  2mm --CNC"
         },
         {
             'name':  "box_with_dividers_CNC",
             'cli':  "--unit mm --length  180.0 --width  120.0 --height  80.0 "
-                "--thickness  3.0 --tab  10 "
+                "--thickness  3.0 --tab  5 "
                 "--div_front  3 --div_side  2 --kerf  2 --CNC"
         },
         {
             'name':  "box_with_dividers_laser",
             'cli':  "--unit mm --length  180.0 --width  120.0 --height  80.0 "
-                "--thickness  3.0 --tab  10 "
+                "--thickness  3.0 --tab  5 "
                 "--div_front  3 --div_side  2 --kerf  0.1px --laser"
         },
         {
             'name': "thick_material_box",
             'cli': "--unit mm --length  150.0 --width  100.0 --height  75.0 "
-                "--thickness  6.0 --tab  25.0 --kerf  0.1px --laser"
+                "--thickness  6.0 --tab  12.5 --kerf  0.1px --laser"
         }
     ]
     

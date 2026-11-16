@@ -71,7 +71,7 @@ finally:
     pass
 
 def printWarning(e: str):
-    msg = f"⚠️ Warning: '{e}'\n"
+    msg = f"⚠️  Warning: '{e}'\n"
     if INKSCAPE_AVAILABLE and inkex is not None:
         inkex.errormsg(msg)
     else:

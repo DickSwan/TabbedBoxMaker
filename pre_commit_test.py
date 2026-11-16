@@ -126,7 +126,7 @@ def main() -> int:
         else:
             print("❌ Some Extension '.inx' have syntax errors")
     else:
-        print(f"   ⚠️ File '{tester_fname}' not found. Can't check '*.inx' file syntax")
+        print(f"   ⚠️  File '{tester_fname}' not found. Can't check '*.inx' file syntax")
         print("❌ Could not verify syntax of 'inx' files")
     print("")
 

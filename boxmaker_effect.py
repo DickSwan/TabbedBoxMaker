@@ -16,8 +16,8 @@ except ImportError:
 if INKSCAPE_AVAILABLE:
 
     import sys
-
-    from lxml import etree
+    import inkex 
+    from lxml import (etree)
 
     import gettext
     _ = lambda x: x  # Simple fallback for translation
@@ -25,7 +25,7 @@ if INKSCAPE_AVAILABLE:
 
 
     from boxmaker_core import (
-        getBoxMakerCore, normalize_parameters,
+        getBoxMakerCore, normalize_parameters, check_validity_of_SVG_string
     )
 
     from boxmaker_constants import (
@@ -91,7 +91,7 @@ if INKSCAPE_AVAILABLE:
         add_Bool_argument("debug_zero_spacing",   False,  "Use zero spacing between faces")
         add_Bool_argument("debug_face_fill",      False,  "Backgroumd Fill of face names")
         add_Bool_argument("debug_divider_outline",False,  "Draw Divider outlines")
-        add_Bool_argument("debug_face_names",     False,  "Draw face name")
+        add_Bool_argument("debug_face_names",     True,   "Draw face name")
         add_Bool_argument("debug_edge_names",     False,  "Draw face edge names")
 
         add_Bool_argument("show_shape_outline",   False,  "Show shape outline")
@@ -158,16 +158,17 @@ if INKSCAPE_AVAILABLE:
             normalize_parameters(core.parms)
             self.normalize_extension_unit_parameters(core.parms)
 
-            # inkex.utils.debug(f"self.options:\n    {str(self.options)}\n")
-            # inkex.utils.debug(f"core.parms:\n     {str(core.parms)}\n")
+            if False:
+                inkex.utils.debug(f"self.options:\n    {str(self.options)}\n")
+                inkex.utils.debug(f"core.parms:\n     {str(core.parms)}\n")
 
-            # inkex.utils.debug(f"self.options: L x W x H    {str(self.options.length)} x {str(self.options.width)} x {str(self.options.height)}\n")
-            # inkex.utils.debug(f"core.parms: L x W x H    {str(core.parms.length)} x {str(core.parms.width)} x {str(core.parms.height)}\n")
+                inkex.utils.debug(f"self.options: L x W x H    {str(self.options.length)} x {str(self.options.width)} x {str(self.options.height)}\n")
+                inkex.utils.debug(f"core.parms: L x W x H    {str(core.parms.length)} x {str(core.parms.width)} x {str(core.parms.height)}\n")
 
-            # inkex.utils.debug(f"self.options: L x W x H    {str(self.options.length.px())} x {str(self.options.width.px())} x {str(self.options.height.px())}\n")
-            # inkex.utils.debug(f"core.parms: L x W x H    {str(core.parms.length.px())} x {str(core.parms.width.px())} x {str(core.parms.height.px())}\n")
+                inkex.utils.debug(f"self.options: L x W x H    {str(self.options.length.px())} x {str(self.options.width.px())} x {str(self.options.height.px())}\n")
+                inkex.utils.debug(f"core.parms: L x W x H    {str(core.parms.length.px())} x {str(core.parms.width.px())} x {str(core.parms.height.px())}\n")
 
-            # inkex.utils.debug(f"Boxmaker extension - Parameters normalized")
+                inkex.utils.debug(f"Boxmaker extension - Parameters normalized")
 
             # Generate the box using core functionality
 
@@ -177,14 +178,18 @@ if INKSCAPE_AVAILABLE:
             group_end(_svg)
             svg_string_content = _svg.s
                         
-            # inkex.utils.debug(f"Boxmaker extension - generate SVG finished. Size {len(svg_string_content)}")
-            # inkex.utils.debug("")
-            # printWarning(f"{svg_string_content[:100]} ... {svg_string_content[-100:]}")
-            # printWarning(f"{svg_string_content[1800:2100]}")
-            # printWarning(f"{svg_string_content[1900:2100]}")
-            # printWarning(f"{svg_string_content[2000:2100]}")
-                                                                            
+            if False:
+                inkex.utils.debug(f"Boxmaker extension - generate SVG finished. Size {len(svg_string_content)}")
+                inkex.utils.debug("")
+                printWarning(f"{svg_string_content[:100]} ... {svg_string_content[-100:]}")
+                printWarning(f"{svg_string_content[1800:2100]}")
+                printWarning(f"{svg_string_content[1900:2100]}")
+                printWarning(f"{svg_string_content[2000:2100]}")
+
+            check_validity_of_SVG_string(svg_string_content, False)
+            
             svg_element = etree.fromstring(svg_string_content)
+            
             current_layer = self.svg.get_current_layer()
             current_layer.append(svg_element)
             
@@ -209,12 +214,13 @@ if INKSCAPE_AVAILABLE:
             raise inkex.AbortExtension(err) from None
 
         try: 
+            global effect
             effect = BoxMakerEffect()
             effect.run()
             return 1
 
         except UUnitError as e:
-            is_preview = getattr(effect, 'is_preview', False)
+            is_preview = getattr(effect, 'is_preview', False) 
             if not is_preview:            
                 raise inkex.AbortExtension(_(str(e))) 
             else:

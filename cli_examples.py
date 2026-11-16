@@ -90,18 +90,26 @@ def run_CLI_examples(directory : str = DIRECTORY_FOR_TEST_FILES) -> bool:
 
     examples = [    
         {
+            "description": "Basic box for CNC",
+            "cmd" : "--unit px --length 1000 --width 800 --height 500 --spacing 15px "
+                    "--thickness 6mm --kerf 2mm --tab 60px --CNC "
+                    f"--div_front 3 --keydiv {DividerKeys.ALL}  "
+                    "--output 'test_assets/basic_CNC_box.svg'"
+        },
+                        
+        {
             "description": "Basic box for laser",
             "cmd" : "--unit px --length 1000 --width 800 --height 500 --spacing 15px "
-                     "--thickness 6mm --kerf 0 --tab 60px --laser  "
-                     f"--div_front 3 --keydiv {DividerKeys.ALL}  "
-                     "--output 'test_assets/basic_laser_box.svg'"
+                    "--thickness 6mm --kerf 0 --tab 60px --laser  "
+                    f"--div_front 3 --keydiv {DividerKeys.ALL}  "
+                    "--output 'test_assets/basic_laser_box.svg'"
         },
 
         {
             "description": "Same box but for CNC with dogbone",
             "cmd" : "--unit mm --length 100 --width 80 --height 50 "
                      "--thickness 3 --tab 6 --kerf 2mm --CNC "
-                     "--output 'test_assets/basic_CNC_box.svg'"
+                     "--output 'test_assets/basic_CNC2_box.svg'"
         },
 
                 {
@@ -157,15 +165,15 @@ def run_CLI_examples(directory : str = DIRECTORY_FOR_TEST_FILES) -> bool:
                      "--output 'test_assets/box_with_dividers_10px.svg'"
        },
        
-        {
-            "description": "Box with (2 length 1 width 10px spacing)",
-            "cmd" : "--unit mm --length 180 --width 180 --height 60 " 
-                     "--thickness 3 --tab 10 "
-                     "--spacing 10px "
-                     f"--div_front 7 --div_side 5 --div_top 0 --style {LayoutStyle.DEBUG} " 
-                     f"--kerf 2mm --CNC --tabsymmetry {TabSymmetry.ROTATE_SYMMETRIC} "
-                     "--output 'test_assets/box_with_dividers_debug.svg'"
-        },
+        # {
+        #     "description": "Box with (2 length 1 width 10px spacing)",
+        #     "cmd" : "--unit mm --length 180 --width 180 --height 60 " 
+        #              "--thickness 3 --tab 10 "
+        #              "--spacing 10px "
+        #              f"--div_front 7 --div_side 5 --div_top 0 --style {LayoutStyle.DEBUG} " 
+        #              f"--kerf 2mm --CNC --tabsymmetry {TabSymmetry.ROTATE_SYMMETRIC} "
+        #              "--output 'test_assets/box_with_dividers_debug.svg'"
+        # },
 
         {
             "description": "Box with (2 length 1 width 20px spacing)",
@@ -286,7 +294,7 @@ def run_CLI_examples(directory : str = DIRECTORY_FOR_TEST_FILES) -> bool:
         cmd = f'{cli} --description "{description}"'
         if run_example(description, cmd):
             success_count += 1
-
+        # break
 
     if success_count == len(examples):
         print("✅ All CLI examples generated successfully!")

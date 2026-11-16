@@ -47,10 +47,17 @@ def main() -> int:
     # Simple check: if we have CLI-style arguments, run in CLI mode
     cli_args = [
         "--unit", "--length", "--width", "--height", "--thickness", "--kerf", 
-        "--tab", "--dogbone", "--div_front", "--div_side", "--div_top", "--inside", 
+        "--tab", "--div_front", "--div_side", "--div_top",  
+
+        "--dimples", "--dogbone", "--inside", "--fixedSizeTabs", "--divideredges",
         "--output", "--tabsymmetry", "--divkey", "--divideredges",
         "--fixedSizeTabs", "--spacing", "--dimpleheight", "--dimplelength", "--hairline", 
-        "--opentop","--openbottom","--openleft","--openright","--openfront","--openback",
+
+        "--opentop", "--openbottom", "--openleft", "--openright", "--openfront", "--openback",
+
+        "--debug_zero_spacing", "--debug_face_fill", "--debug_divider_outline", "--debug_face_names", "--debug_edge_names",
+
+        "--show_shape_outline", "--show_kerf", "--show_legend",
 
         # schroff parameters
 

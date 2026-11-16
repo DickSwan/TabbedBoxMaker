@@ -2,8 +2,9 @@
 Constants and enums for BoxMakerEffect
 """
 
-HAS_DEBUG_MESSAGES = True
+HAS_DEBUG_MESSAGES = False
 
+# from asyncio.windows_events import NULL
 from enum import IntEnum
 
 from types import NoneType
@@ -298,6 +299,9 @@ def calculate_styles(kerf : float | None) -> None :
         
 def get_style(style : PathStyles, kerf : float | None = None) -> str :
 
+    if (style == PathStyles.NULL):
+            return ""
+    
     if (style == PathStyles.KERF):
         return calculate_one_style(PathStyles.KERF, kerf)
 

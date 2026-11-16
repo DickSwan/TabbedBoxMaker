@@ -67,7 +67,10 @@ def group_start(_svg : SvgString, group_id : str | None = None, style : str | No
 
 def group_end(_svg : SvgString, id: str = "") -> None:
     """generate SVG code for </group>"""
-    _svg.s += "</g>"
+    if (len(id) > 0) and False:
+        _svg.s += f'</g id="{id}"> '
+    else:
+        _svg.s += '</g> '
     return
 
 
