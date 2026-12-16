@@ -17,7 +17,7 @@ if INKSCAPE_AVAILABLE:
 
     import sys
     import inkex 
-    from lxml import (etree)
+    from lxml import (etree)  #### pyright: ignore[reportMissingImports]
 
     import gettext
     _ = lambda x: x  # Simple fallback for translation
@@ -80,6 +80,7 @@ if INKSCAPE_AVAILABLE:
         add_Bool_argument("divideredges",   True,  "Divider slots on edges")
 
         add_arg("hairline",    type = int, default = 0, help = "Display Line Width")
+        add_arg("font_size",    type = int, default = 14, help = "Font Size")
         
         add_Bool_argument("top",        False,"Is top face open?")
         add_Bool_argument("bottom",     True, "Is bottom face open?")
@@ -96,9 +97,8 @@ if INKSCAPE_AVAILABLE:
 
         add_Bool_argument("show_shape_outline",   False,  "Show shape outline")
         add_Bool_argument("show_kerf",            False,  "Show kerf")
-        add_Bool_argument("show_legend",          False,  "Show legend")
+        add_Bool_argument("show_legend",          True,  "Show legend")
         
-        add_arg("tabsymmetry", type = int, default = TabSymmetry.XY_SYMMETRIC_BIG, help = "Taabbing Types")
         add_arg("style",       type = int, default = LayoutStyle.COMPACT, help = "Layout Style")
         add_arg("keydiv",      type = int, default = DividerKeys.ALL, help = "Key divider into sides")      
         
@@ -138,7 +138,7 @@ if INKSCAPE_AVAILABLE:
             parms.height       = getDimensionParm(parms.height)
             parms.tab          = getDimensionParm(parms.tab)
 
-            # These dimensions have their owne 'unit' parm
+            # These dimensions have their own 'unit' parm
             
             parms.thickness    = get_UUnitParm_from_float(parms.thickness, parms.unit_thickness)
             parms.kerf         = get_UUnitParm_from_float(parms.kerf, parms.unit_kerf)

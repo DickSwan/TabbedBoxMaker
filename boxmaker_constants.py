@@ -28,9 +28,6 @@ class DividerKeys(IntEnum):
 class TabSymmetry(IntEnum):
     XY_SYMMETRIC_BIG = 0
     XY_SYMMETRIC_SMALL = 1
-    ROTATE_SYMMETRIC = 2
-    ANTI_SYMMETRIC = 3   # Deprecated
-
 
 
 # Conversion factors
@@ -239,7 +236,7 @@ DIRECTORY_FOR_TEST_FILES = "test_assets/"
 # SVG code defaults
 DEFAULT_DOC_TYPE = '<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN" "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">'
 
-stroke_width = HAIRLINE_STROKE.px() # default unless overridden by settings
+STROKE_WIDTH = HAIRLINE_STROKE.px() # default unless overridden by settings
 
 class PathStyles(IntEnum):
     EDGE_LINES = 1
@@ -247,27 +244,28 @@ class PathStyles(IntEnum):
     NO_FACE = 3
     HOLES = 4
     OUTLINE = 5
-    DEBUG_1 = 6
-    DEBUG_2 = 7
+    OUTLINE_DIVIDERS = 6
+    OUTLINE_FACE = 7
     KERF = 8
     FILLED = 9
-    NULL = 10
-    INVISIBLE = 11 # For invisible faces. Draw name with GRAY color
+    INVISIBLE = 10 # For invisible faces. Draw name with GRAY color
+    NULL = 13
+    
 
 _style_strings = [""] * 15 # hopefully we'll never need more than 15 styles, but this is a safe upper bound
     
-_options = (                  "stroke",     "stroke-width", 'fill',     'fill-opacity')
+_options = (                        "stroke",     "stroke-width",  'fill',          'fill-opacity')
 _styles = (
-    (PathStyles.EDGE_LINES,  ('black',      stroke_width,   'lightblue',     0.5)),
-    (PathStyles.TEXT,        ('blue',       '1px',          'blue',          1)),
-    (PathStyles.NO_FACE,     ('pink',       stroke_width,   'lightpink',     0.4)),
-    (PathStyles.HOLES,       ('red',        stroke_width,   'white',         0.5)),
-    (PathStyles.OUTLINE,     ('purple',     '1px',          None,            0.4)),
-    (PathStyles.DEBUG_1,     ('purple',     '2px',          'lightgreen',    0.1)),
-    (PathStyles.DEBUG_2,     ('green',      '2px',          'lightblue',     0.1)),
-    (PathStyles.KERF,        ('green',      None,           'lightblue',     0.5)),
-    (PathStyles.FILLED,      ('purple',     '1px',          'palegray',      0.4)),
-    (PathStyles.INVISIBLE,   ('lightgray',  '1px',          'lightgray',     0.4)), # Text color for non-existant faces
+    (PathStyles.EDGE_LINES,         ('black',      STROKE_WIDTH,   'khaki ',        0.6)),
+    (PathStyles.TEXT,               ('purple',     '1px',          'purple',        1)),
+    (PathStyles.NO_FACE,            ('pink',       STROKE_WIDTH,   'lightblue',     0.4)),
+    (PathStyles.HOLES,              ('blue',       STROKE_WIDTH,   'black',         1)),
+    (PathStyles.KERF,               ('gray',       None,           'purple',        0.5)), # Kerf is drawn as a line with no fill
+    (PathStyles.FILLED,             ('purple',     '1px',          'white',         0.4)),
+    (PathStyles.OUTLINE,            ('purple',     '1px',          'pink',          0.5)),
+    (PathStyles.OUTLINE_FACE,       ('purple',     '1px',          'blue',         0.5)),
+    (PathStyles.OUTLINE_DIVIDERS,   ('green',      '1px',          'lightgreen',    0.5)),
+    (PathStyles.INVISIBLE,          ('green',      '1px',          'white',         0.8)), # Text color for non-existant faces
     )
 
 def calculate_one_style(type_key : PathStyles, kerf : float | None) -> str:
@@ -277,10 +275,16 @@ def calculate_one_style(type_key : PathStyles, kerf : float | None) -> str:
         if type_key == key:
             style_info = "stroke-linejoin:round"
             for i, option in enumerate(_options):
-                if (option == "stroke_width") and (type_key == PathStyles.KERF) and (kerf is not None):
+
+                if (option == "stroke-width") and (type_key == PathStyles.KERF) and (kerf is not None):
                     option_style = f"{kerf}px"
                 else:
                     option_style = path_style[1][i]
+
+                if (option == 'fill-opacity') and False:
+                    # Debugging. Set opacity to 1.0
+                    option_style = '1.0' 
+
                 if not isinstance(option_style, NoneType):
                     if len(style_info) > 0:
                         style_info += "; "

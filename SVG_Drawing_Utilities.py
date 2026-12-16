@@ -2,7 +2,7 @@
 
 from pickle import FALSE
 
-from boxmaker_constants import HAS_DEBUG_MESSAGES, get_style
+from boxmaker_constants import HAS_DEBUG_MESSAGES, get_style, PathStyles
 
 from abc import ABC, abstractmethod
 
@@ -47,7 +47,7 @@ def rect(_svg : SvgString, X: float, Y: float, length: float, height: float, fil
     return
 
 
-def group_start(_svg : SvgString, group_id : str | None = None, style : str | None = None) -> None:
+def group_start(_svg : SvgString, group_id : str | None, style : PathStyles) -> None:
     """
     generate SVG code for 'group
     
@@ -59,7 +59,7 @@ def group_start(_svg : SvgString, group_id : str | None = None, style : str | No
         s += f' id="{group_id}"'
 
     if isinstance(style, str) and (len(style) > 0):
-        s += f' style="{style}"'
+        s += f' style="{get_style(style)}"'
     s += '>'
     _svg.s += s 
     return
@@ -116,7 +116,11 @@ def text_start(_svg : SvgString, cx: float, cy: float, angle : float, font_size 
     if (font_family is None) or (font_family == ""):
         font_family = "san-serif"   
     
-    _svg.s += f'<text x="{formatNumeric(cx)}" y="{formatNumeric(cy)}" transform="rotate({formatNumeric(angle)}, {formatNumeric(cx)}, {formatNumeric(cy)})" style="{style}" text-anchor = "{text_anchor}"'\
+    if isinstance(style, str) and len(style):
+        style_str = f"style='{style}'"
+    else:
+        style_str = ""
+    _svg.s += f'<text x="{formatNumeric(cx)}" y="{formatNumeric(cy)}" transform="rotate({formatNumeric(angle)}, {formatNumeric(cx)}, {formatNumeric(cy)})" {style_str} text-anchor= "{text_anchor}"'\
                 + f' dominant-baseline="{dominant_baseline}" font-family="{font_family}" font-size="{font_size}">'
     return
 
@@ -295,10 +299,10 @@ class Extents:
         self.bottom = bottom
  
         try:
-            assert right != float("-inf"), "svg_point.x is 'inf'"
-            assert bottom != float("-inf"), "svg_point.x is '-inf'"
-            assert left != float("inf"), "svg_point.y is 'inf'"
-            assert self.top != float("inf"), "svg_point.y is '-inf'"
+            assert right != float("-inf"), "'right' is '-inf'"
+            assert bottom != float("-inf"), "'bottom' is '-inf'"
+            assert left != float("inf"), "'left' is 'inf'"
+            assert top != float("inf"), "'top' is 'inf'"
         except AssertionError as e:
             pass
 
@@ -433,7 +437,9 @@ class Transform:
     # // shx = shear factor along X-axis
     # shy = shear factor along Y-axis
 
-        
+transform_null = Transform(0, 0, 0)
+
+
 # def _draw_text_string(text : str, transform : Transform, x : float, y : float, angle: float, 
 #                         font_size: float = 14, dominant_baseline: str = "middle") -> TextBlock:
 #     """Draw text string at X, Y"""
@@ -457,14 +463,15 @@ def skew_SVG_Point(pt : SVG_Point, shx : float, shy : float) -> SVG_Point:      
 class BasicBlock():
 
     @abstractmethod
-    def __init__(self, path_style : PathStyles):
+    def __init__(self, path_style : PathStyles, block_description : str):
         super().__init__()
         self.path_style = path_style
-        pass
+        self.block_description = block_description
+        return
 
     @abstractmethod
-    def generate_svg_string(self, _svg : SvgString, optionalStyleStr: str | None = None) -> None:
-            return
+    def generate_svg_string(self, _svg : SvgString, style : PathStyles, kerf : float) -> None:
+        return
         
     @abstractmethod
     def has_content(self) -> bool:   return False
@@ -484,32 +491,13 @@ class BasicBlock():
         """Returns the bounding box for the block as [left, top, right, bottom] or [left, top, right, bottom]"""
         raise SoftwareError("Virtual function 'get_bounding_box' not over-written")
 
-    def merge_style_options(self, optionalStyleStr : str | None) -> str | None:
-        """
-        Merge the style options for the block with any optional style string provided.
-        
-        :param optionalStyleStr:   Optional style string to merge with the block's style
-        :return:                   Merged style string or None
-        """
-
-        if self.path_style is not None:
-            options = f'{get_style(self.path_style)}'
-            if (optionalStyleStr is str) and (len(optionalStyleStr) > 0):
-                options += "; " + optionalStyleStr  
-        else:
-            if (optionalStyleStr is str) and (len(optionalStyleStr) > 0):
-                options = optionalStyleStr  
-            else:
-                options = ''
-        return options
-
-            
+           
 class BlockWithSubBlocks(BasicBlock):
 
-    def __init__(self, path_style : PathStyles, group_id : str | None = None, style : str | None = None):
-        super().__init__(path_style)
+    def __init__(self, path_style : PathStyles, block_description : str , style : str):
+        super().__init__(path_style, block_description)
         self.sub_blocks: List[BasicBlock] = []
-        self.group_id = group_id
+        self.block_description = block_description
 
     def append_block(self, transform : Transform, new_block : BasicBlock) -> None:
         """
@@ -526,11 +514,12 @@ class BlockWithSubBlocks(BasicBlock):
 
         return False
 
-    def generate_svg_string(self, _svg : SvgString, optionalStyleStr: str | None = None) -> None:
+    def generate_svg_string(self, _svg : SvgString, style : PathStyles, kerf : float) -> None:
         if len(self.sub_blocks):
-            group_start(_svg, self.group_id, self.merge_style_options(optionalStyleStr))
+            group_start(_svg, self.block_description, style)
             for index, block in enumerate(self.sub_blocks):
-                block.generate_svg_string(_svg)
+                # block.generate_svg_string(_svg, style, kerf)
+                block.generate_svg_string(_svg, block.path_style, kerf)
             group_end(_svg)
         return
       
@@ -556,8 +545,8 @@ class BlockWithSubBlocks(BasicBlock):
         return extents
         
 class GroupBlock(BlockWithSubBlocks):
-    def __init__(self, path_style : PathStyles, group_id : str | None):
-        super().__init__(path_style, group_id)
+    def __init__(self, path_style : PathStyles, group_id : str):
+        super().__init__(path_style, group_id, group_id)
         return
 
 class TextBlock(BasicBlock):
@@ -566,7 +555,7 @@ class TextBlock(BasicBlock):
             text: str, font_size : float, 
             text_anchor : str = "middle", dominant_baseline : str = "middle" ,
             optionalStyleStr: str | None = None, font_family : str | None = None):
-        super().__init__(style)
+        super().__init__(style, "TextBlock")
         self.pt = SVG_Point(cx, cy)
         self.text = text
         self.font_size = font_size
@@ -583,10 +572,10 @@ class TextBlock(BasicBlock):
     def has_content(self) -> bool: return False
         
     
-    def generate_svg_string(self, _svg : SvgString, optionalStyleStr: str | None = None) -> None:
+    def generate_svg_string(self, _svg : SvgString, style : PathStyles, kerf : float) -> None:
         angle_combined = (self.rotation_angle + self.base_text_angle) % 360
         text_start(_svg, self.pt.x, self.pt.y, self.rotation_angle, self.font_size, self.text_anchor, self.dominant_baseline, 
-                   self.font_family, self.merge_style_options(optionalStyleStr))
+                   self.font_family, get_style(style))
         _svg.s += self.text
         text_end(_svg)
         return
@@ -619,8 +608,8 @@ class TextBlock(BasicBlock):
     
 class PolygonBlock(BlockWithSubBlocks):
     
-    def __init__(self, path_style : PathStyles):
-        super().__init__(path_style)
+    def __init__(self, path_style : PathStyles, block_description : str):
+        super().__init__(path_style, block_description, block_description)
         self.points: List[SVG_Point] = []
         pass
 
@@ -706,16 +695,19 @@ class PolygonBlock(BlockWithSubBlocks):
     def has_content(self) -> bool: 
         return len(self.points) > 0
     
-    def generate_svg_string(self, _svg : SvgString, optionalStyleStr: str | None = None) -> None:
+    def generate_svg_string(self, _svg : SvgString, style : PathStyles, kerf : float) -> None:
 
-        def polygon_start(_svg : SvgString, points: str, optionalStyleStr: str | None) -> None:
+        def polygon_start(_svg : SvgString, points: str, style : PathStyles, extra : str = "") -> None:
             """Generate SVG code for a SVG polygon
 
             :param points:      a string containing a list of {X,Y} movements
             :param style_str:   SVG style string for the path
             """
 
-            _svg.s += f"<polygon style='{self.merge_style_options(optionalStyleStr)}' points='{points}'>"
+            if (len(extra) > 0):
+                _svg.s += f"<polygon desc{extra} style='{get_style(style, kerf)}' points='{points}'>"
+            else:
+                _svg.s += f"<polygon style='{get_style(style, kerf)}' points='{points}'>"
             return
 
         def polygon_end(_svg : SvgString) -> None:
@@ -739,8 +731,11 @@ class PolygonBlock(BlockWithSubBlocks):
                 print(f"'<polygon>' parameter 'points' is: '{_points}'")
             return _points
        
+        if self.points is None or len(self.points) == 0:
+            return
+        
         _points = generate_points_for_polygon()
-        polygon_start(_svg, _points, optionalStyleStr)
+        polygon_start(_svg, _points, style)
         polygon_end(_svg)
         return
     
@@ -770,7 +765,7 @@ class PolygonBlock(BlockWithSubBlocks):
 
         
 def _draw_text_string(text : str, style : PathStyles, transform : Transform, x : float, y : float, angle: float, 
-                        font_size: float = 14, dominant_baseline: str = "middle") -> TextBlock:
+                        font_size: float, dominant_baseline: str = "middle") -> TextBlock:
     """Draw text string at X, Y"""
 
     text_block = TextBlock(style, x, y, angle, text, font_size, dominant_baseline, "middle", None, None)

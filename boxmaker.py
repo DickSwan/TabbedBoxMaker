@@ -50,7 +50,7 @@ def main() -> int:
         "--tab", "--div_front", "--div_side", "--div_top",  
 
         "--dimples", "--dogbone", "--inside", "--fixedSizeTabs", "--divideredges",
-        "--output", "--tabsymmetry", "--divkey", "--divideredges",
+        "--output", "--divkey", "--divideredges",
         "--fixedSizeTabs", "--spacing", "--dimpleheight", "--dimplelength", "--hairline", 
 
         "--opentop", "--openbottom", "--openleft", "--openright", "--openfront", "--openback",

@@ -4,6 +4,7 @@ Core BoxMakerEffect functionality - refactored for testability
 from __future__ import annotations
 # other imports or code come afterwards
 # from email import parser
+from pickle import NONE
 from typing import Final, List, Any, Tuple
 from types import NoneType
 
@@ -24,7 +25,7 @@ from typing import List, Any
 
 import gettext
 
-
+from numpy.f2py.f2py2e import show
 _ = lambda x: x  # Simple fallback for translation
 _ = gettext.gettext
 
@@ -42,7 +43,7 @@ from boxmaker_constants import (
     PathStyles, TabSymmetry, LayoutStyle, DividerKeys,
     # TAB_TAB, TAB_SLOT, SLOT_SLOT, SLOT_TAB, UNK_UNK,
     UUnitParm, to_Uunit_Value, get_UUnitParm_from_string, get_UUnitParm_from_UUnitParm, 
-    HAS_DEBUG_MESSAGES, 
+    HAS_DEBUG_MESSAGES, get_style
 )
 
 from boxmaker_exceptions import (
@@ -52,8 +53,8 @@ from boxmaker_exceptions import (
 
 from SVG_Drawing_Utilities import (
     formatNumeric, rect, group_start, group_end, title, svg_start, svg_end, merge_sub_extent,
-    _draw_text_string,
-    SVG_Point, SvgString, PolygonBlock, GroupBlock, TextBlock, Transform, Extents, skew_point
+    _draw_text_string, BasicBlock, 
+    SVG_Point, SvgString, PolygonBlock, GroupBlock, TextBlock, Transform, Extents, skew_point, transform_null
 )
 
 
@@ -249,13 +250,6 @@ def normalize_parameters(parms):
         case 'walls' | '2':  parms.keydiv = DividerKeys.WALLS
         case 'floor' | '3':  parms.keydiv = DividerKeys.FLOOR   
         case _:  assert False, f"Invalid 'keydiv' parm of {parms.keydiv}"
-    
-    match str(parms.tabsymmetry):
-        case  'symmetric'    | '0':  parms.tabsymmetry = TabSymmetry.XY_SYMMETRIC_BIG
-        case  'small'        | '1':  parms.tabsymmetry = TabSymmetry.XY_SYMMETRIC_SMALL
-        case  'rotate'       | '2':  parms.tabsymmetry = TabSymmetry.ROTATE_SYMMETRIC
-        case  'antisymetric' | '3':  parms.tabsymmetry = TabSymmetry.ANTI_SYMMETRIC
-        case _: assert False, f"Invalid 'tabsymmetry' parm of {parms.tabsymmetry}"    
 
     match str(parms.style):
         case  'seperate' | '1':  parms.style = LayoutStyle.SEPARATED
@@ -313,23 +307,11 @@ def add_parser_arguments_CLI(parser : argparse.ArgumentParser, cli_list : list[s
 
         add_arg("inside",         action='store_true',  help="Dimensions are for inside box")
         add_arg("hairline",       action='store_true',  help="Use hairline for display line width")
+        add_arg("font_size",       type = int, default = 14, help = "Font Size")
 
         add_measurement_param("spacing",      DEFAULT_SPACE_BETWEEN_PARTS, "Space Between Parts")
         add_measurement_param("dimpleheight", 0,                   "Dimple Height")
         add_measurement_param("dimplelength", 0,                   "Dimple Width")
-
-        add_arg("tabsymmetry",  type = str, choices = [
-                    'symmetric',
-                    'small',
-                    'rotate', 
-                    'antisymetric', 
-                    
-                    str(TabSymmetry.XY_SYMMETRIC_BIG),
-                    str(TabSymmetry.XY_SYMMETRIC_SMALL),
-                    str(TabSymmetry.ROTATE_SYMMETRIC), 
-                    str(TabSymmetry.ANTI_SYMMETRIC), 
-                    ], 
-            default = str(TabSymmetry.XY_SYMMETRIC_BIG), help = "Tab style")
 
         add_arg("style",        type = str, choices = [
                     'seperate', 
@@ -390,8 +372,12 @@ def add_parser_arguments_CLI(parser : argparse.ArgumentParser, cli_list : list[s
 
         # Setup defaults for Debugging
         parser.set_defaults(
-            debug_face_names = False,
-            debug_edge_names = False
+            debug_face_names = True,
+            debug_edge_names = False,
+
+            show_kerf = True,
+            show_legend = True,
+            show_shape_outline = True,
         )
         return
     
@@ -569,7 +555,7 @@ class BoxMakerCore:
 
             self.top       = the_core.allocate_BoxFace("Top")
             self.bottom    = the_core.allocate_BoxFace("Bottom")
-            self.div_top = the_core.allocate_BoxFace("Div Top Plane")  
+            self.div_top   = the_core.allocate_BoxFace("Div Top Plane")  
             return
 
                  
@@ -816,7 +802,7 @@ class BoxMakerCore:
             # 
             # sys.stderr.write(f"Place Face Mrge: {self.name} width: {extents.width()} height: {extents.length()} :::: {extents.get_str()}\n")
             
-            self.generate_svg_string(_svg)
+            self.generate_svg_string(_svg, PathStyles.NULL, self.the_core.parms.kerf.px(), "Face")
             spacing = self.the_core.get_space_between_faces()
             return (x_pos + width  + spacing, y_pos + height + spacing)
     
@@ -839,85 +825,69 @@ class BoxMakerCore:
         def draw_divider_holes(self, x : float, y : float, horiz : bool, angle_edge : float, 
                         side_length : float, side_width : float, numb_of_dividers : int,  left_corner : Corner, right_corner : Corner):
                         
-            def draw_hole(transform : Transform, cx : float, y_pos : float) -> PolygonBlock: 
-
+            def build__hole_point(cx : float, y_pos : float) -> List[SVG_Point]: 
+            
                 hole_length = gap_width
                 _x = cx - material_thickness / 2 # 'cx' is the mid=point on _x-axis
 
                 if (y_pos < 2 * gap_width) and False:
                     print(f"***draw Hole depth {formatNumeric(y_pos - half_kerf + hole_length)}, length {formatNumeric(side_width)}, gap {formatNumeric(gap_width)} ")
             
-                _y = y_pos 
+                _y = y_pos
                 if (self.the_core.parms.dogbone):
-                    if False:
+                    if True:
                         # vertical dogbones
-                        hole_points: List[SVG_Point] = [
-                            # SVG_Point(_x + half_kerf,                        _y + half_kerf),  # top left
-                            SVG_Point(_x + half_kerf,                        _y),              # dogbone - top left
-                            SVG_Point(_x + half_kerf,                        _y + half_kerf),  # top left
-                            
-                            SVG_Point(_x - half_kerf + material_thickness,   _y + half_kerf),  # top right
-                            SVG_Point(_x - half_kerf + material_thickness,   _y),              # dogbone - top left
-                            SVG_Point(_x - half_kerf + material_thickness,   _y + half_kerf),  # top right
-                                                        
-                            SVG_Point(_x - half_kerf + material_thickness,   _y + hole_length - half_kerf), # bottom right
-                            SVG_Point(_x - half_kerf + material_thickness,   _y),                           # dogbone - bottom right
-                            SVG_Point(_x - half_kerf + material_thickness,   _y + hole_length - half_kerf), # bottom right
- 
+                        hole_points : List[SVG_Point]  = [
+                            SVG_Point(_x + half_kerf,                        _y),                           # dogbone - top left
+                            SVG_Point(_x + half_kerf,                        _y + half_kerf),               # top left
+                            SVG_Point(_x + material_thickness - half_kerf,   _y + half_kerf),               # top right
+                            SVG_Point(_x + material_thickness - half_kerf,   _y),                           # dogbone - top right
+                            SVG_Point(_x + material_thickness - half_kerf,   _y + half_kerf),               # top right
+                            SVG_Point(_x + material_thickness - half_kerf,   _y + hole_length - half_kerf), # bottom right
+                            SVG_Point(_x + material_thickness - half_kerf,   _y + hole_length),             # dogbone bottom right
+                            SVG_Point(_x + material_thickness - half_kerf,   _y + hole_length - half_kerf), # bottom right
                             SVG_Point(_x + half_kerf,                        _y + hole_length - half_kerf), # bottom left
                             SVG_Point(_x + half_kerf,                        _y + hole_length),             # dogbone bottom left
                             SVG_Point(_x + half_kerf,                        _y + hole_length - half_kerf), # bottom left
-                            
-                            SVG_Point(_x + half_kerf,                        _y + half_kerf),  # top left
-                             ]
+                            SVG_Point(_x + half_kerf,                        _y + half_kerf)                # top left
+                            ] 
+                        
                     else: 
                         # horizontal dogbones
-                        hole_points: List[SVG_Point] = [
-                            SVG_Point(_x - half_kerf,                        _y + half_kerf),  # dogbone - top left
-                            SVG_Point(_x + half_kerf,                        _y + half_kerf),  # top left
-                            SVG_Point(_x + half_kerf + material_thickness,   _y + half_kerf),  # dogbone - top right
-                            SVG_Point(_x - half_kerf + material_thickness,   _y + half_kerf),  # top right
-                            SVG_Point(_x - half_kerf + material_thickness,   _y + hole_length - half_kerf), # bottom right
-                            SVG_Point(_x + half_kerf + material_thickness,   _y + hole_length - half_kerf), # dogbone bottom right
-                            SVG_Point(_x - half_kerf,                        _y + hole_length - half_kerf), # bottom right 
+                        hole_points : List[SVG_Point]  = [
+                            SVG_Point(_x,                                    _y + half_kerf),               # dogbone - top left
+                            SVG_Point(_x + half_kerf,                        _y + half_kerf),               # top left
+                            SVG_Point(_x + material_thickness,               _y + half_kerf),               # dogbone - top right
+                            SVG_Point(_x + material_thickness - half_kerf,   _y + half_kerf),               # top right
+                            SVG_Point(_x + material_thickness - half_kerf,   _y + hole_length - half_kerf), # bottom right
+                            SVG_Point(_x + material_thickness,               _y + hole_length - half_kerf), # dogbone bottom right
+                            SVG_Point(_x + material_thickness - half_kerf,   _y + hole_length - half_kerf), # bottom right
                             SVG_Point(_x + half_kerf,                        _y + hole_length - half_kerf), # bottom left
-                            SVG_Point(_x - half_kerf,                        _y + hole_length - half_kerf), # dogbone bottom left
+                            SVG_Point(_x,                                    _y + hole_length - half_kerf), # dogbone bottom left
                             SVG_Point(_x + half_kerf,                        _y + hole_length - half_kerf), # bottom left
                             SVG_Point(_x + half_kerf,                        _y + half_kerf)   # top left
                             ] 
                 else:
                     # hole_points: List[Tuple[float,  float]] = [
-                    hole_points: List[SVG_Point] = [
-                            SVG_Point(_x + half_kerf,                        _y + half_kerf), # top left
-                            SVG_Point(_x - half_kerf + material_thickness,   _y + half_kerf), # top right
-                            SVG_Point(_x - half_kerf + material_thickness,   _y + hole_length - half_kerf), # bottom right
+                    hole_points: List[SVG_Point]  = [
+                            SVG_Point(_x + half_kerf,                        _y + half_kerf),               # top left
+                            SVG_Point(_x + material_thickness - half_kerf,   _y + half_kerf),               # top right
+                            SVG_Point(_x + material_thickness - half_kerf,   _y + hole_length - half_kerf), # bottom right
                             SVG_Point(_x + half_kerf,                        _y + hole_length - half_kerf), # bottom left
                             SVG_Point(_x + half_kerf,                        _y + half_kerf) # top left
                             ]
-                
-                polygon = PolygonBlock(PathStyles.HOLES)
-                for index, point in enumerate(hole_points):
-                    polygon.transform_and_append_SVG_Point(transform, point)
-                return polygon
+                return hole_points
             
-            def draw_divider_outline(transform : Transform, _x : float) -> PolygonBlock: 
+            def build_divider_outline(x : float) -> List[SVG_Point]: 
                 # for debugging -- draw a rectangle around the line of divider holes       
                 line_points: Final[List[SVG_Point]] = [
-                        SVG_Point(_x - material_thickness / 2 + half_kerf,  0 - half_kerf), 
-                        SVG_Point(_x + material_thickness / 2 - half_kerf,  0 - half_kerf),
-                        SVG_Point(_x + material_thickness / 2 - half_kerf,  0 + side_width + half_kerf), 
-                        SVG_Point(_x - material_thickness / 2 + half_kerf,  0 + side_width + half_kerf), 
-                        SVG_Point(_x - material_thickness / 2 + half_kerf,  0 - half_kerf)  
+                        SVG_Point(x - material_thickness / 2 + half_kerf,  0 - half_kerf), 
+                        SVG_Point(x + material_thickness / 2 - half_kerf,  0 - half_kerf),
+                        SVG_Point(x + material_thickness / 2 - half_kerf,  0 + side_width + half_kerf), 
+                        SVG_Point(x - material_thickness / 2 + half_kerf,  0 + side_width + half_kerf), 
+                        SVG_Point(x - material_thickness / 2 + half_kerf,  0 - half_kerf)  
                         ] 
-                
-                if (angle_edge == 0):
-                    style_index = PathStyles.DEBUG_1
-                else:       
-                    style_index = PathStyles.DEBUG_2
-                polygon = PolygonBlock(style_index)
-                for index, point in enumerate(line_points):
-                    polygon.transform_and_append_SVG_Point(transform, point)
-                return polygon
+                return line_points
             
             if (self._is_divider):
                 # Divider faces don't have holes!
@@ -929,8 +899,7 @@ class BoxMakerCore:
            
             if (numb_of_dividers > 0):
                 transform_edge = Transform(0, 0, angle_edge)
-                transform_face = Transform(x, y, 0)
-                transform_null = Transform(0, 0, 0)
+                transform_divider_edge = Transform(x, y, 0)
  
                 divider_spacing = (side_length - (2 * material_thickness)) / (numb_of_dividers + 1)
                 dividers = GroupBlock(PathStyles.NO_FACE, "Dividers")
@@ -943,8 +912,12 @@ class BoxMakerCore:
                     
                     if self.the_core.parms.debug_divider_outline:
                         # For debugging -- draw a rectangle around this line of holes
-                        polygon_block = draw_divider_outline(transform_edge, x_pos)
-                        group_block_holes.append_block(transform_null, polygon_block)
+                        divider_outline_points = build_divider_outline(x_pos)
+                        style_index = PathStyles.OUTLINE_DIVIDERS
+                        polygon = PolygonBlock(style_index, "Divider outline")
+                        for index, point in enumerate(divider_outline_points):
+                            polygon.transform_and_append_SVG_Point(transform_edge, point)
+                        group_block_holes.append_block(transform_null, polygon)
                     
                     temp = ((material_thickness * 2) + (gap_width * numb_of_holes_and_gaps))
                     if (not math.isclose(temp, side_width, rel_tol = 1e-5)):
@@ -970,23 +943,31 @@ class BoxMakerCore:
                                 numb_holes += 1
                                 break
                             else:
+                                def draw_hole(hole_points, transform : Transform, cx : float, y_pos : float, style : PathStyles) -> None: 
+                                    polygon = PolygonBlock(style, "Hole")
+                                    for index, point in enumerate(hole_points):
+                                        polygon.transform_and_append_SVG_Point(transform, point)
+                                    group_block_holes.append_block(transform_null, polygon)
+                                
                                 numb_holes += 1
-                                hole_polygon = draw_hole(transform_edge, x_pos, y_pos)
-                                group_block_holes.append_block(transform_null, hole_polygon)
+                                hole_points = build__hole_point(x_pos, y_pos)
+                                if self.the_core.parms.show_kerf:
+                                    draw_hole(hole_points, transform_edge, x_pos, y_pos, PathStyles.KERF)
+                                draw_hole(hole_points, transform_edge, x_pos, y_pos, PathStyles.HOLES)
                         else:
-                            numb_gaps += 1
+                            numb_gaps += 1 
                         _tab = not _tab
                     
                     dividers.append_block(transform_null, group_block_holes)
                     temp = numb_holes + numb_gaps
-                    if (numb_of_holes_and_gaps != temp):
+                    if (numb_of_holes_and_gaps != temp): 
                         print(f"Divider '{self.name}' hole count mismatch. Expected {numb_of_holes_and_gaps} vs {temp}")
                         pass
                     # raise SoftwareError(f"Divider '{self.name}' hole count mismatch {numb_of_holes_and_gaps} vs {temp}")
                     else:
                         # print(f"Divider '{self.name}' hole count match {numb_of_holes_and_gaps}")
                         pass
-                self._face_element.code.layer_top.append_block(transform_face, dividers)
+                self._face_element.code.layer_drawing.append_block(transform_divider_edge, dividers)
                 return
 
         def build_face_at_origin(self) -> None:      
@@ -1000,48 +981,30 @@ class BoxMakerCore:
             right  = left + self._length
             bottom = top + self._width
 
-            if not self.has_face:
+            if (not self.has_face):
                 # The face is invisible
                 # Draw outline of face with the text words "Invisible" in center
-                self._face_element.draw_filled_face_rect_outline(self._length, self._width)  
-                temp = self.name + "(invisible)"
-                self._face_element._draw_face_name(temp, PathStyles.INVISIBLE, Transform(0, 0, 0), (left + right) / 2, (top + bottom) / 2, 0)   
-                return 
-            
-            if self.the_core.parms.show_shape_outline or True:
+                self._face_element.draw_filled_face_rect_outline(self._length, self._width, PathStyles.OUTLINE_FACE)  
+                self._face_element._draw_face_name(self.name + " (invisible)", (left + right) / 2, (top + bottom) / 2, 0)   
+                if not self.has_face:
+                    return 
+
+            if self.the_core.parms.show_shape_outline:
                 # Draw outline of face.
                 # Used for debugging. First item drawn so it can be over-written by actual shape
                 # draw a unfilled rectangle around the face
-                self._face_element.draw_filled_face_rect_outline(self._length, self._width)   
+                self._face_element.draw_filled_face_rect_outline(self._length, self._width, PathStyles.OUTLINE_FACE)   
 
             if (self.the_core.parms.debug_face_names):
-                if self.has_face:
-                    style = PathStyles.TEXT
-                else:
-                    style = PathStyles.INVISIBLE
-                self._face_element._draw_face_name(self.name, style, Transform(0, 0, 0), (left + right) / 2, (top + bottom) / 2, 0)            
+                self._face_element._draw_face_name(self.name, (left + right) / 2, (top + bottom) / 2, 0)            
 
             # draw the four side of the face. 
-
-            match (self.the_core.parms.tabsymmetry):
-                # NOTE:  four 'flip' calls are required in each case (FOR THE FIRST TWO CORNERS)!!
-                case TabSymmetry.XY_SYMMETRIC_BIG | TabSymmetry.ROTATE_SYMMETRIC:
-                    self.draw_face_edge(left,  top,    True,  self.edge.top,      0, self._is_divider, self._length, self._width,  self.numb_of_horiz_dividers, self.corners.top_left,     self.corners.top_right,    self.corners.bottom_right)
-                    self.draw_face_edge(right, top,    False, self.edge.right,   90, self._is_divider, self._width,  self._length, self.numb_of_vert_dividers,  self.corners.top_right,    self.corners.bottom_right, self.corners.bottom_left)
-                    self.draw_face_edge(right, bottom, True,  self.edge.bottom, 180, self._is_divider, self._length, self._width,  self.numb_of_horiz_dividers, self.corners.bottom_right, self.corners.bottom_left,  self.corners.top_left)
-                    self.draw_face_edge(left,  bottom, False, self.edge.left,   270, self._is_divider, self._width,  self._length, self.numb_of_vert_dividers,  self.corners.bottom_left,  self.corners.top_left,     self.corners.top_right)
-                  
-                case TabSymmetry.XY_SYMMETRIC_SMALL:
-                    # this appears to be same as previous case!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!  Remove??????????????!!!!!!!!!!!!!!!!!!!!!!!!!!
-                    self.draw_face_edge(left,  top,    True,  self.edge.top,      0, self._is_divider, self._length, self._width,  self.numb_of_horiz_dividers, self.corners.top_left,     self.corners.top_right,    self.corners.bottom_right)
-                    self.draw_face_edge(right, top,    False, self.edge.right,   90, self._is_divider, self._width,  self._length, self.numb_of_vert_dividers,  self.corners.top_right,    self.corners.bottom_right, self.corners.bottom_left)
-                    self.draw_face_edge(right, bottom, True,  self.edge.bottom, 180, self._is_divider, self._length, self._width,  self.numb_of_horiz_dividers, self.corners.bottom_right, self.corners.bottom_left,  self.corners.top_left)
-                    self.draw_face_edge(left,  bottom, False, self.edge.left,   270, self._is_divider, self._width,  self._length, self.numb_of_vert_dividers,  self.corners.bottom_left,  self.corners.top_left,     self.corners.top_right)
                 
-                case _:
-                    assert False, "S/W error. Unknown 'tabsymmetry' value"                    
-                    #  Note: match 'flip' calls
-            
+            self.draw_face_edge(left,  top,    True,  self.edge.top,      0, self._is_divider, self._length, self._width,  self.numb_of_horiz_dividers, self.corners.top_left,     self.corners.top_right,    self.corners.bottom_right)
+            self.draw_face_edge(right, top,    False, self.edge.right,   90, self._is_divider, self._width,  self._length, self.numb_of_vert_dividers,  self.corners.top_right,    self.corners.bottom_right, self.corners.bottom_left)
+            self.draw_face_edge(right, bottom, True,  self.edge.bottom, 180, self._is_divider, self._length, self._width,  self.numb_of_horiz_dividers, self.corners.bottom_right, self.corners.bottom_left,  self.corners.top_left)
+            self.draw_face_edge(left,  bottom, False, self.edge.left,   270, self._is_divider, self._width,  self._length, self.numb_of_vert_dividers,  self.corners.bottom_left,  self.corners.top_left,     self.corners.top_right)
+                          
             if (self.numb_of_horiz_dividers > 0):
                 self.draw_divider_holes(left,  top, True,   0, self._length, self._width,  self.numb_of_horiz_dividers, self.corners.top_left,        self.corners.top_right)
             if (self.numb_of_vert_dividers > 0):
@@ -1049,23 +1012,33 @@ class BoxMakerCore:
 
             return
         
-        def generate_svg_string(self, _svg : SvgString, optionalStyleStr: str | None = None) -> None:
+        def generate_svg_string(self, _svg : SvgString, style: PathStyles, kerf : float, extra : str) -> None:
             
-            group_start(_svg, self.name, optionalStyleStr)
+            group_start(_svg, self.name, style)
 
-            if (not self.has_face) or self.the_core.parms.show_shape_outline:
+            if (self.the_core.parms.show_shape_outline or not self.has_face):
                 # draw a unfilled rectangle around the face                      
-                self._face_element.code.layer_lower.generate_svg_string(_svg)
+                self._face_element.code.layer_drawing.generate_svg_string(_svg, PathStyles.OUTLINE, kerf)
                 
+            group_start(_svg, "Kerf and Cut Lines", style)
             if self.the_core.parms.show_kerf:
-                # draw the kerf so that it will be underneath the line   
-                self._face_element.code.edge_points.generate_svg_string(_svg, "'stroke-width'='1px'")
+                # draw the kerf by using a wide stroke_size so that it will be underneath the "cut line"
+                # Note: this is for debugging or pretty visual purposes. The kerf is not used for cutting.
+                # The "cut line" is the actual cut line.   
+                self._face_element.code.outline_points.generate_svg_string(_svg, PathStyles.KERF, kerf)
             
-            # draw the narrow "cut line" which is mid-point of kerf
-            self._face_element.code.edge_points.generate_svg_string(_svg)
-
+            # draw the narrow "cut line" which will be at the mid-point of kerf (if it is drawn). 
+            # This is the actual cut line for the laser cutter.
+            self._face_element.code.outline_points.generate_svg_string(_svg, PathStyles.EDGE_LINES, kerf)
+            group_end(_svg, self.name)
+            
             # draw any other blocks (i.e. either 'text' | 'polygon' | 'group' )
-            self._face_element.code.layer_top.generate_svg_string(_svg)
+            # Thesa "other blocks"can contain:
+            #    1. Text fields like the face name or face edge name
+            #    2. Group blocks for each divider notched into the face
+            #    3. Each divider group block has a list of polygons, one for each hole in the divider
+
+            self._face_element.code.layer_top.generate_svg_string(_svg, style, kerf)
                  
             group_end(_svg, self.name)
             return 
@@ -1218,6 +1191,9 @@ class BoxMakerCore:
 
             _xPos = VIEW_MARGINS.px()
 
+            self.faces.div_side._hasface = self.parms.div_top > 0
+            self.faces.div_top._hasface = self.parms.div_top > 0
+            self.faces.div_front._hasface = self.parms.div_top > 0
             if not (self.faces.div_side._hasface or self.faces.div_top._hasface or self.faces.div_front._hasface):
                 return (_xPos, _yPos)  # no dividers to place
             
@@ -1225,8 +1201,8 @@ class BoxMakerCore:
             if self.faces.div_top._hasface:
                 [temp, next_y2] = place_divider(self.faces.div_top, _xPos, _yPos, 0)
                 [_xPos, next_y2] = place_divider(self.faces.div_front, _xPos, next_y2, 0)
-                [_xPos, next_y3] = place_divider(self.faces.div_front, temp, _yPos, 90)
-                next_y2 = max(next_y2, next_y3)
+               # [_xPos, next_y3] = place_divider(self.faces.div_front, temp, _yPos, 90)
+               # next_y2 = max(next_y2, next_y3)
             else:
                 [_xPos, next_y2] = place_divider(self.faces.div_front, _xPos, _yPos, 0)
             next_y = max(next_y1, next_y2)
@@ -1242,18 +1218,18 @@ class BoxMakerCore:
             next_y = max(height1, height2, height3)
             return (_xPos, next_y)
 
-        class Pair:
-            def __init__(self, face :BoxMakerCore.BoxFace, angle: float):
+        class RotatedFace:
+            def __init__(self, face :BoxMakerCore.BoxFace, rotation: float):
                 self.face = face
-                self.angle = angle
+                self.rotation = rotation
                 return
 
-        def place_faces_on_one_line(_svg : SvgString, _yPos : float, face_list: List[Pair]) -> tuple[float, float]:
+        def place_faces_on_one_line(_svg : SvgString, _yPos : float, face_list: List[RotatedFace]) -> tuple[float, float]:
                 
             _xPos = VIEW_MARGINS.px()
             next_y = float("-inf")
             for i, one_face in enumerate(face_list):
-                (_xPos, height) = one_face.face.place_face_at(_svg, _xPos, _yPos, one_face.angle)
+                (_xPos, height) = one_face.face.place_face_at(_svg, _xPos, _yPos, one_face.rotation)
                 next_y = max(next_y, height)
             return (_xPos, next_y)        
             
@@ -1261,10 +1237,10 @@ class BoxMakerCore:
             """Function to place left, top, right into the SVG"""
 
             faces = [
-                Pair(self.faces.left,   90),
-                Pair(self.faces.top,     0),
-                Pair(self.faces.right, 270),
-                Pair(self.faces.bottom,  0),
+                RotatedFace(self.faces.left,   90),
+                RotatedFace(self.faces.top,     0),
+                RotatedFace(self.faces.right, 270),
+                RotatedFace(self.faces.bottom,  0),
             ]
             return place_faces_on_one_line(_svg, _yPos, faces)      
 
@@ -1272,10 +1248,10 @@ class BoxMakerCore:
             """Function to place left, top, right into the SVG"""
 
             faces = [
-                Pair(self.faces.left,   270),
-                Pair(self.faces.bottom,   0),
-                Pair(self.faces.right,   90),
-                Pair(self.faces.top,      0),
+                RotatedFace(self.faces.left,   270),
+                RotatedFace(self.faces.bottom,   0),
+                RotatedFace(self.faces.right,   90),
+                RotatedFace(self.faces.top,      0),
             ]
             return place_faces_on_one_line(_svg, _yPos, faces)                  
 
@@ -1326,7 +1302,7 @@ class BoxMakerCore:
                             
         def place_diagram(_svg : SvgString, _yPos : float, 
                           face : BoxMakerCore.BoxFace, 
-                          pair_face : BoxMakerCore.BoxFace, 
+                          RotatedFace_face : BoxMakerCore.BoxFace, 
                           angle_top : int, 
                           angle_bottom : int, 
                           angle_horiz : int) -> tuple[float, float]:   
@@ -1340,10 +1316,10 @@ class BoxMakerCore:
 
             # second row contains face.left, face, face.right, bottom faces in columns 1,2,3,4 
             _faces = [
-                Pair(face.edge.left,   angle_horiz),
-                Pair(face,             0),
-                Pair(face.edge.right,  - angle_horiz),
-                Pair(pair_face,        0),
+                RotatedFace(face.edge.left,   angle_horiz),
+                RotatedFace(face,             0),
+                RotatedFace(face.edge.right,  - angle_horiz),
+                RotatedFace(RotatedFace_face,        0),
             ]
             (xPos2, _yPos) = place_faces_on_one_line(_svg, _yPos, _faces)                       
 
@@ -1458,7 +1434,7 @@ class BoxMakerCore:
             (legend, height) = self.draw_legend() 
             transform = Transform(_xPos + LEGEND_LENGTH / 2, _yPos, 0)  # All text about center point 
             legend.transform(transform)
-            legend.generate_svg_string(_svg)
+            legend.generate_svg_string(_svg, PathStyles.TEXT, self.parms)
             extents = legend.get_bounding_box() # Doesn't work. No easy way to get text span without
                                                 # access to 'inkex' to calculate text span
 
@@ -1522,44 +1498,41 @@ class BoxMakerCore:
 
     def draw_legend(self) -> Tuple[GroupBlock, float]:
         
-        font_size = 14
         cx = 0
-        cy:float = font_size / 2
-        transform = Transform(0, 0, 0)
+        cy:float = self.parms.font_size / 2
 
         def draw_text(text: str, _cy : float, font_size : float, alignment : str = "middle") -> float:
             angle = 0
             _cy += font_size * 0.5 # Center of line
-            text_block = _draw_text_string(text, PathStyles.TEXT, transform, cx, cy, angle, font_size, alignment) 
-            legend.append_block(transform, text_block)
+            text_block = _draw_text_string(text, PathStyles.TEXT, transform_null, cx, cy, angle, font_size, alignment) 
+            legend.append_block(transform_null, text_block)
             return _cy + font_size * 0.75 # leave 0.25 space below line
             
-        def draw_parm(name: str, value: str, font_size : float) -> None:
+        def draw_parm(name: str, value: str) -> None:
             nonlocal cy
             save = cy
-            temp1 = draw_text(name, cy, font_size, "end") # Left aligned
-            temp2 = draw_text(":  " + value, cy, font_size, "start")  # right aligned
+            temp1 = draw_text(name, cy, self.parms.font_size, "end") # Left aligned
+            temp2 = draw_text(":  " + value, cy, self.parms.font_size, "start")  # right aligned
             temp = max(temp1, temp2)
             cy = temp
+            return
 
         legend = GroupBlock(PathStyles.TEXT, "Legend")
+        cy = draw_text("Legend", 0, self.parms.font_size * 2, "middle")
         if hasattr(self.parms, "description") and len(self.parms.description) > 0:
-            title = self.parms.description
-        else:
-            title = "Legend"
-        cy = draw_text(title, 0, 18, "middle")
+            draw_parm("Description", f"{self.parms.description}")
 
-        draw_parm(f"L x W x H ({self.parms.unit})", f"{self.parms.length} x {self.parms.width} x {self.parms.height}", font_size)
+        draw_parm(f"L x W x H ({self.parms.unit})", f"{self.parms.length} x {self.parms.width} x {self.parms.height}")
         if (self.parms.unit != "px"):
-            draw_parm("L x W x H (px)", f"{int(self.parms.length.px())} x {int(self.parms.width.px())} x {int(self.parms.height.px())}", font_size)
-        draw_parm("Dividers [L, W, H]", f"{self.parms.div_front} x {self.parms.div_side} x {self.parms.div_top}", font_size)
-        draw_parm("Material thickness", f"{self.parms.thickness}", font_size)
-        draw_parm("Kerf", f"{self.parms.kerf}", font_size)
-        draw_parm("Tab", f"{self.parms.tab}", font_size)
+            draw_parm("L x W x H (px)", f"{int(self.parms.length.px())} x {int(self.parms.width.px())} x {int(self.parms.height.px())}")
+        draw_parm("Dividers [L, W, H]", f"{self.parms.div_front} x {self.parms.div_side} x {self.parms.div_top}")
+        draw_parm("Material thickness", f"{self.parms.thickness}")
+        draw_parm("Kerf", f"{self.parms.kerf}")
+        draw_parm("Tab", f"{self.parms.tab}")
         if (self.parms.inside):  
-            draw_parm("Inside", f"True", font_size)
+            draw_parm("Inside", f"True")
         if (self.parms.dogbone):  
-            draw_parm("Dogbone", f"True", font_size)
+            draw_parm("Dogbone", f"True")
 
         return (legend, cy)
     
@@ -1615,57 +1588,22 @@ class BoxMakerCore:
             self.faces.div_side.setBoxFace(  self.faces.top,   self.faces.front, self.faces.bottom, self.faces.back,  Y,  H,     has_div_side, True,   self.parms.div_front, self.parms.div_top)
 
             # Calculate face orientations
+  
+            self.faces.top.corners.set_corners(           TAB_TAB,   TAB_TAB,   TAB_TAB,   TAB_TAB)
+            self.faces.bottom.corners.set_corners(        TAB_TAB,   TAB_TAB,   TAB_TAB,   TAB_TAB)
+            self.faces.div_top.corners.set_corners(TAB_TAB,   TAB_TAB,   TAB_TAB,   TAB_TAB)
+            
+            self.faces.left.corners.set_corners(          SLOT_SLOT, SLOT_SLOT, SLOT_SLOT, SLOT_SLOT)
+            self.faces.right.corners.set_corners(         SLOT_SLOT, SLOT_SLOT, SLOT_SLOT, SLOT_SLOT)
+            self.faces.div_side.corners.set_corners(SLOT_SLOT, SLOT_SLOT, SLOT_SLOT, SLOT_SLOT)
 
-            match (self.parms.tabsymmetry):
+            # self.faces.front.corners.set_corners(         TAB_SLOT,  TAB_SLOT,  TAB_SLOT,  TAB_SLOT)
+            # self.faces.back.corners.set_corners(          TAB_SLOT,  TAB_SLOT,  TAB_SLOT,  TAB_SLOT)
+            # self.faces.div_front.corners.set_corners(TAB_SLOT,  TAB_SLOT,  TAB_SLOT,  TAB_SLOT)
 
-                case TabSymmetry.XY_SYMMETRIC_BIG:  # x-y symmetric tabs
-                
-                    self.faces.top.corners.set_corners(           TAB_TAB,   TAB_TAB,   TAB_TAB,   TAB_TAB)
-                    self.faces.bottom.corners.set_corners(        TAB_TAB,   TAB_TAB,   TAB_TAB,   TAB_TAB)
-                    self.faces.div_top.corners.set_corners(TAB_TAB,   TAB_TAB,   TAB_TAB,   TAB_TAB)
-                    
-                    self.faces.left.corners.set_corners(          SLOT_SLOT, SLOT_SLOT, SLOT_SLOT, SLOT_SLOT)
-                    self.faces.right.corners.set_corners(         SLOT_SLOT, SLOT_SLOT, SLOT_SLOT, SLOT_SLOT)
-                    self.faces.div_side.corners.set_corners(SLOT_SLOT, SLOT_SLOT, SLOT_SLOT, SLOT_SLOT)
-
-                    # self.faces.front.corners.set_corners(         TAB_SLOT,  TAB_SLOT,  TAB_SLOT,  TAB_SLOT)
-                    # self.faces.back.corners.set_corners(          TAB_SLOT,  TAB_SLOT,  TAB_SLOT,  TAB_SLOT)
-                    # self.faces.div_front.corners.set_corners(TAB_SLOT,  TAB_SLOT,  TAB_SLOT,  TAB_SLOT)
-   
-                    self.faces.front.corners.set_corners(         TAB_SLOT,  TAB_SLOT,  TAB_SLOT,  TAB_SLOT)
-                    self.faces.back.corners.set_corners(          TAB_SLOT,  TAB_SLOT,  TAB_SLOT,  TAB_SLOT)
-                    self.faces.div_front.corners.set_corners(TAB_SLOT,  TAB_SLOT,  TAB_SLOT,  TAB_SLOT)
-                    
-                case TabSymmetry.XY_SYMMETRIC_SMALL:  # x-y symmetric tabs
-                
-                    self.faces.top.corners.set_corners(           SLOT_SLOT, SLOT_SLOT, SLOT_SLOT, SLOT_SLOT)
-                    self.faces.bottom.corners.set_corners(        SLOT_SLOT, SLOT_SLOT, SLOT_SLOT, SLOT_SLOT)
-                    self.faces.div_top.corners.set_corners(SLOT_SLOT, SLOT_SLOT, SLOT_SLOT, SLOT_SLOT)
-                    
-                    self.faces.left.corners.set_corners(          TAB_TAB,   SLOT_TAB,  TAB_TAB,   SLOT_TAB)
-                    self.faces.right.corners.set_corners(         TAB_TAB,   SLOT_TAB,  TAB_TAB,   SLOT_TAB)
-                    self.faces.div_side.corners.set_corners(TAB_TAB,   SLOT_TAB,  TAB_TAB,   SLOT_TAB)
-
-                    self.faces.front.corners.set_corners(         TAB_TAB,   SLOT_TAB,  TAB_TAB,   SLOT_TAB)
-                    self.faces.back.corners.set_corners(          TAB_TAB,   SLOT_TAB,  TAB_TAB,   SLOT_TAB)
-                    self.faces.div_front.corners.set_corners(TAB_TAB,   SLOT_TAB,  TAB_TAB,   SLOT_TAB)
-                    
-                case TabSymmetry.ROTATE_SYMMETRIC:  # waffle-block style rotationally symmetric tabs
-                    
-                    self.faces.top.corners.set_corners(           TAB_TAB,   SLOT_SLOT, TAB_TAB,   SLOT_SLOT)
-                    self.faces.bottom.corners.set_corners(        TAB_TAB,   SLOT_SLOT, TAB_TAB,   SLOT_SLOT)
-                    self.faces.div_top.corners.set_corners(TAB_TAB,   SLOT_SLOT, TAB_TAB,   SLOT_SLOT)
-
-                    self.faces.left.corners.set_corners(          SLOT_SLOT, TAB_TAB,   SLOT_SLOT, TAB_TAB)
-                    self.faces.right.corners.set_corners(         SLOT_SLOT, TAB_TAB,   SLOT_SLOT, TAB_TAB)
-                    self.faces.div_side.corners.set_corners(SLOT_SLOT, TAB_TAB,   SLOT_SLOT, TAB_TAB)
-
-                    self.faces.front.corners.set_corners(         TAB_SLOT,  SLOT_TAB,  TAB_SLOT,  SLOT_TAB)
-                    self.faces.back.corners.set_corners(          TAB_SLOT,  SLOT_TAB,  TAB_SLOT,  SLOT_TAB)
-                    self.faces.div_front.corners.set_corners(TAB_SLOT,  SLOT_TAB,  TAB_SLOT,  SLOT_TAB)
-
-                case _:
-                    raise SoftwareError(f"Invalid tabsymmetry value ({self.parms.tabsymmetry})")
+            self.faces.front.corners.set_corners(         TAB_SLOT,  TAB_SLOT,  TAB_SLOT,  TAB_SLOT)
+            self.faces.back.corners.set_corners(          TAB_SLOT,  TAB_SLOT,  TAB_SLOT,  TAB_SLOT)
+            self.faces.div_front.corners.set_corners(TAB_SLOT,  TAB_SLOT,  TAB_SLOT,  TAB_SLOT)
 
             self.check_corners()
 
@@ -1714,7 +1652,7 @@ class BoxMakerCore:
 
         try:
             if (box_svg is not None) and (len(box_svg) > 0):
-                group_start(_svg, "box_parts", None)
+                group_start(_svg, "box_parts", PathStyles.NULL)
                 _svg.s += box_svg
                 group_end(_svg, "box_parts")
 
@@ -1805,12 +1743,18 @@ def createTabbedBoxFrom_CLI_List(cli : list[str], expectParameterRrror : bool) -
 class Element():
 
     def __init__(self):
-        self.layer_lower = GroupBlock(PathStyles.NULL, "Lower Layer")
         self.layer_drawing = GroupBlock(PathStyles.NULL, "Drawing Layer")
+            # 1. Face outline (filled)
+            # 2. Divider holes
+            # 3. Text names
+            # box face outline
+                # shape (filled)
+                # kerf width
+                # cut line
         self.layer_top = GroupBlock(PathStyles.NULL, "Top Layer")
 
-        self.edge_points = PolygonBlock(PathStyles.EDGE_LINES)
-
+        self.outline_points = PolygonBlock(PathStyles.OUTLINE, "Outline Points")
+        
         self.initialize_position_to_origin()
         return
 
@@ -1820,25 +1764,23 @@ class Element():
 
     def transform(self, x : float, y : float, angle : float):  
         _transform = Transform(x, y, angle) 
-        self.edge_points.transform(_transform)      # Do the points that draw a face
-        self.layer_lower.transform(_transform) # Do the points that outline a rectangular face
+        self.outline_points.transform(_transform)   # Do the list of SVG_Points that draw a face
+        self.layer_drawing.transform(_transform)
         self.layer_top.transform(_transform)
         return
   
     def skew(self, shx : float, shy : float):  
-        self.edge_points.skew(shx, shy) 
-        self.layer_lower.skew(shx, shy) 
+        self.outline_points.skew(shx, shy) 
         self.layer_top.skew(shx, shy)
         return
              
     def get_bounding_box(self) -> Extents:
         """Returns the bounding box for the block as class 'Extent' or [left, top, right, bottom]"""
         extents = Extents()
-        for index in range(0, 3):
+        for index in range(0, 2):
             match index:
-                case 0: sub_block = self.edge_points
-                case 1: sub_block = self.layer_lower
-                case 2: sub_block = self.layer_top
+                case 0: sub_block = self.outline_points
+                case 1: sub_block = self.layer_top
                 case _: assert False, "Logic error"
  
             if sub_block.has_content():
@@ -1868,33 +1810,40 @@ class FaceElement:
         cx = side_length / 2
         font_size = 14
         cy = 10 + material_thickness + font_size / 2 # position below the face edge slots
-        text_block = _draw_text_string(text,  PathStyles.TEXT, transform , cx, cy, angle, font_size) 
+        text_block = _draw_text_string(text,  PathStyles.TEXT, transform, cx, cy, angle, font_size) 
         self.code.layer_top.append_block(transform, text_block)
         return
         
-    def _draw_face_name(self, text : str, style: PathStyles, transform : Transform, cx : float, cy : float, angle : float):
+    def _draw_face_name(self, text : str, cx : float, cy : float, angle : float):
         """Draws the face name in the center of the face"""
 
-        text_block = _draw_text_string(text, style, transform, cx, cy, angle, 30) 
-        self.code.layer_top.append_block(transform, text_block)
+        text_block = _draw_text_string(text, PathStyles.TEXT, transform_null, cx, cy, angle, self.theCore.parms.font_size * 2) 
+        self.code.layer_top.append_block(transform_null, text_block)
         return
         
-    def draw_filled_face_rect_outline(self, side_length : float, side_height : float) -> None:
+    def draw_filled_face_rect_outline(self, side_length : float, side_height : float, style : PathStyles) -> None:
         """draw rectangular outline of face"""
 
-        half_kerf = self.theCore.parms.kerf.px() / 2 
+        INCLUDE_KERF = False
+        if INCLUDE_KERF:
+            half_kerf = self.theCore.parms.kerf.px() / 2 
+            kerf_adjust = half_kerf
+        else:
+            kerf_adjust = 0
+    
         points = (
-                    SVG_Point(0.0 - half_kerf,               0.0 - half_kerf),
-                    SVG_Point(0.0 + side_length + half_kerf, 0.0 - half_kerf),
-                    SVG_Point(0.0 + side_length + half_kerf, 0.0 + side_height + half_kerf),
-                    SVG_Point(0.0 - half_kerf,               0.0 + side_height + half_kerf),
-                    SVG_Point(0.0 - half_kerf,               0.0 - half_kerf),
+                    SVG_Point(0.0 - kerf_adjust,               0.0 - kerf_adjust),
+                    SVG_Point(0.0 + side_length + kerf_adjust, 0.0 - kerf_adjust),
+                    SVG_Point(0.0 + side_length + kerf_adjust, 0.0 + side_height + kerf_adjust),
+                    SVG_Point(0.0 - kerf_adjust,               0.0 + side_height + kerf_adjust),
+                    SVG_Point(0.0 - kerf_adjust,               0.0 - kerf_adjust),
         )
-        transform = Transform(0, 0, 0)
-        face_rect_points = PolygonBlock(PathStyles.OUTLINE)
+
+        face_rect = PolygonBlock(style, "Face Rectangle")
         for i, point in enumerate(points):
-            face_rect_points.transform_and_append_SVG_Point(transform, point)
-        self.code.layer_lower.append_block(transform, face_rect_points)
+            face_rect.transform_and_append_SVG_Point(transform_null, point)
+
+        self.code.layer_drawing.append_block(transform_null, face_rect)
         return 
 
     def draw_face_one_edge(self, transform: Transform, face_name : str, adjacent_face : BoxMakerCore.BoxFace, horiz : bool, is_divider : bool, 
@@ -1928,13 +1877,11 @@ class FaceElement:
 
         def add_point(node_type : NodeType, pt : SVG_Point):
 
-            last_pts.append(pt.copy())
-
             if (pt.x < - half_kerf) or (pt.x > side_length + half_kerf):
                 print("s/w error adding last point")
             elif (pt.y < - half_kerf):
                 print("s/w error adding last point")
-            self.code.edge_points.transform_and_append_SVG_Point(transform, pt)
+            self.code.outline_points.transform_and_append_SVG_Point(transform, pt)
 
         def add_node(position : float, node_type : NodeType):
             if (position < - half_kerf) or (position > side_length + half_kerf):
@@ -2003,7 +1950,6 @@ class FaceElement:
         # print(f"Face edge::{face_name}::{other_name}: {"Horiz" if horiz else "Vert"}  width {side_width}, {slot_cnt}, {formatNumeric(slot_depth)} :::length {formatNumeric(side_length)}, {divisions}, {formatNumeric(gap_width)}")
         pt = start_pt.copy()
         nodes: List[EdgeItem] = []
-        last_pts: List[SVG_Point] = []
         save_divider_return = 0
 
         # build list of line segments nodes

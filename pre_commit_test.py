@@ -9,6 +9,7 @@ import subprocess
 from pathlib import Path
 
 from cli_examples import run_CLI_examples, run_with_help_parameter
+from divider_test import run_divider_examples, run_with_help_parameter
 
 try:
     import inkex   # pyright: ignore[reportMissingModuleSource, reportMissingImports]
@@ -174,8 +175,14 @@ def main() -> int:
     total_tests += 1
     if run_CLI_examples():
         success_count += 1
-    
-    # Test 6: Basic CLI functionality
+            
+    # Test 6: Divider examples
+
+    total_tests += 1
+    if run_divider_examples():
+        success_count += 1
+
+    # Test 7: Basic CLI functionality
 
     total_tests += 1
     print("\n")
@@ -191,13 +198,13 @@ def main() -> int:
         else:
             print("❌ CLI did not generate SVG output file")
     
-    # Test 7: Error handling
+    # Test 8: Error handling
 
     total_tests += 1
     success_count += 1
     error_handling_ok = True
     
-    # Test 8: SVG validation
+    # Test 9: SVG validation
 
     total_tests += 1
     svg_files = []

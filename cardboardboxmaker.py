@@ -245,7 +245,7 @@ class BoxMakerEffect(inkex.Effect):
         return
 
     def effect(self):
-        # global group,nomTab,equalTabs,tabsymmetry,dimpleheight,dimplelength,thickness,kerf,halfkerf,dogbone,\
+        # global group,nomTab,equalTabs,dimpleheight,dimplelength,thickness,kerf,halfkerf,dogbone,\
         #    hairline,stroke_width
         
             # Get access to main SVG document element and get its dimensions.
