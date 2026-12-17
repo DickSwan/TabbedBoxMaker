@@ -90,21 +90,19 @@ def run_divider_examples(directory : str = DIRECTORY_FOR_TEST_FILES) -> bool:
 
     examples = [    
         {
-            "description": "Front-Back Divider",
-            "cmd" : "--unit px --length 1000 --width 800 --height 500 --spacing 15px "
-                    "--thickness 6mm --kerf 0 --tab 60px --laser  "
-                    f"--div_front 3 --keydiv {DividerKeys.ALL}  "
-                    "--output 'test_assets/frontBackDivider.svg'"
-        },
-
-        {
             "description": "Left-Right Plane Divider",
             "cmd" : "--unit px --length 1000 --width 800 --height 500 --spacing 15px "
                     "--thickness 6mm --kerf 0 --tab 60px --laser  "
                     f"--div_side 3 --keydiv {DividerKeys.ALL}  "
                     "--output 'test_assets/leftRightDivider.svg'"
         },
-
+        {
+            "description": "Front-Back Divider",
+            "cmd" : "--unit px --length 1000 --width 800 --height 500 --spacing 15px "
+                    "--thickness 6mm --kerf 0 --tab 60px --laser  "
+                    f"--div_front 3 --keydiv {DividerKeys.ALL}  "
+                    "--output 'test_assets/frontBackDivider.svg'"
+        },
         {
             "description": "Top-Bottom Divider",
             "cmd" : "--unit px --length 1000 --width 800 --height 500 --spacing 15px "

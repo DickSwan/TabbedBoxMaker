@@ -82,12 +82,12 @@ if INKSCAPE_AVAILABLE:
         add_arg("hairline",    type = int, default = 0, help = "Display Line Width")
         add_arg("font_size",    type = int, default = 14, help = "Font Size")
         
-        add_Bool_argument("top",        False,"Is top face open?")
-        add_Bool_argument("bottom",     True, "Is bottom face open?")
-        add_Bool_argument("left",       True, "Is left face open?")
-        add_Bool_argument("right",      True, "Is right face open?")
-        add_Bool_argument("front",      True, "Is front face open?")
-        add_Bool_argument("back",       True, "Is back face open?")
+        add_Bool_argument("top_visible",        False,"Is top face open?")
+        add_Bool_argument("bottom_visible",     True, "Is bottom face open?")
+        add_Bool_argument("left_visible",       True, "Is left face open?")
+        add_Bool_argument("right_visible",      True, "Is right face open?")
+        add_Bool_argument("front_visible",      True, "Is front face open?")
+        add_Bool_argument("back_visible",       True, "Is back face open?")
 
         add_Bool_argument("debug_zero_spacing",   False,  "Use zero spacing between faces")
         add_Bool_argument("debug_face_fill",      False,  "Backgroumd Fill of face names")
@@ -100,6 +100,7 @@ if INKSCAPE_AVAILABLE:
         add_Bool_argument("show_legend",          True,  "Show legend")
         
         add_arg("style",       type = int, default = LayoutStyle.COMPACT, help = "Layout Style")
+        add_arg("symmetry",    type = int, default = TabSymmetry.XY_SYMMETRIC_BIG, help = "Tab Symmetry")
         add_arg("keydiv",      type = int, default = DividerKeys.ALL, help = "Key divider into sides")      
         
         add_arg("div_front",       type = int, default = 0, help = "Dividers (left-right plane)")

@@ -47,7 +47,7 @@ def rect(_svg : SvgString, X: float, Y: float, length: float, height: float, fil
     return
 
 
-def group_start(_svg : SvgString, group_id : str | None, style : PathStyles) -> None:
+def group_start(_svg : SvgString, group_id : str | None, style : PathStyles | None) -> None:
     """
     generate SVG code for 'group
     
@@ -58,7 +58,7 @@ def group_start(_svg : SvgString, group_id : str | None, style : PathStyles) -> 
     if isinstance(group_id, str) and (len(group_id) > 0):
         s += f' id="{group_id}"'
 
-    if isinstance(style, str) and (len(style) > 0):
+    if isinstance(style, PathStyles):
         s += f' style="{get_style(style)}"'
     s += '>'
     _svg.s += s 

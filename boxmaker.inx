@@ -62,16 +62,16 @@
 					<label appearance="header">Visible Faces:</label>
 					<hbox>
 						<vbox>
-							<param name="top" type="bool" indent="0" gui-text="Top">False</param>
-							<param name="bottom" type="bool" indent="0" gui-text="Bottom">True</param>
+							<param name="top_visible" type="bool" indent="0" gui-text="Top">False</param>
+							<param name="bottom_visible" type="bool" indent="0" gui-text="Bottom">True</param>
 						</vbox>
 						<vbox>
-							<param name="left" type="bool" indent="0" gui-text="Left">True</param>
-							<param name="right" type="bool" indent="0" gui-text="Right">True</param>
+							<param name="left_visible" type="bool" indent="0" gui-text="Left">True</param>
+							<param name="right_visible" type="bool" indent="0" gui-text="Right">True</param>
 						</vbox>
 						<vbox>
-							<param name="front" type="bool" indent="0" gui-text="Front">True</param>
-							<param name="back" type="bool" indent="0" gui-text="Back">True</param>
+							<param name="front_visible" type="bool" indent="0" gui-text="Front">True</param>
+							<param name="back_visible" type="bool" indent="0" gui-text="Back">True</param>
 						</vbox>
 					</hbox>
 				</vbox>
@@ -133,6 +133,10 @@
 					<param name="hairline" type="optiongroup" appearance="combo" indent="0" _gui-text="Line Thickness" gui-description='Set whether to use default line thickness or hairline (0.002" for Epilog laser cutters)'>
 						<_option value="0" default="true">Default (1 pixel)</_option>
 						<_option value="1">Hairline (for Epilog)</_option>
+					</param>					
+					<param name="symmetry" type="optiongroup" appearance="combo" indent="0" _gui-text="Symmetry" gui-description='Set the symmetry of the box tabs'>
+						<_option value="0" default="true">Symmetric</_option>
+						<_option value="1">Anti-Symmetric</_option>
 					</param>
 
 					<hbox>
