@@ -206,7 +206,7 @@ DEFAULT_KERF            =  get_UUnitParm_from_string('0.1in')
 VIEW_MARGINS            =  get_UUnitParm_from_string('10px')
 DEFAULT_SPACE_BETWEEN_PARTS =  get_UUnitParm_from_string('15px') 
 DOCUMENT_MARGINS        =  get_UUnitParm_from_string('15px') 
-HAIRLINE_STROKE         =  get_UUnitParm_from_string('1px')
+HAIRLINE_STROKE         =  get_UUnitParm_from_string('.1px')
 NORMAL_STROKE           =  get_UUnitParm_from_string("0.02in")
 DEFAULT_DOCUMENT_WIDTH = "20in"
 DEFAULT_DOCUMENT_HEIGHT = "12in"
@@ -259,14 +259,14 @@ _style_strings = [""] * 15 # hopefully we'll never need more than 15 styles, but
     
 _options = (                        "stroke",     "stroke-width",  'fill',          'fill-opacity')
 _styles = (
-    (PathStyles.EDGE_LINES,         ('black',      STROKE_WIDTH,   'khaki ',        0.6)),
+    (PathStyles.EDGE_LINES,         ('black',      STROKE_WIDTH,   'khaki',         0.6)),
     (PathStyles.TEXT,               ('purple',     '1px',          'purple',        1)),
     (PathStyles.NO_FACE,            ('pink',       STROKE_WIDTH,   'lightblue',     0.4)),
-    (PathStyles.HOLES,              ('blue',       STROKE_WIDTH,   'black',         1)),
+    (PathStyles.HOLES,              ('blue',       STROKE_WIDTH,   'white',         1)),
     (PathStyles.KERF,               ('gray',       None,           'purple',        0.5)), # Kerf is drawn as a line with no fill
     (PathStyles.FILLED,             ('purple',     '1px',          'white',         0.4)),
     (PathStyles.OUTLINE,            ('purple',     '1px',          'pink',          0.5)),
-    (PathStyles.OUTLINE_FACE,       ('purple',     '1px',          'blue',         0.5)),
+    (PathStyles.OUTLINE_FACE,       ('purple',     '1px',          'blue',          0.5)),
     (PathStyles.OUTLINE_DIVIDERS,   ('green',      '1px',          'lightgreen',    0.5)),
     (PathStyles.INVISIBLE,          ('green',      '1px',          'white',         0.8)), # Text color for non-existant faces
     )
@@ -318,4 +318,3 @@ def get_style(style : PathStyles, kerf : float | None = None) -> str :
         calculate_styles(kerf)
     assert isinstance(_style_strings[style], str) and (len(_style_strings[style]) > 0), f"Invalid style string for {style}"
     return _style_strings[style]
-

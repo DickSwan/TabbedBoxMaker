@@ -59,7 +59,9 @@ def group_start(_svg : SvgString, group_id : str | None, style : PathStyles | No
         s += f' id="{group_id}"'
 
     if isinstance(style, PathStyles):
-        s += f' style="{get_style(style)}"'
+        temp = get_style(style)
+        if len(temp) > 0:
+            s += f' style="{temp}"'
     s += '>'
     _svg.s += s 
     return
@@ -519,7 +521,6 @@ class BlockWithSubBlocks(BasicBlock):
         if len(self.sub_blocks):
             group_start(_svg, self.block_description, style)
             for index, block in enumerate(self.sub_blocks):
-                # block.generate_svg_string(_svg, style, kerf)
                 block.generate_svg_string(_svg, block.path_style, kerf)
             group_end(_svg)
         return

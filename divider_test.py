@@ -90,6 +90,24 @@ def run_divider_examples(directory : str = DIRECTORY_FOR_TEST_FILES) -> bool:
 
     examples = [    
         {
+            "description": "Front-Back Divider",
+            "cmd" : "--unit px --length 1000 --width 800 --height 500 --spacing 15px "
+                    "--thickness 6mm --kerf 0 --tab 60px --laser  "
+                    f"--div_front 4 --keydiv {DividerKeys.ALL}  "
+                    "--top_shape big "
+                    "--side_shape symmetric "
+                    "--output 'test_assets/frontBackDivider.svg'"
+        },
+        {
+            "description": "Top-Bottom Divider",
+            "cmd" : "--unit px --length 1000 --width 800 --height 500 --spacing 15px "
+                    "--thickness 6mm --kerf 0 --tab 60px --laser  "
+                    f"--div_top 5 --keydiv {DividerKeys.ALL}  "
+                    "--top_shape big "
+                    "--side_shape symmetric "
+                    "--output 'test_assets/topBottomDivider.svg'"
+        },
+        {
             "description": "Left-Right Plane Divider Symmetric Big",
             "cmd" : "--unit px --length 1000 --width 800 --height 500 --spacing 15px "
                     "--thickness 6mm --kerf 0 --tab 60px --laser  "
@@ -128,26 +146,6 @@ def run_divider_examples(directory : str = DIRECTORY_FOR_TEST_FILES) -> bool:
                     "--side_shape asymmetric "
                     "--output 'test_assets/leftRightDivider_asymmetric_small.svg'"
         },
-
-        {
-            "description": "Front-Back Divider",
-            "cmd" : "--unit px --length 1000 --width 800 --height 500 --spacing 15px "
-                    "--thickness 6mm --kerf 0 --tab 60px --laser  "
-                    f"--div_front 3 --keydiv {DividerKeys.ALL}  "
-                    "--top_shape big "
-                    "--side_shape symmetric "
-                    "--output 'test_assets/frontBackDivider.svg'"
-        },
-        {
-            "description": "Top-Bottom Divider",
-            "cmd" : "--unit px --length 1000 --width 800 --height 500 --spacing 15px "
-                    "--thickness 6mm --kerf 0 --tab 60px --laser  "
-                    f"--div_top 3 --keydiv {DividerKeys.ALL}  "
-                    "--top_shape big "
-                    "--side_shape symmetric "
-                    "--output 'test_assets/topBottomDivider.svg'"
-        },
-
     ]
 
     print(f"\nGenerate files in directory '{directory}' for manual inspection:")
