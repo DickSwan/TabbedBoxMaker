@@ -30,7 +30,7 @@ if INKSCAPE_AVAILABLE:
 
     from boxmaker_constants import (
         DEFAULT_UNIT, DEFAULT_LENGTH, DEFAULT_WIDTH, DEFAULT_TAB_WIDTH, DEFAULT_HEIGHT, DEFAULT_KERF, DEFAULT_SPACE_BETWEEN_PARTS,
-        DEFAULT_THICKNESS, DividerKeys, LayoutStyle, TabSymmetry
+        DEFAULT_THICKNESS, DividerKeys, LayoutStyle, TopShape, SideShape
     )
 
     from SVG_Drawing_Utilities import SvgString, group_start, group_end
@@ -99,13 +99,14 @@ if INKSCAPE_AVAILABLE:
         add_Bool_argument("show_kerf",            False,  "Show kerf")
         add_Bool_argument("show_legend",          True,  "Show legend")
         
-        add_arg("style",       type = int, default = LayoutStyle.COMPACT, help = "Layout Style")
-        add_arg("symmetry",    type = int, default = TabSymmetry.XY_SYMMETRIC_BIG, help = "Tab Symmetry")
+        add_arg("style",       type = int, default = LayoutStyle.SEPARATED, help = "Layout Style")
+        add_arg("top_shape",   type = int, default = TopShape.TOP_BIG, help = "Shape of top face corners (Big or Small)")
+        add_arg("side_shape",  type = int, default = SideShape.SIDE_ASYMMETRIC_ODD, help = "Shape of box sides faces (Symmetric or Anti-Symmetric)")
         add_arg("keydiv",      type = int, default = DividerKeys.ALL, help = "Key divider into sides")      
         
-        add_arg("div_front",       type = int, default = 0, help = "Dividers (left-right plane)")
-        add_arg("div_side",       type = int, default = 0, help = "Dividers (front-back plane)")
-        add_arg("div_top",       type = int, default = 0, help = "Dividers (top-bottom plane)")
+        add_arg("div_front",   type = int, default = 0, help = "Dividers (left-right plane)")
+        add_arg("div_side",    type = int, default = 0, help = "Dividers (front-back plane)")
+        add_arg("div_top",     type = int, default = 0, help = "Dividers (top-bottom plane)")
         return
 
     class BoxMakerEffect(inkex.Effect):

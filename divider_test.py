@@ -8,7 +8,7 @@ import sys
 import os
 import subprocess
 
-from boxmaker_constants import LayoutStyle, TabSymmetry, DividerKeys, DIRECTORY_FOR_TEST_FILES
+from boxmaker_constants import LayoutStyle, TopShape, SideShape, DividerKeys, DIRECTORY_FOR_TEST_FILES
 from boxmaker_core import splitCommmandStr
 
 def run_example(description : str, cmd : str) -> bool:
@@ -81,7 +81,7 @@ def run_with_help_parameter():
 def run_divider_examples(directory : str = DIRECTORY_FOR_TEST_FILES) -> bool:
     """Run a set of CLI command examples"""
 
-    print("\nBoxMakerEffect CLI Examples")
+    print("\nBoxMakerEffect Divider Test Examples")
     print("=" * 50)
     
     # Ensure test_assets directory exists
@@ -90,17 +90,52 @@ def run_divider_examples(directory : str = DIRECTORY_FOR_TEST_FILES) -> bool:
 
     examples = [    
         {
-            "description": "Left-Right Plane Divider",
+            "description": "Left-Right Plane Divider Symmetric Big",
             "cmd" : "--unit px --length 1000 --width 800 --height 500 --spacing 15px "
                     "--thickness 6mm --kerf 0 --tab 60px --laser  "
                     f"--div_side 3 --keydiv {DividerKeys.ALL}  "
-                    "--output 'test_assets/leftRightDivider.svg'"
+                    "--top_shape big "
+                    "--side_shape symmetric "
+                    "--output 'test_assets/leftRightDivider_symmetric_big.svg'"
+        },        
+        
+        {
+            "description": "Left-Right Plane Divider Symmetric Small",
+            "cmd" : "--unit px --length 1000 --width 800 --height 500 --spacing 15px "
+                    "--thickness 6mm --kerf 0 --tab 60px --laser  "
+                    f"--div_side 3 --keydiv {DividerKeys.ALL}  "
+                    "--top_shape small "
+                    "--side_shape symmetric "
+                    "--output 'test_assets/leftRightDivider_symmetric_small.svg'"
+        },        
+
+        {
+            "description": "Left-Right Plane Divider Asymmetric Big",
+            "cmd" : "--unit px --length 1000 --width 800 --height 500 --spacing 15px "
+                    "--thickness 6mm --kerf 0 --tab 60px --laser  "
+                    f"--div_side 3 --keydiv {DividerKeys.ALL}  "
+                    "--top_shape big "
+                    "--side_shape asymmetric "
+                    "--output 'test_assets/leftRightDivider_asymmetric_big.svg'"
         },
+       
+        {
+            "description": "Left-Right Plane Divider Asymmetric Small",
+            "cmd" : "--unit px --length 1000 --width 800 --height 500 --spacing 15px "
+                    "--thickness 6mm --kerf 0 --tab 60px --laser  "
+                    f"--div_side 3 --keydiv {DividerKeys.ALL}  "
+                    "--top_shape small "
+                    "--side_shape asymmetric "
+                    "--output 'test_assets/leftRightDivider_asymmetric_small.svg'"
+        },
+
         {
             "description": "Front-Back Divider",
             "cmd" : "--unit px --length 1000 --width 800 --height 500 --spacing 15px "
                     "--thickness 6mm --kerf 0 --tab 60px --laser  "
                     f"--div_front 3 --keydiv {DividerKeys.ALL}  "
+                    "--top_shape big "
+                    "--side_shape symmetric "
                     "--output 'test_assets/frontBackDivider.svg'"
         },
         {
@@ -108,6 +143,8 @@ def run_divider_examples(directory : str = DIRECTORY_FOR_TEST_FILES) -> bool:
             "cmd" : "--unit px --length 1000 --width 800 --height 500 --spacing 15px "
                     "--thickness 6mm --kerf 0 --tab 60px --laser  "
                     f"--div_top 3 --keydiv {DividerKeys.ALL}  "
+                    "--top_shape big "
+                    "--side_shape symmetric "
                     "--output 'test_assets/topBottomDivider.svg'"
         },
 
@@ -134,7 +171,7 @@ def run_divider_examples(directory : str = DIRECTORY_FOR_TEST_FILES) -> bool:
             success_count += 1
 
     if success_count == len(examples):
-        print("✅ All CLI examples generated successfully!")
+        print("✅ All Divider Test examples generated successfully!")
         return True
     else:
         print(f"❌ {len(examples) - success_count} CLI examples failed")

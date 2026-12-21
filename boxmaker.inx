@@ -134,9 +134,15 @@
 						<_option value="0" default="true">Default (1 pixel)</_option>
 						<_option value="1">Hairline (for Epilog)</_option>
 					</param>					
-					<param name="symmetry" type="optiongroup" appearance="combo" indent="0" _gui-text="Symmetry" gui-description='Set the symmetry of the box tabs'>
-						<_option value="0" default="true">Symmetric</_option>
-						<_option value="1">Anti-Symmetric</_option>
+					<param name="top_shape" type="optiongroup" appearance="combo" indent="0" _gui-text="Top Shape" gui-description='Shape of top face corners (Big or Small)'>
+						<_option value="0" default="true">Big Corners</_option>
+						<_option value="1">Small Corners</_option>
+					</param>
+					<param name="side_shape" type="optiongroup" appearance="combo" indent="0" _gui-text="Side Shape" gui-description='Shape of box sides faces (Symmetric or Anti-Symmetric)'>
+						<_option value="0" default="true">Symmetric Odd</_option>
+						<_option value="1" default="true">Symmetric Even</_option>
+						<_option value="2">Anti-Symmetric Odd</_option>
+						<_option value="3">Anti-Symmetric Even</_option>
 					</param>
 
 					<hbox>

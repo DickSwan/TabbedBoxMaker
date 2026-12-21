@@ -45,10 +45,10 @@ def newGroup(canvas):
   
     
 def getLine(XYstring,stroke="black"):
-  line = inkex.PathElement()
+  line = inkex.PathDrawingElement()
   line.toPixels
   line.path = XYstring
-  #inkex.etree.SubElement(parent, inkex.addNS('path','svg'), drw)
+  #inkex.etree.SubDrawingElement(parent, inkex.addNS('path','svg'), drw)
   return line
 
 # jslee - shamelessly adapted from sample code on below Inkscape wiki page 2015-07-28
@@ -56,7 +56,7 @@ def getLine(XYstring,stroke="black"):
 def getCircle(r, c):
     (cx, cy) = c
     log("putting circle at (%d,%d)" % (cx,cy))
-    circle = inkex.PathElement.arc((cx, cy), r)
+    circle = inkex.PathDrawingElement.arc((cx, cy), r)
     circle.style = get_style(PathStyles.EDGE_LINES)
     return circle
 

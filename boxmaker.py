@@ -70,7 +70,7 @@ def main() -> int:
         from boxmaker_effect import use_Inkscape_Extension_to_Create_TabbedBox
         return use_Inkscape_Extension_to_Create_TabbedBox()
     else:
-        result = createTabbedBoxFrom_CLI_List(sys.argv, False)
+        result = createTabbedBoxFrom_CLI_List(sys.argv)
         return len(result) > 0
 
 if __name__ ==  "__main__":

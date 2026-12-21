@@ -8,7 +8,7 @@ import sys
 import os
 import subprocess
 
-from boxmaker_constants import LayoutStyle, TabSymmetry, DividerKeys, DIRECTORY_FOR_TEST_FILES
+from boxmaker_constants import LayoutStyle, TopShape, SideShape, DividerKeys, DIRECTORY_FOR_TEST_FILES
 from boxmaker_core import splitCommmandStr
 
 def run_example(description : str, cmd : str) -> bool:
@@ -180,14 +180,6 @@ def run_CLI_examples(directory : str = DIRECTORY_FOR_TEST_FILES) -> bool:
                      f"--div_front 3 --div_side 1 --div_top 0 --style {LayoutStyle.SEPARATED} " 
                      "--output 'test_assets/box_with_dividers_30px.svg'"
         },
-
-       {
-            "description": "Box with (2 length 1 width)",
-            "cmd" : "--unit mm --length 120 --width 100 --height 60 " 
-                     "--thickness 3 --kerf 0 --tab 10 "
-                     f"--div_front 2 --div_side 1 --div_top 0 --style {LayoutStyle.COMPACT} " 
-                     "--output 'test_assets/box_with_dividers.svg'"
-        },
        
         {
             "description": "Thick material box (6mm plywood)",
@@ -201,13 +193,6 @@ def run_CLI_examples(directory : str = DIRECTORY_FOR_TEST_FILES) -> bool:
             "cmd" : "--unit mm --length 100 --width 80 --height 50 " 
                      "--thickness 3 --kerf 0 --tab 15 --inside "
                      "--output 'test_assets/inside_dimensions_box.svg'"
-        },
-
-        {
-            "description": "Compact layout style",
-            "cmd" : "--unit mm --length 100 --width 80 --height 50 "
-                     f"--thickness 3 --kerf 0 --tab 15 --style {LayoutStyle.COMPACT} "
-                     "--output 'test_assets/compact_layout_box.svg'"
         },
 
         {
@@ -236,14 +221,6 @@ def run_CLI_examples(directory : str = DIRECTORY_FOR_TEST_FILES) -> bool:
             "cmd" : "--unit in --length 100mm --width 80mm --height 50mm  "
                      "--thickness 3mm --kerf 0mm --tab 15mm --laser " 
                      "--output 'test_assets/basic_uunit_in.svg'"
-        },
-                         
-        {
-            "description": "Euchre Box - COMPACT",
-            "cmd" : "--unit mm     --length 2.5in --width 2.25in --height 3.5in "
-                    f"--thickness 0.06125in --kerf 0     --tab 0.15in --style {LayoutStyle.COMPACT} "
-                    f"--div_front 2     --div_side 0 --div_top 0 --keydiv {DividerKeys.WALLS} "
-                    "--output 'test_assets/Euchre_Box Compact.svg'"
         },
 
         {

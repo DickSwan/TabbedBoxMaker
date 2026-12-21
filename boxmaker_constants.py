@@ -2,7 +2,7 @@
 Constants and enums for BoxMakerEffect
 """
 
-HAS_DEBUG_MESSAGES = False
+HAS_DEBUG_MESSAGES = False 
 
 # from asyncio.windows_events import NULL
 from enum import IntEnum
@@ -14,9 +14,17 @@ class LayoutStyle(IntEnum):
     """Layout styles for arranging box pieces"""
     SEPARATED = 1
     NESTED = 2
-    COMPACT = 3
-    THREE_D = 4
-    DEBUG = 5
+    THREE_D = 3
+
+class TopShape(IntEnum):
+    TOP_BIG = 0
+    TOP_SMALL = 1
+
+class SideShape(IntEnum):
+    SIDE_SYMMETRIC_ODD = 0
+    SIDE_SYMMETRIC_EVEN = 1
+    SIDE_ASYMMETRIC_ODD = 2
+    SIDE_ASYMMETRIC_EVEN = 3
 
 class DividerKeys(IntEnum):
     """Layout styles for arranging box pieces"""
@@ -24,11 +32,6 @@ class DividerKeys(IntEnum):
     ALL   = 1
     WALLS = 2
     FLOOR = 3
-
-class TabSymmetry(IntEnum):
-    XY_SYMMETRIC_BIG = 0
-    XY_SYMMETRIC_SMALL = 1
-
 
 # Conversion factors
 PIXELS_PER_INCH = 96

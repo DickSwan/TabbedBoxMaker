@@ -280,6 +280,7 @@ class SVG_Point():
         """
         return SVG_Point(self.x, self.y)
 
+type SVG_Point_List =  list[SVG_Point]
 
 class Extents:
     """Bounding box container [left, top, right, bottom] or [left, top, right, bottom]"""
@@ -610,7 +611,7 @@ class PolygonBlock(BlockWithSubBlocks):
     
     def __init__(self, path_style : PathStyles, block_description : str):
         super().__init__(path_style, block_description, block_description)
-        self.points: List[SVG_Point] = []
+        self.points: SVG_Point_List = []
         pass
 
     def transform_and_append_SVG_Point(self, transform : Transform, pt : SVG_Point):

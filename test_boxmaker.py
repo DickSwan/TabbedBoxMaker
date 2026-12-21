@@ -26,7 +26,7 @@ def check_for_bad_parms_failed(test_name : str,  cli :str) -> bool:
     """Run a test that should fail due to error conditions. Returns 'True" if failed"""
 
     try:
-        core = createTabbedBoxFrom_CLI_List(splitCommmandStr(cli), True)
+        core = createTabbedBoxFrom_CLI_List(splitCommmandStr(cli))
         
         if (isinstance(core, BoxMakerCore)):
             core.generate_file_svg(False)
@@ -52,7 +52,7 @@ def test_for_success(test_name : str, cli : str, write_temp_file : bool = False)
     """Run a test that should pass"""
     
     try:
-        core = createTabbedBoxFrom_CLI_List(splitCommmandStr(cli), False)
+        core = createTabbedBoxFrom_CLI_List(splitCommmandStr(cli))
 
         print(f"    ✅ Test '{test_name}' Passed")
         return True
@@ -148,8 +148,6 @@ def test_box_layouts() -> bool:
     
     layouts =  [("Separated Layout",        LayoutStyle.SEPARATED), 
                 ("Nested Layout",           LayoutStyle.NESTED),
-                ("Inline Layout",           LayoutStyle.COMPACT),
-                # ("Debug Layout",            LayoutStyle.DEBUG),
                 ("3-D Perspective Layout",  LayoutStyle.THREE_D)]
     
     failed = False
@@ -164,7 +162,7 @@ def test_box_layouts() -> bool:
     return True
 
 def createTabbedBoxFrom_CLI_String(cli : str) -> str:
-    return createTabbedBoxFrom_CLI_List(splitCommmandStr(cli), False)
+    return createTabbedBoxFrom_CLI_List(splitCommmandStr(cli))
 
 def test_cnc_vs_laser() -> bool:
     """Test CNC (dogbone) vs Laser cutting"""
