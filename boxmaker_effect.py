@@ -4,6 +4,7 @@
 from argparse import ArgumentParser
 
 from boxmaker_constants import UUnitParm, get_UUnitParm_from_float
+from boxmaker_core import StrokeWidth
 
 
 try:
@@ -79,7 +80,7 @@ if INKSCAPE_AVAILABLE:
         add_Bool_argument("fixedSizeTabs",  False, "Fixed Size/Proportional Tabs")
         add_Bool_argument("divideredges",   True,  "Divider slots on edges")
 
-        add_arg("hairline",    type = int, default = 0, help = "Display Line Width")
+        add_arg("stroke_width", type = int, default = StrokeWidth.STROKE_NORMAL, help = "Display Line Width")
         add_arg("font_size",    type = int, default = 14, help = "Font Size")
         
         add_Bool_argument("top_visible",        False,"Is top face open?")
@@ -100,7 +101,7 @@ if INKSCAPE_AVAILABLE:
         add_Bool_argument("show_legend",          True,  "Show legend")
         
         add_arg("style",       type = int, default = LayoutStyle.SEPARATED, help = "Layout Style")
-        add_arg("top_shape",   type = int, default = TopShape.TOP_BIG, help = "Shape of top face corners (Big or Small)")
+        add_arg("top_shape",   type = int, default = TopShape.TOP_BIG, help = "Shape of top face corners (big, small or both)")
         add_arg("side_shape",  type = int, default = SideShape.SIDE_ASYMMETRIC_ODD, help = "Shape of box sides faces (Symmetric or Anti-Symmetric)")
         add_arg("keydiv",      type = int, default = DividerKeys.ALL, help = "Key divider into sides")      
         
