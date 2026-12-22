@@ -130,9 +130,11 @@
 					</hbox>
 					<label appearance="header">Display Appearance:</label>
 					<param name="font_size" type="int" precision="2" min="8" max="60" _gui-text="Font Size" gui-description="Set font size of text (in points)">14</param>
-					<param name="hairline" type="optiongroup" appearance="combo" indent="0" _gui-text="Line Thickness" gui-description='Set whether to use default line thickness or hairline (0.002" for Epilog laser cutters)'>
-						<_option value="0" default="true">Default (1 pixel)</_option>
-						<_option value="1">Hairline (for Epilog)</_option>
+					<param name="stroke_width" type="optiongroup" appearance="combo" indent="0" _gui-text="Line Thickness" gui-description='"Display Line Width"'>
+						<_option value="0">Hairline (0.1 px for Epilog)</_option>
+						<_option value="1" default="true">Normal (1 px)</_option>
+						<_option value="2">Wide (2 px)</_option>
+						<_option value="3">Extra Wide (4 px)</_option>
 					</param>					
 					<param name="top_shape" type="optiongroup" appearance="combo" indent="0" _gui-text="Top Shape" gui-description='Shape of top face corners (Big or Small)'>
 						<_option value="0" default="true">Big Corners</_option>
@@ -148,11 +150,9 @@
 					<hbox>
 						<spacer size="expand" />
 						<param name="style" type="optiongroup" appearance="combo" indent="0" _gui-text="Layout Style" gui-description="Set the layout style of the box faces">
-							<option value="1" default="true">Diagram</option>
-							<option value="2">3 piece (nested)</option>
-							<option value="3">Inline (compact)</option>
-							<option value="4">3-D Perspective</option>
-							<option value="5">Debug</option>
+							<option value="0" default="true">Diagram</option>
+							<option value="1">Inline (compact)</option>
+							<option value="2">3-D Perspective</option>
 						</param>
 					</hbox>
 					<hbox>

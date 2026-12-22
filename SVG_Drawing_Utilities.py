@@ -2,7 +2,7 @@
 
 from pickle import FALSE
 
-from boxmaker_constants import HAS_DEBUG_MESSAGES, get_style, PathStyles
+from boxmaker_constants import HAS_DEBUG_MESSAGES, get_style, get_style_class, PathStyles
 
 from abc import ABC, abstractmethod
 
@@ -59,9 +59,8 @@ def group_start(_svg : SvgString, group_id : str | None, style : PathStyles | No
         s += f' id="{group_id}"'
 
     if isinstance(style, PathStyles):
-        temp = get_style(style)
-        if len(temp) > 0:
-            s += f' style="{temp}"'
+        s += get_style_class(style)
+
     s += '>'
     _svg.s += s 
     return
@@ -96,7 +95,7 @@ def title(_svg : SvgString, title_name: str) -> None:
     return
 
 def text_start(_svg : SvgString, cx: float, cy: float, angle : float, font_size : float, text_anchor : str, 
-               dominant_baseline : str, font_family : str | None, style : str | None) -> None:
+               dominant_baseline : str, font_family : str | None, style : PathStyles | None) -> None:
     """
     generate SVG code for <text>
 
@@ -118,12 +117,14 @@ def text_start(_svg : SvgString, cx: float, cy: float, angle : float, font_size 
     if (font_family is None) or (font_family == ""):
         font_family = "san-serif"   
     
-    if isinstance(style, str) and len(style):
-        style_str = f"style='{style}'"
+    if isinstance(style, PathStyles):
+        style_str = get_style_class(style)
     else:
         style_str = ""
-    _svg.s += f'<text x="{formatNumeric(cx)}" y="{formatNumeric(cy)}" transform="rotate({formatNumeric(angle)}, {formatNumeric(cx)}, {formatNumeric(cy)})" {style_str} text-anchor= "{text_anchor}"'\
-                + f' dominant-baseline="{dominant_baseline}" font-family="{font_family}" font-size="{font_size}">'
+    temp = f'<text x="{formatNumeric(cx)}" y="{formatNumeric(cy)}" transform="rotate({formatNumeric(angle)}, {formatNumeric(cx)}, {formatNumeric(cy)})" ' \
+                + f"{style_str} "\
+                + f'text-anchor= "{text_anchor}" dominant-baseline="{dominant_baseline}" font-family="{font_family}" font-size="{font_size}">'
+    _svg.s += temp
     return
 
 def text_end(_svg : SvgString):
@@ -358,10 +359,6 @@ import math
 from enum import IntEnum
 from typing import (NoReturn, List)
 
-from boxmaker_constants import (
-    HAS_DEBUG_MESSAGES, get_style, PathStyles
-)
-
 from boxmaker_exceptions import (
     SoftwareError
 ) 
@@ -577,7 +574,7 @@ class TextBlock(BasicBlock):
     def generate_svg_string(self, _svg : SvgString, style : PathStyles, kerf : float) -> None:
         angle_combined = (self.rotation_angle + self.base_text_angle) % 360
         text_start(_svg, self.pt.x, self.pt.y, self.rotation_angle, self.font_size, self.text_anchor, self.dominant_baseline, 
-                   self.font_family, get_style(style))
+                   self.font_family, style)
         _svg.s += self.text
         text_end(_svg)
         return
@@ -707,9 +704,9 @@ class PolygonBlock(BlockWithSubBlocks):
             """
 
             if (len(extra) > 0):
-                _svg.s += f"<polygon desc{extra} style='{get_style(style, kerf)}' points='{points}'>"
+                _svg.s += f"<polygon desc{extra} {get_style_class(style, kerf)} points='{points}'>"
             else:
-                _svg.s += f"<polygon style='{get_style(style, kerf)}' points='{points}'>"
+                _svg.s += f"<polygon {get_style_class(style, kerf)} points='{points}'>"
             return
 
         def polygon_end(_svg : SvgString) -> None:

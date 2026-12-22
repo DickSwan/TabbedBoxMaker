@@ -34,20 +34,23 @@ _ = gettext.gettext
 
 import shlex
 
+global stroke_width
 from boxmaker_constants import (
     MIN_KERF_WIDTH_CNC, 
     DEFAULT_DOC_TYPE, DEFAULT_KERF, DEFAULT_TAB_WIDTH, DEFAULT_LENGTH, DEFAULT_HEIGHT, 
     MIN_DIMENSION,
     DEFAULT_WIDTH, DEFAULT_THICKNESS, MAX_DIMENSION,
-    DEFAULT_SPACE_BETWEEN_PARTS, DOCUMENT_MARGINS, MIN_THICKNESS, MAX_THICKNESS, MIN_TAB_WIDTH,VIEW_MARGINS, 
+    DEFAULT_SPACE_BETWEEN_PARTS, DOCUMENT_MARGINS, MIN_THICKNESS, MAX_THICKNESS, MIN_TAB_WIDTH,
+    VIEW_MARGINS, 
     RECOMMENDED_MAX_TAB_TO_THICKNESS_RATIO,
     MIN_TAB_TO_THICKNESS_RATIO ,MAX_TAB_TO_THICKNESS_RATIO, RECOMMENDED_MIN_TAB_TO_THICKNESS_RATIO,
     HAS_DEBUG_MESSAGES, MIN_KERF_WIDTH_LASER,
-    SideShape, TopShape, PathStyles, LayoutStyle, DividerKeys,
-    # TAB_TAB, TAB_SLOT, SLOT_SLOT, SLOT_TAB, UNK_UNK,
+    SideShape, StrokeWidth, stroke_width, calculate_stroke_width, TopShape, PathStyles, LayoutStyle, DividerKeys,
     UUnitParm, to_Uunit_Value, get_UUnitParm_from_string, get_UUnitParm_from_UUnitParm, 
-    HAS_DEBUG_MESSAGES, get_style
+    HAS_DEBUG_MESSAGES, get_styles_SVG
 )
+
+
 
 from boxmaker_exceptions import (
     DimensionError, MaterialError, TabSizeError, SoftwareError, ParameterError, ConversionError,
@@ -56,13 +59,8 @@ from boxmaker_exceptions import (
 
 from SVG_Drawing_Utilities import (
     formatNumeric, rect, group_start, group_end, title, svg_start, svg_end, merge_sub_extent,
-    _draw_text_string, BasicBlock, 
-    SVG_Point, SVG_Point_List, SvgString, PolygonBlock, GroupBlock, TextBlock, Transform, Extents, skew_point, transform_null
-)
-
-
-from SVG_Drawing_Utilities import (SVG_Point, formatNumeric, Transform, GroupBlock, TextBlock, 
-                                   PolygonBlock, Extents, merge_sub_extent)
+    _draw_text_string, SVG_Point, SVG_Point_List, SvgString, PolygonBlock, GroupBlock, Transform, Extents, skew_point, transform_null,
+    formatNumeric, Transform, Extents, merge_sub_extent)
 
 def splitCommmandStr(command_str : str) :
     """Split the string safely into a list""" 
@@ -86,7 +84,7 @@ def check_validity_of_SVG_stringXXX(svg : str, needs_group :  bool) -> None:
         raise AssertionError(e)
     return
 
-from typing import Tuple, Optional
+from typing import Tuple
 
 def check_validity_of_SVG_string(svg_string: str, needs_group :  bool) -> None:
     """
@@ -281,6 +279,8 @@ def normalize_special_CLI_parameters(parms):
         parms.dogbone = False # default if neither specified
     return
 
+
+    
 def normalize_parameters(parms):
     """convert symbolic names to numeric values"""
 
@@ -292,14 +292,15 @@ def normalize_parameters(parms):
         case _:  assert False, f"Invalid 'keydiv' parm of {parms.keydiv}"
 
     match str(parms.style).lower():
-        case  'seperate' | '1':  parms.style = LayoutStyle.SEPARATED
-        case  'nested'   | '2':  parms.style = LayoutStyle.NESTED
-        case  '3D' | '3d'| '3':  parms.style = LayoutStyle.THREE_D
+        case  'diagram'  | '0':  parms.style = LayoutStyle.DIAGRAM
+        case  'linear'   | '1':  parms.style = LayoutStyle.LINEAR
+        case  '3D' | '3d'| '2':  parms.style = LayoutStyle.THREE_D
         case _: assert False, f"Invalid 'style' parm of '{parms.style}'"    
 
     match str(parms.top_shape).lower():
-        case  'big' | '0':  parms.top_shape = TopShape.TOP_BIG
+        case  'big'   | '0':  parms.top_shape = TopShape.TOP_BIG
         case  'small' | '1':  parms.top_shape = TopShape.TOP_SMALL
+        case  'both'  | '2':  parms.top_shape = TopShape.TOP_BOTH
         case _: assert False, f"Invalid 'top_shape' parm of {parms.top_shape}"    
 
     match str(parms.side_shape).lower():
@@ -308,6 +309,14 @@ def normalize_parameters(parms):
         case  'symmetric_even'  | '2':                     parms.side_shape = SideShape.SIDE_SYMMETRIC_EVEN
         case  'asymmetric_even' | '3':                     parms.side_shape = SideShape.SIDE_ASYMMETRIC_EVEN
         case _: assert False, f"Invalid 'side_shape' parm of {parms.side_shape}"    
+  
+    global stroke_width
+    match str(parms.stroke_width).lower():
+        case  'narrow'  | '0':      stroke_width = "0.1px"
+        case  'normal'  | '1':      stroke_width = "1px"
+        case  'wide'    | '2':      stroke_width = "2px"
+        case  'extra_wide'  | '3':  stroke_width = "4px"
+        case _: assert False, f"Invalid 'stroke_width' parm of {parms.stroke_width}"    
     return
 
 def add_parser_arguments_CLI(parser : argparse.ArgumentParser, cli_list : list[str]) -> object:
@@ -356,8 +365,8 @@ def add_parser_arguments_CLI(parser : argparse.ArgumentParser, cli_list : list[s
         add_arg("fixedSizeTabs",  action='store_true',  help="Fixed or Proportional Tabs")
 
         add_arg("inside",         action='store_true',  help="Dimensions are for inside box")
-        add_arg("hairline",       action='store_true',  help="Use hairline for display line width")
-        add_arg("font_size",       type = int, default = 14, help = "Font Size")
+        add_arg("stroke_width",   type = int, default = StrokeWidth.STROKE_NORMAL, help="Display Line Width")
+        add_arg("font_size",      type = int, default = 14, help = "Font Size")
 
         add_measurement_param("spacing",      DEFAULT_SPACE_BETWEEN_PARTS, "Space Between Parts")
         add_measurement_param("dimpleheight", 0,                   "Dimple Height")
@@ -365,12 +374,14 @@ def add_parser_arguments_CLI(parser : argparse.ArgumentParser, cli_list : list[s
 
         add_arg("top_shape",        type = str, choices = [
                     'big',
-                    'small', 
+                    'small',
+                    'both', 
                                 
                     str(TopShape.TOP_BIG), 
-                    str(TopShape.TOP_SMALL)], 
+                    str(TopShape.TOP_SMALL), 
+                    str(TopShape.TOP_BOTH)], 
                 default=str(TopShape.TOP_BIG),
-                help="Shape of top face corners (Big or Small)")
+                help="Shape of top face corners (big, small or both)")
         add_arg("side_shape",        type = str, choices = [
                     'symmetric',   'symmetric_odd',   'symmetric_even', 
                     'asymmetric',  'asymmetric_odd',  'asymmetric_even', 
@@ -381,14 +392,14 @@ def add_parser_arguments_CLI(parser : argparse.ArgumentParser, cli_list : list[s
                 help="Shape of box sides faces (Symmetric or Anti-Symmetric)")
         
         add_arg("style",        type = str, choices = [
-                    'seperate', 
-                    'nested', 
+                    'diagram', 
+                    'linear', 
                     '3D',
                                 
-                    str(LayoutStyle.SEPARATED), 
-                    str(LayoutStyle.NESTED), 
+                    str(LayoutStyle.DIAGRAM), 
+                    str(LayoutStyle.LINEAR), 
                     str(LayoutStyle.THREE_D)], 
-            default=str(LayoutStyle.SEPARATED), 
+            default=str(LayoutStyle.DIAGRAM), 
             help="Layout style of box faces")
         
         add_arg("keydiv",  type = str, choices = [
@@ -443,6 +454,7 @@ def add_parser_arguments_CLI(parser : argparse.ArgumentParser, cli_list : list[s
             show_kerf = False,
             show_legend = True,
             show_shape_outline = False,
+            stroke_width = 3
         )
         return
     
@@ -1079,8 +1091,6 @@ class BoxMakerCore:
             
             group_start(_svg, self.name, style)
                      
-            self._face_element.code.layer_drawing.generate_svg_string(_svg, PathStyles.OUTLINE, kerf)
-                
             group_start(_svg, "Kerf and Cut Lines", style)
             if self.the_core.parms.show_kerf:
                 # draw the kerf by using a wide stroke_size so that it will be underneath the "cut line"
@@ -1092,7 +1102,9 @@ class BoxMakerCore:
             # This is the actual cut line for the laser cutter.
             self._face_element.code.outline_points.generate_svg_string(_svg, PathStyles.EDGE_LINES, kerf)
             group_end(_svg, self.name)
-            
+
+            self._face_element.code.layer_drawing.generate_svg_string(_svg, PathStyles.OUTLINE, kerf)
+                            
             # draw any other blocks (i.e. either 'text' | 'polygon' | 'group' )
             # Thesa "other blocks"can contain:
             #    1. Text fields like the face name or face edge name
@@ -1240,16 +1252,6 @@ class BoxMakerCore:
     def place_box(self) -> str:
 
         # Get face widths for layout calculations
-
-        def place_left_top_front(_svg : SvgString, _yPos : float) ->  tuple[float, float]:
-            """Function to place left, top, front into the SVG"""
-            
-            _xPos = VIEW_MARGINS.px()
-            (_xPos, height1) = self.faces.left.place_face_at(_svg, _xPos, _yPos, 90)
-            (_xPos, height2) = self.faces.top.place_face_at(_svg, _xPos, _yPos, 0)
-            (_xPos, height3) = self.faces.front.place_face_at(_svg, _xPos, _yPos, 270)  
-            next_y = max(height1, height2, height3)
-            return (_xPos, next_y)
 
         class RotatedFace:
             def __init__(self, face :BoxMakerCore.BoxFace | None, rotation: float):
@@ -1404,9 +1406,12 @@ class BoxMakerCore:
                          
         _svg = SvgString("")
         _yPos = VIEW_MARGINS.px()
+
+        _svg.s += get_styles_SVG(self.parms.stroke_width)
+
         match (self.parms.style):
 
-            case LayoutStyle.SEPARATED:  # Diagramatic Layout
+            case LayoutStyle.DIAGRAM:  # Diagramatic Layout
 
                 # Find the first missing face so its paired face is "middle" face of drawing
 
@@ -1421,11 +1426,20 @@ class BoxMakerCore:
 
                 else: (_xPos, _yPos) = place_diagram(_svg,  _yPos, self.faces.bottom, 0, 180, -90) 
 
-            case LayoutStyle.NESTED:  # 3 Piece Layout
+            case LayoutStyle.LINEAR:  # Linear Layout
                 # single row contains left, top and front faces in columns 1,2,3. Followed by legend
-                (_xPos, _yPos1) = place_left_top_front(_svg, _yPos)
-                (_xPos, _yPos2) = optionally_place_legend(_svg, _xPos, _yPos)
-                _yPos = max(_yPos1, _yPos2)
+        
+                _xPos = VIEW_MARGINS.px()
+                (_xPos, height1) = self.faces.left.place_face_at(_svg, _xPos, _yPos, 0)
+                (_xPos, height2) = self.faces.top.place_face_at(_svg, _xPos, _yPos, 0)
+                (_xPos, height3) = self.faces.front.place_face_at(_svg, _xPos, _yPos, 0) 
+
+                _xPos += VIEW_MARGINS.px()
+                (_xPos, height4) = self.faces.div_side.place_face_at(_svg, _xPos, _yPos, 0)
+                (_xPos, height5) = self.faces.div_top.place_face_at(_svg, _xPos, _yPos, 0)
+                (_xPos, height6) = self.faces.div_front.place_face_at(_svg, _xPos, _yPos, 0) 
+                (_xPos, height7) = optionally_place_legend(_svg, _xPos, _yPos) 
+                _yPos = max(height1, height2, height3, height4, height5, height6, height7)
 
             case LayoutStyle.THREE_D:  # Inline(compact) Layout
                 # three dimensional view of box with three faces visible
@@ -1441,10 +1455,11 @@ class BoxMakerCore:
         self.extents.update(SVG_Point(_xPos, _yPos))
         return _svg.s
 
+
     def draw_legend(self) -> Tuple[GroupBlock, float]:
         
         cx = 0
-        cy:float = self.parms.font_size / 2
+        cy: float = self.parms.font_size / 2
 
         def draw_text(text: str, _cy : float, font_size : float, alignment : str = "middle") -> float:
             angle = 0
@@ -1485,13 +1500,6 @@ class BoxMakerCore:
 
         try:
             # Setup global variables (converted from original)
-
-            # Set line thickness based on bool flag
-
-            def adjustLineThickness(hairline : bool):
-                return
-            
-            adjustLineThickness(self.parms.hairline)
 
             parms = self.parms
             X =parms.length.px()
@@ -1563,7 +1571,12 @@ class BoxMakerCore:
                     faces.top.corners.set_corners(           SLOT_SLOT, SLOT_SLOT, SLOT_SLOT, SLOT_SLOT)
                     faces.bottom.corners.set_corners(        SLOT_SLOT, SLOT_SLOT, SLOT_SLOT, SLOT_SLOT)
                     set_side_horizontal_tabs(faces, CornerTypes(CornerType.TAB, CornerType.TAB, CornerType.TAB, CornerType.TAB))
- 
+    
+                case TopShape.TOP_BOTH:
+                    faces.top.corners.set_corners(           SLOT_SLOT, TAB_TAB,   SLOT_SLOT, TAB_TAB)
+                    faces.bottom.corners.set_corners(        SLOT_SLOT, TAB_TAB,   SLOT_SLOT, TAB_TAB)
+                    set_side_horizontal_tabs(faces, CornerTypes(CornerType.TAB, CornerType.SLOT, CornerType.TAB, CornerType.SLOT))
+                    
                 case _: 
                     assert False, "Logic error: Unknown top shape"
 
@@ -1632,7 +1645,7 @@ class BoxMakerCore:
             svg_start(_svg, width, height)
             title(_svg, "Box Maker SVG Output")
             return
-
+        
         box_svg = self.generate_SVG_SnippetForBox()
 
         margin = DOCUMENT_MARGINS.px()

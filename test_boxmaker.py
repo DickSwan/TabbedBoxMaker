@@ -146,9 +146,9 @@ def test_box_layouts() -> bool:
     """Test different box layouts"""
     print("Testing different box layout styles...")
     
-    layouts =  [("Separated Layout",        LayoutStyle.SEPARATED), 
-                ("Nested Layout",           LayoutStyle.NESTED),
-                ("3-D Perspective Layout",  LayoutStyle.THREE_D)]
+    layouts =  [("Diagram Layout",        LayoutStyle.DIAGRAM), 
+                ("Linear Layout",         LayoutStyle.LINEAR),
+                ("3-D Perspective Layout",LayoutStyle.THREE_D)]
     
     failed = False
     for layout_name, layout_type  in layouts:

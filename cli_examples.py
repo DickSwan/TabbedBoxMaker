@@ -116,7 +116,7 @@ def run_CLI_examples(directory : str = DIRECTORY_FOR_TEST_FILES) -> bool:
             "description": "Basic box for laser with div_top (top-bottom)",
             "cmd" : "--unit px --length 1860 --width 810 --height 510 --spacing 15px "
                     "--thickness 6mm --kerf 0 --tab 6mm --laser " 
-                    f"--div_top 3 --keydiv {DividerKeys.WALLS} --style {LayoutStyle.SEPARATED} "
+                    f"--div_top 3 --keydiv {DividerKeys.WALLS} --style {LayoutStyle.DIAGRAM} "
                     " --output 'test_assets/basic_laser_box_div_top1.svg'"
         },
 
@@ -124,7 +124,7 @@ def run_CLI_examples(directory : str = DIRECTORY_FOR_TEST_FILES) -> bool:
             "description": "Basic box for laser with div_top (top-bottom)",
             "cmd" : "--unit px --length 1860 --width 810 --height 510 --spacing 15px "
                     " --thickness 6mm --kerf 0 --tab 6mm --laser  "
-                    f" --div_top 2 --keydiv {DividerKeys.ALL} --style {LayoutStyle.SEPARATED}  "
+                    f" --div_top 2 --keydiv {DividerKeys.ALL} --style {LayoutStyle.DIAGRAM}  "
                     " --output 'test_assets/basic_laser_box_div_top.svg'"
         },
 
@@ -149,7 +149,7 @@ def run_CLI_examples(directory : str = DIRECTORY_FOR_TEST_FILES) -> bool:
             "cmd" : "--unit mm --length 120 --width 100 --height 60 " 
                      "--thickness 3 --tab 10 "
                      "--spacing 10px "
-                     f"--div_front 1 --div_side 2 --div_top 0 --style {LayoutStyle.SEPARATED} " 
+                     f"--div_front 1 --div_side 2 --div_top 0 --style {LayoutStyle.DIAGRAM} " 
                      "--output 'test_assets/box_with_dividers_10px.svg'"
        },
        
@@ -158,7 +158,7 @@ def run_CLI_examples(directory : str = DIRECTORY_FOR_TEST_FILES) -> bool:
         #     "cmd" : "--unit mm --length 180 --width 180 --height 60 " 
         #              "--thickness 3 --tab 10 "
         #              "--spacing 10px "
-        #              f"--div_front 7 --div_side 5 --div_top 0 --style {LayoutStyle.DEBUG} " 
+        #              f"--div_front 7 --div_side 5 --div_top 0 --style {LayoutStyle.DIAGRAM} " 
         #              f"--kerf 2mm --CNC "
         #              "--output 'test_assets/box_with_dividers_debug.svg'"
         # },
@@ -168,7 +168,7 @@ def run_CLI_examples(directory : str = DIRECTORY_FOR_TEST_FILES) -> bool:
             "cmd" : "--unit mm --length 120 --width 100 --height 60  "
                      "--thickness 3 --kerf 0 --tab 10 "
                      "--spacing 20px "
-                    f"--div_front 3 --div_side 1 --div_top 0 --style {LayoutStyle.SEPARATED} " 
+                    f"--div_front 3 --div_side 1 --div_top 0 --style {LayoutStyle.DIAGRAM} " 
                      "--output 'test_assets/box_with_dividers_20px.svg'"
         },
        
@@ -177,7 +177,7 @@ def run_CLI_examples(directory : str = DIRECTORY_FOR_TEST_FILES) -> bool:
             "cmd" : "--unit mm --length 120 --width 100 --height 60  "
                      "--thickness 3 --kerf 0 --tab 10 "
                      "--spacing 30px "
-                     f"--div_front 3 --div_side 1 --div_top 0 --style {LayoutStyle.SEPARATED} " 
+                     f"--div_front 3 --div_side 1 --div_top 0 --style {LayoutStyle.DIAGRAM} " 
                      "--output 'test_assets/box_with_dividers_30px.svg'"
         },
        
@@ -224,9 +224,9 @@ def run_CLI_examples(directory : str = DIRECTORY_FOR_TEST_FILES) -> bool:
         },
 
         {
-            "description": "Euchre Box - SEPARATED",
+            "description": "Euchre Box - Diagram",
             "cmd" : "--unit mm      --length 2.5in --width 2.25in --height 3.5in "
-                     f"--thickness 0.06125in  --kerf 0     --tab 0.15in  --style {LayoutStyle.SEPARATED} "
+                     f"--thickness 0.06125in  --kerf 0     --tab 0.15in  --style {LayoutStyle.DIAGRAM} "
                      f"--div_front 2      --div_side 0 --div_top 0 --keydiv {DividerKeys.WALLS} "
                     "--output 'test_assets/Euchre_Box Separated.svg'"
         },
@@ -234,7 +234,7 @@ def run_CLI_examples(directory : str = DIRECTORY_FOR_TEST_FILES) -> bool:
         {
             "description": "Euchre Box",
             "cmd" : "--unit mm      --length 2.5in --width 2.25in --height 3.5in "
-                     f"--thickness 0.06125in --kerf 0      --tab 0.15in --style {LayoutStyle.NESTED} "
+                     f"--thickness 0.06125in --kerf 0      --tab 0.15in --style {LayoutStyle.LINEAR} "
                      f"--div_front 2     --div_side 0 --div_top 0 --keydiv {DividerKeys.WALLS} "
                      "--output 'test_assets/Euchre_Box Nested.svg'"
         },

@@ -8,17 +8,29 @@ HAS_DEBUG_MESSAGES = False
 from enum import IntEnum
 
 from types import NoneType
+from typing import Any
 from boxmaker_exceptions import UUnitError
 
 class LayoutStyle(IntEnum):
     """Layout styles for arranging box pieces"""
-    SEPARATED = 1
-    NESTED = 2
-    THREE_D = 3
+    DIAGRAM = 0
+    LINEAR = 2
+    THREE_D = 2
 
 class TopShape(IntEnum):
     TOP_BIG = 0
     TOP_SMALL = 1
+    TOP_BOTH = 2
+
+class StrokeWidth(IntEnum):
+    STROKE_NARROW = 0
+    STROKE_NORMAL = 1
+    STROKE_WIDE = 2
+    STROKE_EXTRA_WIDE = 3
+
+
+global stroke_width
+stroke_width  = 58
 
 class SideShape(IntEnum):
     SIDE_SYMMETRIC_ODD = 0
@@ -206,8 +218,6 @@ DEFAULT_KERF            =  get_UUnitParm_from_string('0.1in')
 VIEW_MARGINS            =  get_UUnitParm_from_string('10px')
 DEFAULT_SPACE_BETWEEN_PARTS =  get_UUnitParm_from_string('15px') 
 DOCUMENT_MARGINS        =  get_UUnitParm_from_string('15px') 
-HAIRLINE_STROKE         =  get_UUnitParm_from_string('.1px')
-NORMAL_STROKE           =  get_UUnitParm_from_string("0.02in")
 DEFAULT_DOCUMENT_WIDTH = "20in"
 DEFAULT_DOCUMENT_HEIGHT = "12in"
 DEFAULT_FIXED_SIZE_TABS = False
@@ -239,8 +249,6 @@ DIRECTORY_FOR_TEST_FILES = "test_assets/"
 # SVG code defaults
 DEFAULT_DOC_TYPE = '<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN" "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">'
 
-STROKE_WIDTH = HAIRLINE_STROKE.px() # default unless overridden by settings
-
 class PathStyles(IntEnum):
     EDGE_LINES = 1
     TEXT = 2
@@ -252,37 +260,49 @@ class PathStyles(IntEnum):
     KERF = 8
     FILLED = 9
     INVISIBLE = 10 # For invisible faces. Draw name with GRAY color
-    NULL = 13
+    NULL = 11
     
 
 _style_strings = [""] * 15 # hopefully we'll never need more than 15 styles, but this is a safe upper bound
-    
-_options = (                        "stroke",     "stroke-width",  'fill',          'fill-opacity')
-_styles = (
-    (PathStyles.EDGE_LINES,         ('black',      STROKE_WIDTH,   'khaki',         0.6)),
-    (PathStyles.TEXT,               ('purple',     '1px',          'purple',        1)),
-    (PathStyles.NO_FACE,            ('pink',       STROKE_WIDTH,   'lightblue',     0.4)),
-    (PathStyles.HOLES,              ('blue',       STROKE_WIDTH,   'white',         1)),
-    (PathStyles.KERF,               ('gray',       None,           'purple',        0.5)), # Kerf is drawn as a line with no fill
-    (PathStyles.FILLED,             ('purple',     '1px',          'white',         0.4)),
-    (PathStyles.OUTLINE,            ('purple',     '1px',          'pink',          0.5)),
-    (PathStyles.OUTLINE_FACE,       ('purple',     '1px',          'blue',          0.5)),
-    (PathStyles.OUTLINE_DIVIDERS,   ('green',      '1px',          'lightgreen',    0.5)),
-    (PathStyles.INVISIBLE,          ('green',      '1px',          'white',         0.8)), # Text color for non-existant faces
-    )
+
+class Styles():
+
+    def __init__(self, name : str, key : PathStyles, desc ) -> None:
+        self.name = name
+        self.key = key
+        self.desc = desc
+
+_options =                                           ("stroke",    "stroke-width",  'fill',         'fill-opacity')
+_styles : list[Styles] = [
+    Styles("lines",   PathStyles.EDGE_LINES,         ['black',      None,           'white',         1]),
+    Styles("text",    PathStyles.TEXT,               ['purple',     '1px',          'green',         1]),
+    Styles("noFace",  PathStyles.NO_FACE,            ['pink',       None,           'lightblue',     1]),
+    Styles("holes",   PathStyles.HOLES,              ['red',        None,           'white',         1]),
+    Styles("kerf",    PathStyles.KERF,               ['gray',       None,           'none',          1]), # Kerf is drawn as a line with no fill
+    Styles("filled",  PathStyles.FILLED,             ['lightgreen', '1px',          'white',         1]),
+    Styles("outline", PathStyles.OUTLINE,            ['lightgreen', '1px',          'pink',          1]),
+    Styles("face",    PathStyles.OUTLINE_FACE,       ['lightgreen', '1px',          'lightblue',     1]),
+    Styles("divider", PathStyles.OUTLINE_DIVIDERS,   ['green',      '1px',          'lightgreen',    1]),
+    Styles("invisible", PathStyles.INVISIBLE,        ['green',      '1px',          'white',         1]), # Text color for non-existant faces
+]
 
 def calculate_one_style(type_key : PathStyles, kerf : float | None) -> str:
 
     for idx, path_style in enumerate(_styles):
-        key = path_style[0]
-        if type_key == key:
+        if type_key == path_style.key:
             style_info = "stroke-linejoin:round"
             for i, option in enumerate(_options):
 
-                if (option == "stroke-width") and (type_key == PathStyles.KERF) and (kerf is not None):
-                    option_style = f"{kerf}px"
+                if (option == "stroke-width"):
+                    match (type_key):
+                        case PathStyles.KERF: 
+                            option_style = f"{kerf}px"
+                        case PathStyles.EDGE_LINES | PathStyles.NO_FACE | PathStyles.HOLES:
+                            option_style = stroke_width
+                        case _:
+                            option_style = path_style.desc[i]
                 else:
-                    option_style = path_style[1][i]
+                    option_style = path_style.desc[i]
 
                 if (option == 'fill-opacity') and False:
                     # Debugging. Set opacity to 1.0
@@ -298,11 +318,19 @@ def calculate_one_style(type_key : PathStyles, kerf : float | None) -> str:
 
                     
 def calculate_styles(kerf : float | None) -> None :
-    for idx, one_style in enumerate(_styles):
-        key = one_style[0]
-        _style_strings[int(key)] = calculate_one_style(key, kerf)
+    for idx, path_style in enumerate(_styles):
+        _style_strings[int(path_style.key)] = calculate_one_style(path_style.key, kerf)
     return
 
+        
+def get_style_class(style : PathStyles, kerf : float | None = None) -> str :
+    if (style == PathStyles.NULL):
+        return ""
+    for idx, path_style in enumerate(_styles):
+        if (style == path_style.key):
+            return f' class="{path_style.name}"'
+    assert False, "Invalid style"
+    return ""
         
 def get_style(style : PathStyles, kerf : float | None = None) -> str :
 
@@ -318,3 +346,31 @@ def get_style(style : PathStyles, kerf : float | None = None) -> str :
         calculate_styles(kerf)
     assert isinstance(_style_strings[style], str) and (len(_style_strings[style]) > 0), f"Invalid style string for {style}"
     return _style_strings[style]
+
+def calculate_stroke_width(stroke_size : StrokeWidth):
+    global stroke_width
+    match (stroke_size):
+        case StrokeWidth.STROKE_NARROW:       stroke_width = "0.1px"
+        case StrokeWidth.STROKE_NORMAL:       stroke_width = "1px"
+        case StrokeWidth.STROKE_WIDE:         stroke_width = "2px"
+        case StrokeWidth.STROKE_EXTRA_WIDE:   stroke_width = "4px"
+        case _:                         
+            stroke_width = "0.1px"
+            assert False, "Invalid stroke width"
+    return
+
+def get_styles_SVG(stroke_size : StrokeWidth)-> str:
+    calculate_stroke_width(stroke_size)
+    svg : str = "<style>\n"
+    for idx, path_style in enumerate(_styles):
+        match path_style.key:
+            case PathStyles.EDGE_LINES | PathStyles.NO_FACE | PathStyles.HOLES:
+                path_style.desc[1] = stroke_width
+        a_style = f" .{path_style.name} {{ "
+        a_style += "stroke-linejoin:round; "
+        for i, option in enumerate(_options):
+            a_style += f"{option}: {path_style.desc[i]}; "
+        a_style += "}\n "
+        svg += a_style
+    svg += "</style>"
+    return svg

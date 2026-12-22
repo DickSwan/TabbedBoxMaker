@@ -100,7 +100,7 @@ if INKSCAPE_AVAILABLE:
         add_Bool_argument("show_kerf",            False,  "Show kerf")
         add_Bool_argument("show_legend",          True,  "Show legend")
         
-        add_arg("style",       type = int, default = LayoutStyle.SEPARATED, help = "Layout Style")
+        add_arg("style",       type = int, default = LayoutStyle.DIAGRAM, help = "Layout Style")
         add_arg("top_shape",   type = int, default = TopShape.TOP_BIG, help = "Shape of top face corners (big, small or both)")
         add_arg("side_shape",  type = int, default = SideShape.SIDE_ASYMMETRIC_ODD, help = "Shape of box sides faces (Symmetric or Anti-Symmetric)")
         add_arg("keydiv",      type = int, default = DividerKeys.ALL, help = "Key divider into sides")      
