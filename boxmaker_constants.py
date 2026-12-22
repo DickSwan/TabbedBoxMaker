@@ -222,9 +222,6 @@ DEFAULT_DOCUMENT_WIDTH = "20in"
 DEFAULT_DOCUMENT_HEIGHT = "12in"
 DEFAULT_FIXED_SIZE_TABS = False
 
-DEFAULT_STROKE_COLOR = 'green'
-DEFAULT_FILL_COLOR = 'lightgreen'
-
 # Minimum values for validation (realistic for woodworking)
 MIN_DIMENSION        = get_UUnitParm_from_string('4.0cm')  # 4cm minimum for practical boxes
 MIN_THICKNESS        = get_UUnitParm_from_string('0.1mm')
@@ -275,7 +272,7 @@ class Styles():
 _options =                                           ("stroke",    "stroke-width",  'fill',         'fill-opacity')
 _styles : list[Styles] = [
     Styles("lines",   PathStyles.EDGE_LINES,         ['black',      None,           'white',         1]),
-    Styles("text",    PathStyles.TEXT,               ['purple',     '1px',          'green',         1]),
+    Styles("text",    PathStyles.TEXT,               ['green',      '1px',          'green',         1]),
     Styles("noFace",  PathStyles.NO_FACE,            ['pink',       None,           'lightblue',     1]),
     Styles("holes",   PathStyles.HOLES,              ['red',        None,           'white',         1]),
     Styles("kerf",    PathStyles.KERF,               ['gray',       None,           'none',          1]), # Kerf is drawn as a line with no fill

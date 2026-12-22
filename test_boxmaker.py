@@ -19,8 +19,7 @@ from boxmaker_core import (
     )
 from boxmaker_exceptions import (ParameterError)
 
-from boxmaker_constants import (
-    DEFAULT_FILL_COLOR, LayoutStyle)
+from boxmaker_constants import (LayoutStyle)
 
 def check_for_bad_parms_failed(test_name : str,  cli :str) -> bool:
     """Run a test that should fail due to error conditions. Returns 'True" if failed"""
