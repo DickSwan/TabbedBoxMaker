@@ -235,26 +235,23 @@ class FaceElement:
         def add_edge_nodes_for_dividers():
             # add nodes for divider slots first so that they come first in sort order
             # when a TAB_END or TAB node starts at the same 'x' position
+     
+            if not is_divider:
+                return
+            if (numb_of_dividers == 0):
+                return
 
+            divider_width = (side_length - 2 * material_thickness) / (numb_of_dividers + 1)
 
-            
-            if is_divider and (numb_of_dividers > 0):
-                has_divider_half_slots = True
-            else:
-                has_divider_half_slots = False
+            for index in range(0, numb_of_dividers):
+                end_x = material_thickness + (divider_width * (index + 1))
+                div_start = end_x - material_thickness / 2 + half_kerf
+                div_end =   end_x + material_thickness / 2 - half_kerf
+                add_node(div_start, NodeType.DIVIDER_START)
+                add_node(div_end, NodeType.DIVIDER_END)
 
-            if (has_divider_half_slots):
-                divider_width = (side_length - 2 * material_thickness) / (numb_of_dividers + 1)
-
-                for index in range(0, numb_of_dividers):
-                    end_x = material_thickness + (divider_width * (index + 1))
-                    div_start = end_x - material_thickness / 2 + half_kerf
-                    div_end =   end_x + material_thickness / 2 - half_kerf
-                    add_node(div_start, NodeType.DIVIDER_START)
-                    add_node(div_end, NodeType.DIVIDER_END)
-
-                assert math.isclose(side_length, (material_thickness * 2) + (divider_width * (numb_of_dividers + 1)), rel_tol = 1e-5),\
-                   f"S/W error. Bad divider calculation {side_length} is not {(material_thickness * 2) + (divider_width * (numb_of_dividers + 1))}"
+            assert math.isclose(side_length, (material_thickness * 2) + (divider_width * (numb_of_dividers + 1)), rel_tol = 1e-5),\
+                f"S/W error. Bad divider calculation {side_length} is not {(material_thickness * 2) + (divider_width * (numb_of_dividers + 1))}"
 
         def add_nodes_for_tabs_and_gaps(_tab : bool):
             
