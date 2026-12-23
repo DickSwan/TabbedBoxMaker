@@ -344,7 +344,7 @@ def get_style(style : PathStyles, kerf : float | None = None) -> str :
     assert isinstance(_style_strings[style], str) and (len(_style_strings[style]) > 0), f"Invalid style string for {style}"
     return _style_strings[style]
 
-def calculate_stroke_width(stroke_size : StrokeWidth):
+def calculate_stroke_width(stroke_size : StrokeWidth) -> None:
     global stroke_width
     match (stroke_size):
         case StrokeWidth.STROKE_NARROW:       stroke_width = "0.1px"

@@ -3,7 +3,6 @@ Custom exceptions for BoxMakerEffect.
 Conversion routines to and from pixels and user measurement units for BoxMakerEffect
 """
 
-from cmath import log
 import sys
 
 class BoxMakerError(Exception):
