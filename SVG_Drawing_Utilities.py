@@ -470,7 +470,7 @@ class BasicBlock():
         return
 
     @abstractmethod
-    def generate_svg_string(self, _svg : SvgString, style : PathStyles, kerf : float) -> None:
+    def generate_svg_string(self, _svg : SvgString, style : PathStyles) -> None:
         return
         
     @abstractmethod
@@ -514,11 +514,11 @@ class BlockWithSubBlocks(BasicBlock):
 
         return False
 
-    def generate_svg_string(self, _svg : SvgString, style : PathStyles, kerf : float) -> None:
+    def generate_svg_string(self, _svg : SvgString, style : PathStyles) -> None:
         if len(self.sub_blocks):
             group_start(_svg, self.block_description, style)
             for index, block in enumerate(self.sub_blocks):
-                block.generate_svg_string(_svg, block.path_style, kerf)
+                block.generate_svg_string(_svg, block.path_style)
             group_end(_svg)
         return
       
@@ -571,7 +571,7 @@ class TextBlock(BasicBlock):
     def has_content(self) -> bool: return False
         
     
-    def generate_svg_string(self, _svg : SvgString, style : PathStyles, kerf : float) -> None:
+    def generate_svg_string(self, _svg : SvgString, style : PathStyles) -> None:
         angle_combined = (self.rotation_angle + self.base_text_angle) % 360
         text_start(_svg, self.pt.x, self.pt.y, self.rotation_angle, self.font_size, self.text_anchor, self.dominant_baseline, 
                    self.font_family, style)
@@ -694,7 +694,7 @@ class PolygonBlock(BlockWithSubBlocks):
     def has_content(self) -> bool: 
         return len(self.points) > 0
     
-    def generate_svg_string(self, _svg : SvgString, style : PathStyles, kerf : float) -> None:
+    def generate_svg_string(self, _svg : SvgString, style : PathStyles) -> None:
 
         def polygon_start(_svg : SvgString, points: str, style : PathStyles, extra : str = "") -> None:
             """Generate SVG code for a SVG polygon
@@ -704,9 +704,9 @@ class PolygonBlock(BlockWithSubBlocks):
             """
 
             if (len(extra) > 0):
-                _svg.s += f"<polygon desc{extra} {get_style_class(style, kerf)} points='{points}'>"
+                _svg.s += f"<polygon desc{extra} {get_style_class(style, None)} points='{points}'>"
             else:
-                _svg.s += f"<polygon {get_style_class(style, kerf)} points='{points}'>"
+                _svg.s += f"<polygon {get_style_class(style, None)} points='{points}'>"
             return
 
         def polygon_end(_svg : SvgString) -> None:
