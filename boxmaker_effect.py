@@ -4,7 +4,7 @@
 from argparse import ArgumentParser
 
 from boxmaker_constants import UUnitParm, get_UUnitParm_from_float
-from boxmaker_core import StrokeWidth
+from boxmaker_core import StrokeWidth, the_core
 
 
 try:
@@ -18,7 +18,7 @@ if INKSCAPE_AVAILABLE:
 
     import sys
     import inkex 
-    from lxml import (etree)  #### pyright: ignore[reportMissingImports]
+    from lxml import (etree)  #### pyright: ignore[reportAttributeAccessIssue]
 
     import gettext
     _ = lambda x: x  # Simple fallback for translation
@@ -26,7 +26,7 @@ if INKSCAPE_AVAILABLE:
 
 
     from boxmaker_core import (
-        getBoxMakerCore, normalize_parameters, check_validity_of_SVG_string
+        normalize_parameters, check_validity_of_SVG_string
     )
 
     from boxmaker_constants import (
@@ -54,23 +54,23 @@ if INKSCAPE_AVAILABLE:
         def add_measurement_arg(name : str, default_value : UUnitParm, help_text : str):
             add_arg(name, type = float, default = str(default_value), help = help_text)
             return
-                        
+
+        def add_measurement_arg_with_unit(name : str, default_value : UUnitParm, help_text : str):
+            add_arg(name, type = float, default = str(default_value), help = help_text)
+            add_arg("unit_" + name, type = str, default = DEFAULT_UNIT, help = "Measurement Units (px, mm, cm, in)")
+            return
+                 
         add_arg("unit",        type = str, default = DEFAULT_UNIT, help = "Measurement Units (px, mm, cm, in)")
         add_measurement_arg("length",             DEFAULT_LENGTH, "Length of Box")
         add_measurement_arg("width",              DEFAULT_WIDTH, "Width of Box")
         add_measurement_arg("height",             DEFAULT_HEIGHT, "Height of Box") 
         add_measurement_arg("tab",                DEFAULT_TAB_WIDTH, "Nominal Tab and Slot Width")
-        add_measurement_arg("dimpleheight",       UUnitParm(0, ""), "Tab Dimple Height")
-        add_measurement_arg("dimplelength",       UUnitParm(0, ""),"Tab Dimple Tip Length")
 
-        add_measurement_arg("spacing",            DEFAULT_SPACE_BETWEEN_PARTS, "Space Between Parts")
-        add_arg("unit_spacing",                   type = str, default = DEFAULT_UNIT, help = "Measurement Units (px, mm, cm, in)")
-
-        add_measurement_arg("thickness",          DEFAULT_THICKNESS, "Material Thickness")
-        add_arg("unit_thickness",                 type = str, default = DEFAULT_UNIT, help = "Measurement Units (px, mm, cm, in)")
-
-        add_measurement_arg("kerf",               DEFAULT_KERF, "Kerf (width of cut)")
-        add_arg("unit_kerf",                      type = str, default = DEFAULT_UNIT, help = "Measurement Units (px, mm, cm, in)")
+        add_measurement_arg_with_unit("dimpleheight",    UUnitParm(0, ""), "Tab Dimple Height")
+        add_measurement_arg_with_unit("dimplelength",    UUnitParm(0, ""),"Tab Dimple Tip Length")
+        add_measurement_arg_with_unit("spacing",         DEFAULT_SPACE_BETWEEN_PARTS, "Space Between Parts")     
+        add_measurement_arg_with_unit("thickness",       DEFAULT_THICKNESS, "Material Thickness")
+        add_measurement_arg_with_unit("kerf",            DEFAULT_KERF, "Kerf (width of cut)")
                         
         add_arg("my_notebook", type = str, default = "empty name", help = "Notebook page")
         
@@ -147,19 +147,21 @@ if INKSCAPE_AVAILABLE:
             parms.kerf         = get_UUnitParm_from_float(parms.kerf, parms.unit_kerf)
             parms.spacing      = get_UUnitParm_from_float(parms.spacing, parms.unit_spacing)
 
+            # special globals
+
+            half_kerf = parms.kerf.px() / 2 
+            material_thickness = parms.thickness.px()
+
             # these still need to be fixed
             parms.dimpleheight = get_UUnitParm_from_float(parms.dimpleheight, parms.unit)
             parms.dimplelength = get_UUnitParm_from_float(parms.dimplelength, parms.unit)
 
         def effect(self):
-            # Create BoxMakerCore instance and configure it
-
-            core = getBoxMakerCore()
         
             # Get script's option values and transfer to core
-            core.parms = self.options
-            normalize_parameters(core.parms)
-            self.normalize_extension_unit_parameters(core.parms)
+            the_core.set_parms(self.options)
+            normalize_parameters(the_core.parms)
+            self.normalize_extension_unit_parameters(the_core.parms)
 
             if False:
                 inkex.utils.debug(f"self.options:\n    {str(self.options)}\n")
@@ -176,8 +178,8 @@ if INKSCAPE_AVAILABLE:
             # Generate the box using core functionality
 
             _svg = SvgString("")
-            group_start(_svg, "theCore", None)
-            _svg.s += core.generate_SVG_SnippetForBox()
+            group_start(_svg, "the_core", None)
+            _svg.s += the_core.generate_SVG_SnippetForBox()
             group_end(_svg)
             svg_string_content = _svg.s
                         

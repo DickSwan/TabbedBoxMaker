@@ -30,7 +30,12 @@ class StrokeWidth(IntEnum):
 
 
 global stroke_width
+global material_thickness
+global half_kerf
+
 stroke_width  = 58
+material_thickness : float = 0
+half_kerf : float = 0
 
 class SideShape(IntEnum):
     SIDE_SYMMETRIC_ODD = 0
@@ -158,7 +163,8 @@ def get_UUnitParm_from_string(value: str, units : str | None = None) -> UUnitPar
         result.str_value = str_value
         return result
     
-    assert False, f"Not a valid measurement format. Value '{value}' and units: '{units}'"
+    err = f"Not a valid measurement format. Value '{value}' and units: '{units}'"
+    assert False, err
 
 def get_UUnitParm_from_UUnitParm(src: UUnitParm) -> UUnitParm:
     result = UUnitParm(0)
@@ -214,7 +220,7 @@ DEFAULT_WIDTH           =  get_UUnitParm_from_string('100.0mm')
 DEFAULT_HEIGHT          =  get_UUnitParm_from_string('100.0mm')
 DEFAULT_THICKNESS       =  get_UUnitParm_from_string('3.0mm')
 DEFAULT_TAB_WIDTH       =  get_UUnitParm_from_string('6.0mm')
-DEFAULT_KERF            =  get_UUnitParm_from_string('0.1in')
+DEFAULT_KERF            =  get_UUnitParm_from_string('1px')
 VIEW_MARGINS            =  get_UUnitParm_from_string('10px')
 DEFAULT_SPACE_BETWEEN_PARTS =  get_UUnitParm_from_string('15px') 
 DOCUMENT_MARGINS        =  get_UUnitParm_from_string('15px') 

@@ -151,7 +151,7 @@
 						<spacer size="expand" />
 						<param name="style" type="optiongroup" appearance="combo" indent="0" _gui-text="Layout Style" gui-description="Set the layout style of the box faces">
 							<option value="0" default="true">Diagram</option>
-							<option value="1">Inline (compact)</option>
+							<option value="1">Linear (compact)</option>
 							<option value="2">3-D Perspective</option>
 						</param>
 					</hbox>
