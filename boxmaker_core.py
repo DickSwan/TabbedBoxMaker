@@ -1037,16 +1037,18 @@ class BoxMakerCore():
     class BoxFace():
         """class to hold definition of one face (sides or dividers) of a box definition"""
 
-        class Edges():
+        class EdgeFaces():
 
             def __init__(self) -> None:
                 # link the four edges of the face to their coresponding 'BoxFace'
-                self.top: BoxMakerCore.BoxFace    = None # pyright: ignore[reportAttributeAccessIssue]
-                self.right: BoxMakerCore.BoxFace  = None # pyright: ignore[reportAttributeAccessIssue]
-                self.bottom: BoxMakerCore.BoxFace = None # pyright: ignore[reportAttributeAccessIssue]
-                self.left: BoxMakerCore.BoxFace   = None # pyright: ignore[reportAttributeAccessIssue]
-                self.paired: BoxMakerCore.BoxFace | None = None 
-                self.divider: BoxMakerCore.BoxFace | None = None 
+                self.top:     BoxMakerCore.BoxFace = None # pyright: ignore[reportAttributeAccessIssue]
+                self.right:   BoxMakerCore.BoxFace = None # pyright: ignore[reportAttributeAccessIssue]
+                self.bottom:  BoxMakerCore.BoxFace = None # pyright: ignore[reportAttributeAccessIssue]
+                self.left:    BoxMakerCore.BoxFace = None # pyright: ignore[reportAttributeAccessIssue]
+
+                #link other faces associated with this face
+                self.paired:  BoxMakerCore.BoxFace | None = None  # e.g. top-bottom. left-right, front-back are paired
+                self.divider: BoxMakerCore.BoxFace | None = None  # the divider on the same plane as this face 
                 return
         
         def __init__(self, name: str, _the_core: BoxMakerCore) -> None:
@@ -1054,7 +1056,7 @@ class BoxMakerCore():
             self.name = name
             self.the_core = _the_core
 
-            self.edge = BoxMakerCore.BoxFace.Edges()
+            self.edge = BoxMakerCore.BoxFace.EdgeFaces()
 
             self._length = 0
             self._width = 0
@@ -1114,19 +1116,24 @@ class BoxMakerCore():
                 end_other = other.get_start_corner(alias)
                 
                 # valid = (start_this.horiz != end_other.horiz) and (end_this.horiz != start_other.horiz)
-                valid = True
-                valid = valid and (start_this.vert != CornerType.UNKNOWN) and (end_other.vert != CornerType.UNKNOWN) and (end_this.vert != CornerType.UNKNOWN)
-                valid = valid and (start_this.vert != end_other.vert) and (end_this.vert != start_other.vert)
-                if (not valid and False):
-                    print (f"Face {self.name} and {other.name} has bad left_corner corner integrity")
-                    print (f"Edge for {self.name} and {other.name} has "
-                            + f"'{start_this.get_corner_string()}, {end_this.get_corner_string()}'  "
-                            + f"'{start_other.get_corner_string()}, {end_other.get_corner_string()}'")
+                if (start_this.vert == CornerType.UNKNOWN) or (end_other.vert == CornerType.UNKNOWN) or (end_this.vert == CornerType.UNKNOWN):
+                    valid = False
+                elif (self.is_divider() or (other).is_divider()):
+                    valid = False
+                elif (end_this.vert == start_other.vert):
+                    valid = False
+                elif (end_this.horiz == start_other.horiz):
+                    valid = False
+                else:
+                    valid = True
+
+                if (not valid):
+                    print (f"Mismatched Edge Corners::  {self.name}: '{start_this.get_corner_string()}, {end_this.get_corner_string()}'  "
+                            + f"{other.name}: '{start_other.get_corner_string()}, {end_other.get_corner_string()}'")
                 return valid 
         
             _check_corner_integrity(alias, self.edge.left)
             _check_corner_integrity(alias, self.edge.bottom)
-            _check_corner_integrity(alias, self.edge.right)
             _check_corner_integrity(alias, self.edge.top)
             return
         
@@ -1515,9 +1522,11 @@ class BoxMakerCore():
         self.faces.right.check_integrity_of_corners()
         self.faces.front.check_integrity_of_corners()
         self.faces.back.check_integrity_of_corners()
-        self.faces.div_top.check_integrity_of_corners(self.faces.top)
-        self.faces.div_front.check_integrity_of_corners(self.faces.front)
-        self.faces.div_side.check_integrity_of_corners(self.faces.left)
+
+        # Dividers do not have corner integrity. Dividers always have "SLOT_SLOT" at corners
+        # self.faces.div_top.check_integrity_of_corners(self.faces.top)
+        # self.faces.div_front.check_integrity_of_corners(self.faces.front)
+        # self.faces.div_side.check_integrity_of_corners(self.faces.left)
 
     def generate_SVG_SnippetForBox(self) -> str:
         """Main function to generate the tabbed box geometry
@@ -1894,6 +1903,9 @@ class BoxMakerCore():
                 case _: 
                     assert False, "Logic error: Unknown top shape"
 
+            self.faces.top.check_integrity_of_corners()
+            self.faces.bottom.check_integrity_of_corners()
+                            
             match parms.side_shape:
                 case SideShape.SIDE_SYMMETRIC_ODD:
                     tabs = HalfCorners(CornerType.SLOT, CornerType.TAB, CornerType.TAB, CornerType.SLOT)
@@ -1931,7 +1943,11 @@ class BoxMakerCore():
                     faces.back.corners.set_vertical_tabs(tabs)
 
                 case _: 
-                    assert False, "Logic error: Unknown side shape"                            
+                    assert False, "Logic error: Unknown side shape"     
+
+            self.faces.top.check_integrity_of_corners()
+            self.faces.bottom.check_integrity_of_corners()
+
             self.check_corners()
 
             s = self.place_box()
@@ -2058,10 +2074,6 @@ def createTabbedBoxFrom_CLI_List(cli : list[str]) -> str:
         sys.exit(1)
 
     sys.exit(1)
-
-from SVG_Drawing_Utilities import (
-    Transform, transform_null, PolygonBlock, GroupBlock, group_start, group_end, Extents
-)
 
 def allocate_BoxFace(self, name: str) -> BoxMakerCore.BoxFace:
     theFace = self.BoxFace(name)
