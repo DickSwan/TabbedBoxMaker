@@ -60,9 +60,8 @@ def main() -> int:
         "--show_shape_outline", "--show_kerf", "--show_legend",
 
         # schroff parameters
-
-        "--schroff", "--rail_height", "--rail_mount_depth", "--rail_height", 
-        "--rail_mount_depth", "--rail_mount_centre_offset", "--rows", "--hp", "--row_spacing",
+        # "--schroff", "--rail_height", "--rail_mount_depth", "--rail_height", 
+        # "--rail_mount_depth", "--rail_mount_centre_offset", "--rows", "--hp", "--row_spacing",
     ]
     is_CLI = any(arg in sys.argv for arg in cli_args)
 

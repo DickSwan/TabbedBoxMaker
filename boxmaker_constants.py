@@ -28,14 +28,11 @@ class StrokeWidth(IntEnum):
     STROKE_WIDE = 2
     STROKE_EXTRA_WIDE = 3
 
+from boxmaker_parms import (
+    box_parms, get_stroke_width
+)
 
-global stroke_width
-global material_thickness
-global half_kerf
 
-stroke_width  = 58
-material_thickness : float = 0
-half_kerf : float = 0
 
 class SideShape(IntEnum):
     SIDE_SYMMETRIC_ODD = 0
@@ -103,7 +100,7 @@ def to_Raw_Value(raw_value : str, units : str) -> float:
     raise UUnitError(f"Unknown measurement unit type '{units}' for value '{raw_value}'")
     return numberPart
 
-class UUnitParm:
+class UUnitParm():
 
     def __init__(self, value : float, units : str = ""):
              
@@ -301,7 +298,7 @@ def calculate_one_style(type_key : PathStyles, kerf : float | None) -> str:
                         case PathStyles.KERF: 
                             option_style = f"{kerf}px"
                         case PathStyles.EDGE_LINES | PathStyles.NO_FACE | PathStyles.HOLES:
-                            option_style = stroke_width
+                            option_style = get_stroke_width()
                         case _:
                             option_style = path_style.desc[i]
                 else:
@@ -350,15 +347,16 @@ def get_style(style : PathStyles, kerf : float | None = None) -> str :
     assert isinstance(_style_strings[style], str) and (len(_style_strings[style]) > 0), f"Invalid style string for {style}"
     return _style_strings[style]
 
-def calculate_stroke_width(stroke_size : StrokeWidth) -> None:
-    global stroke_width
+
+
+def calculate_stroke_width(stroke_size : StrokeWidth) -> str:
     match (stroke_size):
-        case StrokeWidth.STROKE_NARROW:       stroke_width = "0.1px"
-        case StrokeWidth.STROKE_NORMAL:       stroke_width = "1px"
-        case StrokeWidth.STROKE_WIDE:         stroke_width = "2px"
-        case StrokeWidth.STROKE_EXTRA_WIDE:   stroke_width = "4px"
+        case StrokeWidth.STROKE_NARROW:       return "0.1px"
+        case StrokeWidth.STROKE_NORMAL:       return "1px"
+        case StrokeWidth.STROKE_WIDE:         return "2px"
+        case StrokeWidth.STROKE_EXTRA_WIDE:   return "4px"
         case _:                         
-            stroke_width = "0.1px"
+            return "0.1px"
             assert False, "Invalid stroke width"
     return
 
@@ -368,7 +366,7 @@ def get_styles_SVG(stroke_size : StrokeWidth)-> str:
     for idx, path_style in enumerate(_styles):
         match path_style.key:
             case PathStyles.EDGE_LINES | PathStyles.NO_FACE | PathStyles.HOLES:
-                path_style.desc[1] = stroke_width
+                path_style.desc[1] = get_stroke_width()
         a_style = f" .{path_style.name} {{ "
         a_style += "stroke-linejoin:round; "
         for i, option in enumerate(_options):
