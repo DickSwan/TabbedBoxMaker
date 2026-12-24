@@ -69,24 +69,24 @@ def test_basic_box() -> bool:
     print("\nTesting generation of several basic boxes...")
 
     failed = False
-    if not test_for_success("SVG File Write", "--length 100.0  --width 80.0  --height 50.0  --thickness 3.0  --kerf 0.1  --tab 15.0", True):
+    if not test_for_success("SVG File Write", "--length 100.0mm  --width 80.0mm  --height 50.0mm  --thickness 3.0mm  --kerf 0.1  --tab 15.0mm", True):
         failed = True
-    if not test_for_success("Basic Box", "--length 100.0  --width 80.0  --height 50.0  --thickness 3.0  --kerf 0.1  --tab 15.0  --laser"):
+    if not test_for_success("Basic Box", "--length 100.0mm  --width 80.0mm  --height 50.0mm  --thickness 3.0mm  --kerf 0.1  --tab 15.0mm  --laser"):
         failed = True
-    if not test_for_success("Box with 3 x 1 dividers", "--length 120.0  --width 100.0  --height 60.0  --thickness 3.0  --kerf 0.1  --tab 20.0  --div_front 3  --div_side 1  --laser"):
+    if not test_for_success("Box with 3 x 1 dividers", "--length 120.0mm  --width 100.0mm  --height 60.0mm  --thickness 3.0mm  --kerf 0.1  --tab 20.0mm  --div_front 3  --div_side 1  --laser"):
         failed = True
-    if not test_for_success("6mm vs 3mm material thickness", "--length 150.0  --width 100.0  --height 75.0  --thickness 6.0  --kerf 0.2  --tab 25.0  --laser"):
+    if not test_for_success("6mm vs 3mm material thickness", "--length 150.0mm  --width 100.0mm  --height 75.0mm  --thickness 6.0mm  --kerf 0.2mm  --tab 25.0mm  --laser"):
         failed = True
 
 
-    if not test_for_success("Box /w dividers",  "--length 200  --width 250  --height 100  --thickness 3  --kerf 0.1  --tab 12  --div_front 3"): 
+    if not test_for_success("Box /w dividers",  "--length 200mm  --width 250mm  --height 100mm  --thickness 3mm  --kerf 0.1  --tab 12mm  --div_front 3"): 
         failed = True   
-    if not test_for_success("Thin Tabs", "--length 200  --width 250  --height 100  --thickness 6  --tab 6  --div_front 3"):
+    if not test_for_success("Thin Tabs", "--length 200mm  --width 250mm  --height 100mm  --thickness 6mm  --tab 6mm  --div_front 3"):
        failed = True
-    if not test_for_success("Large Box with Large Tabs", "--length 600  --width 400  --height 300  --thickness 6  --tab 60"): 
+    if not test_for_success("Large Box with Large Tabs", "--length 600mm  --width 400mm  --height 300mm  --thickness 6mm  --tab 60mm"): 
        failed = True
 
-    if not test_for_success("3D-Layout Style", "--length 100.0  --width 80.0  --height 50.0  --thickness 3.0  --kerf=0.1  --tab 15.0  --style 3D"):
+    if not test_for_success("3D-Layout Style", "--length 100.0mm  --width 80.0mm  --height 50.0mm  --thickness 3.0mm  --kerf=0.1  --tab 15.0mm  --style 3D"):
         failed = True
    
 
@@ -102,31 +102,31 @@ def test_error_conditions() -> bool:
     print("Testing that error conditions are properly detected...")
     failed = False
     # Test for zero length sides
-    if check_for_bad_parms_failed("Zero Dimensions", "--length 0 --width 100 --height 50"):
+    if check_for_bad_parms_failed("Zero Dimensions", "--length 0mm --width 100mm --height 50mm"):
         failed = True
 
     # Test for minimum dogbone kerf size (2mm) with CNC tab type
-    if check_for_bad_parms_failed("Minimum Dogbone Kerf Size", "--CNC --kerf 1mm --length 100 --width 100 --height 50"):
+    if check_for_bad_parms_failed("Minimum Dogbone Kerf Size", "--CNC --kerf 1mm --length 100mm --width 100mm --height 50mm"):
         failed = True
        
     # 200x250x100mm box with 80mm tabs (larger than 100mm/3 = 33mm)
-    if check_for_bad_parms_failed("Oversize Tabs", "--length 200  --width 250  --height 100  --tab 80 --thickness 3"):
+    if check_for_bad_parms_failed("Oversize Tabs", "--length 200mm  --width 250mm  --height 100mm  --tab 80 --thickness 3mm"):
         failed = True
     
     if check_for_bad_parms_failed("Dividers on all three axis", 
-            "--length 200  --width 250  --height 100  --tab 80  --div_front 0  --div_side 1  --div_top 3 --thickness 3"):
+            "--length 200mm  --width 250mm  --height 100mm  --tab 80mm  --div_front 0  --div_side 1  --div_top 3 --thickness 3mm"):
         failed = True
     
     # Test for thick materials -- 3.5cm
     # Small 6cm x 6cm x 6cm box with 3.5cm thickness (more than half)
     #    should fail because (3.5cm / 2) < 1.9cm
     if check_for_bad_parms_failed("Excessive Material Thickness", 
-            "--length 60  --width 60  --height 60  --thickness 35  --tab 19"):  # 19mm < 20mm (60/3) and > 17.5mm (35*0.5)
+            "--length 60mm  --width 60mm  --height 60mm  --thickness 35mm  --tab 19mm"):  # 19mm < 20mm (60/3) and > 17.5mm (35*0.5)
         failed = True
     
     # Test dimension too small (should fail)
     if check_for_bad_parms_failed("Dimensions too small",
-            "--length 20  --width 50  --height 40  --thickness 35  --tab 19"): 
+            "--length 20mm  --width 50mm  --height 40mm  --thickness 35mm  --tab 19mm"): 
         failed = True
 
     # Test tab size too large (should fail)  
@@ -169,10 +169,10 @@ def test_cnc_vs_laser() -> bool:
     
     try:
         # Test laser cutting
-        result_laser_svg = createTabbedBoxFrom_CLI_String("--length 100.0 --width 80.0 --height 50.0 --thickness 3.0 --kerf=0.1 --tab=15.0 --laser")
+        result_laser_svg = createTabbedBoxFrom_CLI_String("--unit mm --length 100.0 --width 80.0 --height 50.0 --thickness 3.0 --kerf=0.1 --tab=15.0 --laser")
         
         # Test CNC cutting (dogbone)
-        result_cnc_svg = createTabbedBoxFrom_CLI_String("--length 100.0  --width 80.0 --height 50.0 --thickness 3.0 --tab 15.0  --kerf 2 --CNC")
+        result_cnc_svg = createTabbedBoxFrom_CLI_String("--unit mm --length 100.0  --width 80.0 --height 50.0 --thickness 3.0 --tab 15.0  --kerf 2 --CNC")
         
         assert (result_laser_svg is not None) and (len(result_laser_svg) > 0),  "Laser should generate paths"
         assert (result_cnc_svg is not None) and (len(result_cnc_svg) > 0),  "CNC should generate paths"

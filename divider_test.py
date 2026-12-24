@@ -92,7 +92,7 @@ def run_divider_examples(directory : str = DIRECTORY_FOR_TEST_FILES) -> bool:
         {
             "description": "Front-Back Divider",
             "cmd" : "--unit px --length 1000 --width 800 --height 500 --spacing 15px "
-                    "--thickness 6mm --kerf 0 --tab 60px --laser  "
+                    f"--thickness 6mm --tab 60px --laser  "
                     f"--div_front 4 --div_top 1 --keydiv {DividerKeys.ALL} "
                     "--top_shape big "
                     "--side_shape symmetric "
@@ -101,7 +101,7 @@ def run_divider_examples(directory : str = DIRECTORY_FOR_TEST_FILES) -> bool:
         {
             "description": "Top-Bottom Divider",
             "cmd" : "--unit px --length 1000 --width 800 --height 500 --spacing 15px "
-                    "--thickness 6mm --kerf 0 --tab 60px --laser  "
+                    "--thickness 6mm --tab 60px --laser  "
                     f"--div_top 5 --div_front 1 --keydiv {DividerKeys.ALL} "
                     "--top_shape big "
                     "--side_shape symmetric "
@@ -110,7 +110,7 @@ def run_divider_examples(directory : str = DIRECTORY_FOR_TEST_FILES) -> bool:
         {
             "description": "Left-Right Plane Divider Symmetric Big",
             "cmd" : "--unit px --length 1000 --width 800 --height 500 --spacing 15px "
-                    "--thickness 6mm --kerf 0 --tab 60px --laser  "
+                    "--thickness 6mm --tab 60px --laser  "
                     f"--div_side 3 --div_front 1 --keydiv {DividerKeys.ALL} "
                     "--top_shape big "
                     "--side_shape symmetric "
@@ -120,7 +120,7 @@ def run_divider_examples(directory : str = DIRECTORY_FOR_TEST_FILES) -> bool:
         {
             "description": "Left-Right Plane Divider Symmetric Small",
             "cmd" : "--unit px --length 1000 --width 800 --height 500 --spacing 15px "
-                    "--thickness 6mm --kerf 0 --tab 60px --laser  "
+                    "--thickness 6mm --tab 60px --laser  "
                     f"--div_side 3 --div_front 1 --keydiv {DividerKeys.ALL} "
                     "--top_shape small "
                     "--side_shape symmetric "
@@ -130,7 +130,7 @@ def run_divider_examples(directory : str = DIRECTORY_FOR_TEST_FILES) -> bool:
         {
             "description": "Left-Right Plane Divider Asymmetric Big",
             "cmd" : "--unit px --length 1000 --width 800 --height 500 --spacing 15px "
-                    "--thickness 6mm --kerf 0 --tab 60px --laser  "
+                    "--thickness 6mm --tab 60px --laser  "
                     f"--div_side 3 --div_front 1 --keydiv {DividerKeys.ALL} "
                     "--top_shape big "
                     "--side_shape asymmetric "
@@ -140,7 +140,7 @@ def run_divider_examples(directory : str = DIRECTORY_FOR_TEST_FILES) -> bool:
         {
             "description": "Left-Right Plane Divider Asymmetric Small",
             "cmd" : "--unit px --length 1000 --width 800 --height 500 --spacing 15px "
-                    "--thickness 6mm --kerf 0 --tab 60px --laser  "
+                    "--thickness 6mm --tab 60px --laser  "
                     f"--div_side 3 --div_front 1 --keydiv {DividerKeys.ALL} "
                     "--top_shape small "
                     "--side_shape asymmetric "

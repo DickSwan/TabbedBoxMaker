@@ -110,7 +110,7 @@ def run_CLI_examples(directory : str = DIRECTORY_FOR_TEST_FILES) -> bool:
          {
             "description": "Same box but for CNC with dogbone",
             "cmd" : "--unit mm --length 100 --width 80 --height 50 "
-                     "--thickness 3 --tab 6 --kerf 2mm --CNC "
+                     "--thickness 3 --tab 6 --kerf 2 --CNC "
                      "--output 'test_assets/basic_CNC2_box.svg'"
         },
 
@@ -189,29 +189,29 @@ def run_CLI_examples(directory : str = DIRECTORY_FOR_TEST_FILES) -> bool:
 
         {
             "description": "Use of {in | cm | mm | px}, in CLI parameters",
-            "cmd" : "--unit px --length 100mm --width 80mm --height 50mm  "
-                    f"--thickness 3mm --kerf {DEFAULT_KERF} --tab 15mm --laser " 
+            "cmd" : "--unit px --length 1000 --width 800 --height 500  "
+                    f"--thickness 3mm --kerf {DEFAULT_KERF} --tab 50 --laser " 
                      "--output 'test_assets/basic_uunit_px.svg'"
         },
       
         {
             "description": "Use of {in | cm | mm | px}, in CLI parameters",
-            "cmd" : "--unit mm --length 100mm --width 80mm --height 50mm " 
-                     f"--thickness 3mm --kerf {DEFAULT_KERF} --tab 15mm --laser " 
+            "cmd" : "--unit mm --length 100 --width 80 --height 50 " 
+                     f"--thickness 3 --kerf {DEFAULT_KERF} --tab 15 --laser " 
                      "--output 'test_assets/basic_uunit_mm.svg'"
         },
       
         {
             "description": "Use of {in | cm | mm | px}, in CLI parameters",
-            "cmd" : "--unit cm --length 100mm --width 80mm --height 50mm " 
-                     f"--thickness 3mm --kerf {DEFAULT_KERF} --tab 15mm --laser " 
+            "cmd" : "--unit cm --length 100 --width 80 --height 50 " 
+                     f"--thickness 3 --kerf {DEFAULT_KERF} --tab 15 --laser " 
                      "--output 'test_assets/basic_uunit_cm.svg'"
         },
            
         {
             "description": "Use of {in | cm | mm | px}, in CLI parameters",
-            "cmd" : "--unit in --length 100mm --width 80mm --height 50mm  "
-                     f"--thickness 3mm --kerf {DEFAULT_KERF} --tab 15mm --laser " 
+            "cmd" : "--unit in --length 100 --width 80 --height 50  "
+                     f"--thickness 3 --kerf {DEFAULT_KERF} --tab 15 --laser " 
                      "--output 'test_assets/basic_uunit_in.svg'"
         },
 
