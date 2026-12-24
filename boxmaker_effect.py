@@ -2,9 +2,9 @@
 # Try to import Inkscape modules, fallback gracefully for CLI usage
 
 from argparse import ArgumentParser
-
+from boxmaker_parms import box_parms, get_half_kerf, get_thickness
 from boxmaker_constants import UUnitParm, get_UUnitParm_from_float
-from boxmaker_core import StrokeWidth, the_core
+from boxmaker_core import StrokeWidth, calculate_material_thickness, the_core
 
 
 try:
@@ -146,12 +146,7 @@ if INKSCAPE_AVAILABLE:
             parms.thickness    = get_UUnitParm_from_float(parms.thickness, parms.unit_thickness)
             parms.kerf         = get_UUnitParm_from_float(parms.kerf, parms.unit_kerf)
             parms.spacing      = get_UUnitParm_from_float(parms.spacing, parms.unit_spacing)
-
-            # special globals
-
-            half_kerf = parms.kerf.px() / 2 
-            material_thickness = parms.thickness.px()
-
+            
             # these still need to be fixed
             parms.dimpleheight = get_UUnitParm_from_float(parms.dimpleheight, parms.unit)
             parms.dimplelength = get_UUnitParm_from_float(parms.dimplelength, parms.unit)
@@ -160,21 +155,13 @@ if INKSCAPE_AVAILABLE:
         
             # Get script's option values and transfer to core
             the_core.set_parms(self.options)
+
             normalize_parameters(the_core.parms)
             self.normalize_extension_unit_parameters(the_core.parms)
 
-            if False:
-                inkex.utils.debug(f"self.options:\n    {str(self.options)}\n")
-                inkex.utils.debug(f"core.parms:\n     {str(core.parms)}\n")
-
-                inkex.utils.debug(f"self.options: L x W x H    {str(self.options.length)} x {str(self.options.width)} x {str(self.options.height)}\n")
-                inkex.utils.debug(f"core.parms: L x W x H    {str(core.parms.length)} x {str(core.parms.width)} x {str(core.parms.height)}\n")
-
-                inkex.utils.debug(f"self.options: L x W x H    {str(self.options.length.px())} x {str(self.options.width.px())} x {str(self.options.height.px())}\n")
-                inkex.utils.debug(f"core.parms: L x W x H    {str(core.parms.length.px())} x {str(core.parms.width.px())} x {str(core.parms.height.px())}\n")
-
-                inkex.utils.debug(f"Boxmaker extension - Parameters normalized")
-
+            calculate_material_thickness(the_core.parms)
+            box_parms.set_parms(the_core.parms)
+            
             # Generate the box using core functionality
 
             _svg = SvgString("")
@@ -182,14 +169,6 @@ if INKSCAPE_AVAILABLE:
             _svg.s += the_core.generate_SVG_SnippetForBox()
             group_end(_svg)
             svg_string_content = _svg.s
-                        
-            if False:
-                inkex.utils.debug(f"Boxmaker extension - generate SVG finished. Size {len(svg_string_content)}")
-                inkex.utils.debug("")
-                printWarning(f"{svg_string_content[:100]} ... {svg_string_content[-100:]}")
-                printWarning(f"{svg_string_content[1800:2100]}")
-                printWarning(f"{svg_string_content[1900:2100]}")
-                printWarning(f"{svg_string_content[2000:2100]}")
 
             check_validity_of_SVG_string(svg_string_content, False)
             

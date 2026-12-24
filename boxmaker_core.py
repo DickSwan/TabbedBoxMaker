@@ -19,6 +19,14 @@ from enum import IntEnum
 from ssl import HAS_ALPN
 import gettext
 
+from boxmaker_parms import (
+    box_parms, get_thickness, get_half_kerf
+    )
+
+from boxmaker_parms import (
+    box_parms, calculate_material_thickness
+    )
+
 #from idlelib.autocomplete import TAB
 #from lxml.html.builder import SLOT
 from numpy.f2py.f2py2e import show
@@ -38,16 +46,15 @@ from boxmaker_constants import (
     RECOMMENDED_MAX_TAB_TO_THICKNESS_RATIO,
     MIN_TAB_TO_THICKNESS_RATIO ,MAX_TAB_TO_THICKNESS_RATIO, RECOMMENDED_MIN_TAB_TO_THICKNESS_RATIO,
     HAS_DEBUG_MESSAGES, MIN_KERF_WIDTH_LASER,
-    SideShape, StrokeWidth, stroke_width, calculate_stroke_width, TopShape, PathStyles, LayoutStyle, DividerKeys,
+    SideShape, StrokeWidth, TopShape, PathStyles, LayoutStyle, DividerKeys,
     UUnitParm, to_Uunit_Value, get_UUnitParm_from_string, get_UUnitParm_from_UUnitParm, 
-    HAS_DEBUG_MESSAGES, get_styles_SVG, to_Uunit_Value, VIEW_MARGINS, half_kerf, material_thickness
+    HAS_DEBUG_MESSAGES, get_styles_SVG, to_Uunit_Value, VIEW_MARGINS
 )
 
 from boxmaker_exceptions import (
     DimensionError, MaterialError, TabSizeError, SoftwareError, ParameterError, ConversionError,
     printWarning, printError, SoftwareError
 )
-
 
 from SVG_Drawing_Utilities import (
     formatNumeric, rect, group_start, group_end, title, svg_start, svg_end, merge_sub_extent,
@@ -228,12 +235,11 @@ def normalize_parameters(parms):
         case  'asymmetric_even' | '3':                     parms.side_shape = SideShape.SIDE_ASYMMETRIC_EVEN
         case _: assert False, f"Invalid 'side_shape' parm of {parms.side_shape}"    
   
-    global stroke_width
     match str(parms.stroke_width).lower():
-        case  'narrow'  | '0':      stroke_width = "0.1px"
-        case  'normal'  | '1':      stroke_width = "1px"
-        case  'wide'    | '2':      stroke_width = "2px"
-        case  'extra_wide'  | '3':  stroke_width = "4px"
+        case  'narrow'  | '0':      parms.stroke_width = "0"
+        case  'normal'  | '1':      parms.stroke_width = "1"
+        case  'wide'    | '2':      parms.stroke_width = "2"
+        case  'extra_wide'  | '3':  parms.stroke_width = "3"
         case _: assert False, f"Invalid 'stroke_width' parm of {parms.stroke_width}"    
     return
 
@@ -257,22 +263,16 @@ def add_parser_arguments_CLI(parser : argparse.ArgumentParser, cli_list : list[s
         return
 
     def add_measurement_param(name : str, default_value : UUnitParm | float | int, help_text : str):
-            if isinstance(default_value, int | float):
-                defaultVal = str(default_value)
-            else:
-                defaultVal = str(default_value)
-            add_arg(name, type = str, default = defaultVal, help = help_text)
-            return
-    
-    def add_measurement_param_with_units(name : str, default_value : UUnitParm | float | int, help_text : str):
-        add_measurement_param(name, default_value, help_text)
-        
         if isinstance(default_value, int | float):
             defaultVal = str(default_value)
         else:
             defaultVal = str(default_value)
-
-        add_arg((name + "_units"), type = str, default = "px", help = help_text)
+        add_arg(name, type = str, default = defaultVal, help = help_text)
+        return
+    
+    def add_measurement_param_with_units(name : str, default_value : UUnitParm | float | int, help_text : str):
+        add_measurement_param(name, default_value, help_text)
+        # add_arg((name + "_units"), type = str, default = "px", help = help_text)
         return
 
     def addParameters() :
@@ -419,7 +419,7 @@ def add_parser_arguments_CLI(parser : argparse.ArgumentParser, cli_list : list[s
         convert original length parameters to numeric values of pixels
         """
         try:
-            unit = ""
+            unit = parms.unit
             parms.length       = get_UUnitParm_from_string(parms.length,       unit)
             parms.width        = get_UUnitParm_from_string(parms.width,        unit)
             parms.height       = get_UUnitParm_from_string(parms.height,       unit)
@@ -458,17 +458,21 @@ def add_parser_arguments_CLI(parser : argparse.ArgumentParser, cli_list : list[s
         else:
             parms.dogbone = False # default if neither specified
         return
-  
+
+    # global get_thickness()
+    # global get_half_kerf()
+
     normalize_special_CLI_parameters(args)
     normalize_parameters(args)
-    convert_to_universal_units_for_CLI(args)  
+    convert_to_universal_units_for_CLI(args) 
 
-    # special variables 
-    global half_kerf
-    global material_thickness
-    half_kerf = args.kerf.px() / 2 
-    material_thickness = args.thickness.px()
+    #print (f"Thickness before: {get_thickness()};    Half_kerf: {get_half_kerf()}")
+    calculate_material_thickness(args)
+    box_parms.set_parms(args)
+    #print (f"Thickness after: {get_thickness()};    Half_kerf: {get_half_kerf()}\n")
     return args
+
+
 
 def format_coord(valueX: float, valueY: float) -> str:
     """formatted string value for a co-ordinate"""
@@ -496,7 +500,7 @@ def validate_dimensions(parms) -> None:
 
     # check minimum tab size
     if parms.tab.px() < MIN_TAB_WIDTH.px():
-        e = f"Tab width '{parms.tab}' must be at least '{MIN_TAB_WIDTH}'"
+        e = f"Tab width '{parms.tab}' must be at least '{str(MIN_TAB_WIDTH)}'"
         raise TabSizeError(e)
                    
     # check kerf is smaller than material thickness
@@ -593,6 +597,7 @@ def validate_dimensions(parms) -> None:
     
     if (parms.div_top > 0) and (parms.div_front > 0) and (parms.div_side > 0):
         raise TabSizeError("Cannot have dividers in all three planes")
+    
     return
 
 
@@ -656,11 +661,11 @@ class FaceCode():
         self.code = DrawingElement()
         return            
   
-    def _draw_face_edge_name(self, text : str, transform : Transform, side_length : float, angle : float, material_thickness : float):
+    def _draw_face_edge_name(self, text : str, transform : Transform, side_length : float, angle : float):
         """Draws the name of the adjoining face just below the face edge"""
 
         cx = side_length / 2
-        cy = 10 + material_thickness + the_core.parms.font_size / 2 # position below the face edge slots #### pyright: ignore[reportOptionalMemberAccess]
+        cy = 10 + get_thickness() + the_core.parms.font_size / 2 # position below the face edge slots #### pyright: ignore[reportOptionalMemberAccess]
         text_block = _draw_text_string(text,  PathStyles.TEXT, transform, cx, cy, angle, the_core.parms.font_size)#### pyright: ignore[reportOptionalMemberAccess] 
         self.code.layer_top.append_block(transform, text_block)
         return
@@ -675,10 +680,10 @@ class FaceCode():
     def draw_filled_face_rect_outline(self, side_length : float, side_height : float, style : PathStyles) -> None:
         """draw rectangular outline of face"""
  
-        # global half_kerf
+        # global get_half_kerf()
         INCLUDE_KERF = False
         if INCLUDE_KERF:
-            kerf_adjust = half_kerf
+            kerf_adjust = get_half_kerf()
         else:
             kerf_adjust = 0
     
@@ -701,7 +706,7 @@ class FaceCode():
                            horiz : bool, is_divider : bool, 
                            side_length : float, side_width : float, numb_of_dividers : int, 
                            left_corner : Corner, right_corner : Corner, next_corner : Corner):
-
+      
         class NodeType(IntEnum):
             TAB_STRT = 0
             TAB_END = 1
@@ -729,14 +734,14 @@ class FaceCode():
 
         def add_point(node_type : NodeType, pt : SVG_Point):
 
-            if (pt.x < - half_kerf) or (pt.x > side_length + half_kerf):
+            if (pt.x < - get_half_kerf()) or (pt.x > side_length + get_half_kerf()):
                 print("s/w error adding last point")
-            elif (pt.y < - half_kerf):
+            elif (pt.y < - get_half_kerf()):
                 print("s/w error adding last point")
             self.code.outline_points.transform_and_append_SVG_Point(transform, pt)
 
         def add_node(position : float, node_type : NodeType):
-            if (position < - half_kerf) or (position > side_length + half_kerf):
+            if (position < - get_half_kerf()) or (position > side_length + get_half_kerf()):
                 raise SoftwareError("Invalid x-position value for 'add_node'")
             if HAS_DEBUG_MESSAGES:
                 print(f"Add node: {len(nodes)} {get_node_type_str(node_type)} at {formatNumeric(position)}")
@@ -758,17 +763,17 @@ class FaceCode():
             has_divider_edge_slots = False
 
             if (has_divider_edge_slots):
-                divider_width = (side_length - 2 * material_thickness) / (numb_of_dividers + 1)
+                divider_width = (side_length - 2 * get_thickness()) / (numb_of_dividers + 1)
 
                 for index in range(0, numb_of_dividers):
-                    end_x = material_thickness + (divider_width * (index + 1))
-                    div_start = end_x - material_thickness / 2 + half_kerf
-                    div_end =   end_x + material_thickness / 2 - half_kerf
+                    end_x = get_thickness() + (divider_width * (index + 1))
+                    div_start = end_x - get_thickness() / 2 + get_half_kerf()
+                    div_end =   end_x + get_thickness() / 2 - get_half_kerf()
                     add_node(div_start, NodeType.DIVIDER_START)
                     add_node(div_end, NodeType.DIVIDER_END)
 
-                assert math.isclose(side_length, (material_thickness * 2) + (divider_width * (numb_of_dividers + 1)), rel_tol = 1e-5),\
-                   f"S/W error. Bad divider calculation {side_length} is not {(material_thickness * 2) + (divider_width * (numb_of_dividers + 1))}"
+                assert math.isclose(side_length, (get_thickness() * 2) + (divider_width * (numb_of_dividers + 1)), rel_tol = 1e-5),\
+                   f"S/W error. Bad divider calculation {side_length} is not {(get_thickness() * 2) + (divider_width * (numb_of_dividers + 1))}"
 
         def add_nodes_for_tabs_and_gaps(_tab : bool):
             
@@ -776,12 +781,12 @@ class FaceCode():
                 # if (index == divisions - 1):
                 #     end_x = end_pt.x
                 # else:
-                #     end_x = material_thickness + (index * gap_width)
-                end_x = material_thickness + (index * gap_width)
+                #     end_x = get_thickness() + (index * gap_width)
+                end_x = get_thickness() + (index * gap_width)
                 if _tab:
-                    add_node(end_x - half_kerf, NodeType.TAB_STRT)
+                    add_node(end_x - get_half_kerf(), NodeType.TAB_STRT)
                 else:
-                    add_node(end_x + half_kerf, NodeType.TAB_END)
+                    add_node(end_x + get_half_kerf(), NodeType.TAB_END)
                 _tab = not _tab
 
         other_name = adjacent_face.name
@@ -797,7 +802,7 @@ class FaceCode():
 
         [dummy, dummy, dummy, slot_cnt] \
             = the_core.calculate_gap_tab_sizes(not horiz, side_width, True, right_corner, next_corner)
-        divider_depth = material_thickness / 3
+        divider_depth = get_thickness() / 3
         
         # print(f"Face edge::{face_name}::{other_name}: {"Horiz" if horiz else "Vert"}  width {side_width}, {slot_cnt}, {formatNumeric(slot_depth)} :::length {formatNumeric(side_length)}, {divisions}, {formatNumeric(gap_width)}")
         pt = start_pt.copy()
@@ -840,15 +845,15 @@ class FaceCode():
                     pt = start_pt
                     add_point(this_node.node_type, pt)
                     if HAS_DEBUG_MESSAGES and True:
-                        print(f'{index:2} Node Start:  {"TAB_STRT" if (pt.y == - half_kerf) else "TAB_END"}  {formatNumeric(pt.x)} ({formatNumeric(last_pos.x - pt.x)}) ({formatNumeric(last_pos.y - pt.y)})')
+                        print(f'{index:2} Node Start:  {"TAB_STRT" if (pt.y == - get_half_kerf()) else "TAB_END"}  {formatNumeric(pt.x)} ({formatNumeric(last_pos.x - pt.x)}) ({formatNumeric(last_pos.y - pt.y)})')
                 
                 case NodeType.END:
                     #  assert((pt.x == end_pt.x) and (pt.y == end_pt.y)), "S/W error"
                     
                     if HAS_DEBUG_MESSAGES and True:
-                        print(f'{index:2} Node   End:  {"TAB_STRT" if (pt.y == - half_kerf) else "TAB_END"}  {formatNumeric(pt.x)} ({formatNumeric(last_pos.x - pt.x)}) ({formatNumeric(last_pos.y - pt.y)})')
+                        print(f'{index:2} Node   End:  {"TAB_STRT" if (pt.y == - get_half_kerf()) else "TAB_END"}  {formatNumeric(pt.x)} ({formatNumeric(last_pos.x - pt.x)}) ({formatNumeric(last_pos.y - pt.y)})')
                     pt = end_pt
-                    # pt.x += half_kerf
+                    # pt.x += get_half_kerf()
                     add_point(this_node.node_type, pt)
 
                     break  # exit the for loop
@@ -862,25 +867,25 @@ class FaceCode():
                     match (this_node.node_type):
                         case NodeType.TAB_STRT:
                             if divider_active:
-                                save_divider_return = (0.0 - half_kerf)
+                                save_divider_return = (0.0 - get_half_kerf())
                                 if HAS_DEBUG_MESSAGES:
                                     print(f'Node {index:2}: {n_type}  {formatNumeric(pt.x)}           Save return {formatNumeric(save_divider_return)})')
                                 no_vert_line = True
                             else:
-                                pt.y = (0.0 - half_kerf)
+                                pt.y = (0.0 - get_half_kerf())
                                     
                         case NodeType.TAB_END:        
                             if divider_active:
-                                save_divider_return = (0.0 - half_kerf) + material_thickness 
+                                save_divider_return = (0.0 - get_half_kerf()) + get_thickness() 
                                 if HAS_DEBUG_MESSAGES:
                                     print(f'Node {index:2}: {n_type}  {formatNumeric(pt.x)}           Save return {formatNumeric(save_divider_return)})')
                                 no_vert_line = True
                             else:
-                                pt.y = (0.0 - half_kerf) + material_thickness 
+                                pt.y = (0.0 - get_half_kerf()) + get_thickness() 
 
                         case NodeType.DIVIDER_START:
                             save_divider_return = pt.y              
-                            pt.y = (0.0 - half_kerf) + divider_depth
+                            pt.y = (0.0 - get_half_kerf()) + divider_depth
                             assert not divider_active, "S/W error"
                             if HAS_DEBUG_MESSAGES:
                                 print(f'Node {index:2}: {n_type}  {formatNumeric(pt.x)}            Save return {formatNumeric(save_divider_return)})')
@@ -901,12 +906,12 @@ class FaceCode():
                         if the_core.parms.dogbone: #### pyright: ignore[reportOptionalMemberAccess]
                             # optional dogbone and vert line to the horiz position for this node
                             if (pt.y < last_y):
-                                add_point(NodeType.DOGBONE, SVG_Point(pt.x, last_y + half_kerf))  # add vertical line
+                                add_point(NodeType.DOGBONE, SVG_Point(pt.x, last_y + get_half_kerf()))  # add vertical line
                                 add_point(this_node.node_type, pt) # back to original point
                                     
                             elif (pt.y > last_y):
                                 add_point(this_node.node_type, pt)  # add vertical line
-                                add_point(NodeType.DOGBONE, SVG_Point(pt.x, pt.y + half_kerf)) # add right bottom dogbone
+                                add_point(NodeType.DOGBONE, SVG_Point(pt.x, pt.y + get_half_kerf())) # add right bottom dogbone
                                 add_point(this_node.node_type, pt) # back to original point
                         else:
                             add_point(this_node.node_type, pt)  # add vertical line
@@ -928,10 +933,10 @@ class FaceCode():
                         #end_x = next_node.position
                         pt.x = next_node.position
                     # match (this_node.node_type):
-                    #     case NodeType.TAB_END | NodeType.DIVIDER_END:    pt.x  = end_x + half_kerf     
-                    #     case NodeType.TAB_STRT | NodeType.DIVIDER_START: pt.x  = end_x - half_kerf                    
+                    #     case NodeType.TAB_END | NodeType.DIVIDER_END:    pt.x  = end_x + get_half_kerf()     
+                    #     case NodeType.TAB_STRT | NodeType.DIVIDER_START: pt.x  = end_x - get_half_kerf()                    
                     #     case NodeType.START:                             assert False, 's/w error'                     
-                    #     case NodeType.END:                               pt.x  = end_x + half_kerf
+                    #     case NodeType.END:                               pt.x  = end_x + get_half_kerf()
 
                     add_point(this_node.node_type, pt) # add horiz line
                     last_y = pt.y
@@ -940,11 +945,19 @@ class FaceCode():
 
 def allocate_FaceCode():
     return FaceCode()
-
-        
-class BoxMakerCore:
+     
+class BoxMakerCore():
     """Core logic for generating tabbed box SVG files"""
          
+                 
+    def __init__(self, args) -> None:
+            
+        """Initialize parameters to default"""
+   
+        self.parms = args
+        self.faces = BoxMakerCore.Faces(self)
+        return
+        
     class Faces:
 
         def __init__(self, core : BoxMakerCore):
@@ -960,15 +973,6 @@ class BoxMakerCore:
             self.bottom    = core.BoxFace("Bottom", core)
             self.div_top   = core.BoxFace("Div Top Plane", core)  
             return
-
-                 
-    def __init__(self, args) -> None:
-            
-        """Initialize parameters to default"""
-   
-        self.parms = args
-        self.faces = BoxMakerCore.Faces(self)
-        return
 
     def set_parms(self, parms) -> None:
         self.parms = parms
@@ -987,13 +991,13 @@ class BoxMakerCore:
             left_pt = left_corner.flip()
             right_pt = right_corner.flip()
 
-        start_pt = SVG_Point(0.0 - half_kerf + (0 if (left_pt.vert == CornerType.TAB) else material_thickness),
-                             0.0 - half_kerf + (0 if (left_pt.horiz  == CornerType.TAB) else material_thickness)) 
+        start_pt = SVG_Point(0.0 - get_half_kerf() + (0 if (left_pt.vert == CornerType.TAB) else get_thickness()),
+                             0.0 - get_half_kerf() + (0 if (left_pt.horiz  == CornerType.TAB) else get_thickness())) 
         
-        end_pt   = SVG_Point(side_length + half_kerf - (0 if (right_pt.vert  == CornerType.TAB) else material_thickness),
-                             0.0 - half_kerf + (0 if (right_pt.horiz  == CornerType.TAB) else material_thickness))          
+        end_pt   = SVG_Point(side_length + get_half_kerf() - (0 if (right_pt.vert  == CornerType.TAB) else get_thickness()),
+                             0.0 - get_half_kerf() + (0 if (right_pt.horiz  == CornerType.TAB) else get_thickness()))          
 
-        inside_length = side_length - 2 * material_thickness
+        inside_length = side_length - 2 * get_thickness()
         if not has_adjacent_face:
             divisions = 1  # adjacent face not present. No tabs/slots. But still may have divider "half-slots"
             start_pt.y = 0
@@ -1023,7 +1027,7 @@ class BoxMakerCore:
         if self.parms.debug_zero_spacing:
             return - self.parms.thickness.px()
         else:
-            return self.parms.spacing.px() + 2 * self.parms.kerf.px()
+            return box_parms.spacing + 2 * self.parms.kerf.px()
 
     def place_box_description(self, _svg : SvgString, x_pos: float , y_pos : float):
         return
@@ -1185,7 +1189,7 @@ class BoxMakerCore:
                     temp = adjacent_face.name
                 else:
                     temp = adjacent_face.name + " (invisible)"
-                self._face_code._draw_face_edge_name(temp, transform, side_length, angle_edge, self.the_core.parms.thickness.px())
+                self._face_code._draw_face_edge_name(temp, transform, side_length, angle_edge)
             return
         
         def draw_divider_holes(self, x : float, y : float, horiz : bool, angle_edge : float, 
@@ -1198,64 +1202,64 @@ class BoxMakerCore:
 
                 # Draw a single hole for a "tab" to fit into
                 hole_length = gap_width
-                _x = cx - material_thickness / 2 # 'cx' is the mid=point on _x-axis
+                _x = cx - get_thickness() / 2 # 'cx' is the mid=point on _x-axis
 
                 if (y_pos < 2 * gap_width) and False:
-                    print(f"***draw Hole depth {formatNumeric(y_pos - half_kerf + hole_length)}, length {formatNumeric(side_width)}, gap {formatNumeric(gap_width)} ")
+                    print(f"***draw Hole depth {formatNumeric(y_pos - get_half_kerf() + hole_length)}, length {formatNumeric(side_width)}, gap {formatNumeric(gap_width)} ")
             
                 _y = y_pos
                 if (self.the_core.parms.dogbone):
                     if True:
                         # vertical dogbones
                         hole_points : SVG_Point_List  = [
-                            SVG_Point(_x + half_kerf,                        _y),                           # dogbone - top left
-                            SVG_Point(_x + half_kerf,                        _y + half_kerf),               # top left
-                            SVG_Point(_x + material_thickness - half_kerf,   _y + half_kerf),               # top right
-                            SVG_Point(_x + material_thickness - half_kerf,   _y),                           # dogbone - top right
-                            SVG_Point(_x + material_thickness - half_kerf,   _y + half_kerf),               # top right
-                            SVG_Point(_x + material_thickness - half_kerf,   _y + hole_length - half_kerf), # bottom right
-                            SVG_Point(_x + material_thickness - half_kerf,   _y + hole_length),             # dogbone bottom right
-                            SVG_Point(_x + material_thickness - half_kerf,   _y + hole_length - half_kerf), # bottom right
-                            SVG_Point(_x + half_kerf,                        _y + hole_length - half_kerf), # bottom left
-                            SVG_Point(_x + half_kerf,                        _y + hole_length),             # dogbone bottom left
-                            SVG_Point(_x + half_kerf,                        _y + hole_length - half_kerf), # bottom left
-                            SVG_Point(_x + half_kerf,                        _y + half_kerf)                # top left
+                            SVG_Point(_x + get_half_kerf(),                        _y),                           # dogbone - top left
+                            SVG_Point(_x + get_half_kerf(),                        _y + get_half_kerf()),               # top left
+                            SVG_Point(_x + get_thickness() - get_half_kerf(),   _y + get_half_kerf()),               # top right
+                            SVG_Point(_x + get_thickness() - get_half_kerf(),   _y),                           # dogbone - top right
+                            SVG_Point(_x + get_thickness() - get_half_kerf(),   _y + get_half_kerf()),               # top right
+                            SVG_Point(_x + get_thickness() - get_half_kerf(),   _y + hole_length - get_half_kerf()), # bottom right
+                            SVG_Point(_x + get_thickness() - get_half_kerf(),   _y + hole_length),             # dogbone bottom right
+                            SVG_Point(_x + get_thickness() - get_half_kerf(),   _y + hole_length - get_half_kerf()), # bottom right
+                            SVG_Point(_x + get_half_kerf(),                        _y + hole_length - get_half_kerf()), # bottom left
+                            SVG_Point(_x + get_half_kerf(),                        _y + hole_length),             # dogbone bottom left
+                            SVG_Point(_x + get_half_kerf(),                        _y + hole_length - get_half_kerf()), # bottom left
+                            SVG_Point(_x + get_half_kerf(),                        _y + get_half_kerf())                # top left
                             ] 
                         
                     else: 
                         # horizontal dogbones
                         hole_points : SVG_Point_List  = [
-                            SVG_Point(_x,                                    _y + half_kerf),               # dogbone - top left
-                            SVG_Point(_x + half_kerf,                        _y + half_kerf),               # top left
-                            SVG_Point(_x + material_thickness,               _y + half_kerf),               # dogbone - top right
-                            SVG_Point(_x + material_thickness - half_kerf,   _y + half_kerf),               # top right
-                            SVG_Point(_x + material_thickness - half_kerf,   _y + hole_length - half_kerf), # bottom right
-                            SVG_Point(_x + material_thickness,               _y + hole_length - half_kerf), # dogbone bottom right
-                            SVG_Point(_x + material_thickness - half_kerf,   _y + hole_length - half_kerf), # bottom right
-                            SVG_Point(_x + half_kerf,                        _y + hole_length - half_kerf), # bottom left
-                            SVG_Point(_x,                                    _y + hole_length - half_kerf), # dogbone bottom left
-                            SVG_Point(_x + half_kerf,                        _y + hole_length - half_kerf), # bottom left
-                            SVG_Point(_x + half_kerf,                        _y + half_kerf)   # top left
+                            SVG_Point(_x,                                    _y + get_half_kerf()),               # dogbone - top left
+                            SVG_Point(_x + get_half_kerf(),                        _y + get_half_kerf()),               # top left
+                            SVG_Point(_x + get_thickness(),               _y + get_half_kerf()),               # dogbone - top right
+                            SVG_Point(_x + get_thickness() - get_half_kerf(),   _y + get_half_kerf()),               # top right
+                            SVG_Point(_x + get_thickness() - get_half_kerf(),   _y + hole_length - get_half_kerf()), # bottom right
+                            SVG_Point(_x + get_thickness(),               _y + hole_length - get_half_kerf()), # dogbone bottom right
+                            SVG_Point(_x + get_thickness() - get_half_kerf(),   _y + hole_length - get_half_kerf()), # bottom right
+                            SVG_Point(_x + get_half_kerf(),                        _y + hole_length - get_half_kerf()), # bottom left
+                            SVG_Point(_x,                                    _y + hole_length - get_half_kerf()), # dogbone bottom left
+                            SVG_Point(_x + get_half_kerf(),                        _y + hole_length - get_half_kerf()), # bottom left
+                            SVG_Point(_x + get_half_kerf(),                        _y + get_half_kerf())   # top left
                             ] 
                 else: # No dogbone
 
                     hole_points: SVG_Point_List  = [
-                            SVG_Point(_x + half_kerf,                        _y + half_kerf),               # top left
-                            SVG_Point(_x + material_thickness - half_kerf,   _y + half_kerf),               # top right
-                            SVG_Point(_x + material_thickness - half_kerf,   _y + hole_length - half_kerf), # bottom right
-                            SVG_Point(_x + half_kerf,                        _y + hole_length - half_kerf), # bottom left
-                            SVG_Point(_x + half_kerf,                        _y + half_kerf) # top left
+                            SVG_Point(_x + get_half_kerf(),                        _y + get_half_kerf()),               # top left
+                            SVG_Point(_x + get_thickness() - get_half_kerf(),   _y + get_half_kerf()),               # top right
+                            SVG_Point(_x + get_thickness() - get_half_kerf(),   _y + hole_length - get_half_kerf()), # bottom right
+                            SVG_Point(_x + get_half_kerf(),                        _y + hole_length - get_half_kerf()), # bottom left
+                            SVG_Point(_x + get_half_kerf(),                        _y + get_half_kerf()) # top left
                             ]
                 return hole_points
             
             def build_divider_outline(x : float) -> SVG_Point_List: 
                 # for debugging -- draw a rectangle around the line of divider holes       
                 line_points: Final[SVG_Point_List] = [
-                        SVG_Point(x - material_thickness / 2 + half_kerf,  0 - half_kerf), 
-                        SVG_Point(x + material_thickness / 2 - half_kerf,  0 - half_kerf),
-                        SVG_Point(x + material_thickness / 2 - half_kerf,  0 + side_width + half_kerf), 
-                        SVG_Point(x - material_thickness / 2 + half_kerf,  0 + side_width + half_kerf), 
-                        SVG_Point(x - material_thickness / 2 + half_kerf,  0 - half_kerf)  
+                        SVG_Point(x - get_thickness() / 2 + get_half_kerf(),  0 - get_half_kerf()), 
+                        SVG_Point(x + get_thickness() / 2 - get_half_kerf(),  0 - get_half_kerf()),
+                        SVG_Point(x + get_thickness() / 2 - get_half_kerf(),  0 + side_width + get_half_kerf()), 
+                        SVG_Point(x - get_thickness() / 2 + get_half_kerf(),  0 + side_width + get_half_kerf()), 
+                        SVG_Point(x - get_thickness() / 2 + get_half_kerf(),  0 - get_half_kerf())  
                         ] 
                 return line_points
 
@@ -1275,20 +1279,20 @@ class BoxMakerCore:
             [dummy, dummy, gap_width, numb_of_holes_and_gaps] = \
                 self.the_core.calculate_gap_tab_sizes(horiz, side_width, True, left_corner, right_corner)
 
-            temp = ((material_thickness * 2) + (gap_width * numb_of_holes_and_gaps))
+            temp = ((get_thickness() * 2) + (gap_width * numb_of_holes_and_gaps))
             if (not math.isclose(temp, side_width, rel_tol = 1e-5)):
                 assert math.isclose(temp, side_width, rel_tol = 1e-5), "S/W error in 'gap_width' calculation"
 
             transform_edge = Transform(0, 0, angle_edge)
             transform_divider_edge = Transform(x, y, 0)
 
-            divider_spacing = (side_length - (2 * material_thickness)) / (numb_of_dividers + 1)
+            divider_spacing = (side_length - (2 * get_thickness())) / (numb_of_dividers + 1)
             dividers = GroupBlock(PathStyles.NO_FACE, "Dividers")
             for i in range(0, numb_of_dividers):
                 name = f"Divider holes {i+1} of {numb_of_dividers}. Angle edge ({angle_edge})"
                 group_block_holes = GroupBlock(PathStyles.HOLES, name)
 
-                x_pos = material_thickness + divider_spacing * (i + 1)
+                x_pos = get_thickness() + divider_spacing * (i + 1)
                 
                 if self.the_core.parms.debug_divider_outline:
                     # For debugging -- draw a rectangle around this line of holes
@@ -1299,13 +1303,13 @@ class BoxMakerCore:
                         polygon.transform_and_append_SVG_Point(transform_edge, point)
                     group_block_holes.append_block(transform_null, polygon)
                 
-                y_pos = material_thickness
+                y_pos = get_thickness()
                 numb_holes = 0
                 numb_gaps = 0
                 _tab = left_corner.vert == CornerType.SLOT
                             
                 for index in range(0, numb_of_holes_and_gaps):     
-                    y_pos = material_thickness + (index * gap_width)
+                    y_pos = get_thickness() + (index * gap_width)
 
                     if (_tab): 
                         numb_gaps += 1 
@@ -1330,8 +1334,6 @@ class BoxMakerCore:
             return
 
         def build_face_at_origin(self) -> None:      
-
-            unit = self.the_core.parms.unit
 
             # Create element with face located at (0, 0)
 
