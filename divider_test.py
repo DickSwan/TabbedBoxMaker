@@ -90,40 +90,51 @@ def run_divider_examples(directory : str = DIRECTORY_FOR_TEST_FILES) -> bool:
 
     examples = [    
          {
-            "description": "Front + Top Divider",
+            "description": "Front + Top Divider Both",
+            "cmd" : "--unit px --length 1000 --width 800 --height 500 --spacing 15px "
+                    f"--thickness 6mm --tab 60px --laser  "
+                    f"--div_front 4 --div_top 1 --keydiv {DividerKeys.ALL} "
+                    "--top_shape both "
+                    "--side_shape symmetric "
+                    "--no-bottom_visible --top_visible "
+                    "--output 'test_assets/front_TopDivider_Both.svg'"
+        },        
+        {
+            "description": "Front + Top Divider Big",
             "cmd" : "--unit px --length 1000 --width 800 --height 500 --spacing 15px "
                     f"--thickness 6mm --tab 60px --laser  "
                     f"--div_front 4 --div_top 1 --keydiv {DividerKeys.ALL} "
                     "--top_shape big "
                     "--side_shape symmetric "
-                    "--output 'test_assets/front_TopDivider.svg'"
+                    "--no-bottom_visible --top_visible "
+                    "--output 'test_assets/front_TopDivider_Big.svg'"
+        },        
+        {
+            "description": "Front + Top Divider Small",
+            "cmd" : "--unit px --length 1000 --width 800 --height 500 --spacing 15px "
+                    f"--thickness 6mm --tab 60px --laser  "
+                    f"--div_front 4 --div_top 1 --keydiv {DividerKeys.ALL} "
+                    "--top_shape small "
+                    "--side_shape symmetric "
+                    "--no-bottom_visible --top_visible "
+                    "--output 'test_assets/front_TopDivider_Small.svg'"
         },        
         {
             "description": "Front + Side Divider",
             "cmd" : "--unit px --length 1000 --width 800 --height 500 --spacing 15px "
                     f"--thickness 6mm --tab 60px --laser  "
                     f"--div_front 4 --div_side 1 --keydiv {DividerKeys.ALL} "
-                    "--top_shape big "
+                    "--top_shape both "
                     "--side_shape symmetric "
                     "--output 'test_assets/frontSideDivider.svg'"
         },        
-        
-        {
-            "description": "Side + Front Divider",
-            "cmd" : "--unit px --length 1000 --width 800 --height 500 --spacing 15px "
-                    "--thickness 6mm --tab 60px --laser  "
-                    f"--div_side 5 --div_front 1 --keydiv {DividerKeys.ALL} "
-                    "--top_shape big "
-                    "--side_shape symmetric "
-                    "--output 'test_assets/sideFrontDivider.svg'"
-        },        
-        
+
         {
             "description": "Left-Right Plane Divider Symmetric Small",
             "cmd" : "--unit px --length 1000 --width 800 --height 500 --spacing 15px "
                     "--thickness 6mm --tab 60px --laser  "
                     f"--div_side 3 --div_front 1 --keydiv {DividerKeys.ALL} "
-                    "--top_shape small "
+                    "--top_shape both "
                     "--side_shape symmetric "
                     "--output 'test_assets/leftRightDivider_symmetric_small.svg'"
         },        
@@ -137,7 +148,17 @@ def run_divider_examples(directory : str = DIRECTORY_FOR_TEST_FILES) -> bool:
                     "--side_shape asymmetric "
                     "--output 'test_assets/leftRightDivider_asymmetric_big.svg'"
         },
-       
+               
+        {
+            "description": "Left-Right Plane Divider Asymmetric Big",
+            "cmd" : "--unit px --length 1000 --width 800 --height 500 --spacing 15px "
+                    "--thickness 6mm --tab 60px --laser  "
+                    f"--div_side 3 --div_front 1 --keydiv {DividerKeys.ALL} "
+                    "--top_shape both "
+                    "--side_shape asymmetric "
+                    "--output 'test_assets/leftRightDivider_asymmetric_both.svg'"
+        },
+        
         {
             "description": "Left-Right Plane Divider Asymmetric Small",
             "cmd" : "--unit px --length 1000 --width 800 --height 500 --spacing 15px "

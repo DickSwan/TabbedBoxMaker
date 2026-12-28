@@ -4,9 +4,11 @@ Core BoxMakerEffect functionality - refactored for testability
 from __future__ import annotations
 # other imports or code come afterwards
 # from email import parser
+import copy
 from pickle import NONE
 from typing import Final, List, Any, Tuple
-from types import NoneType
+from dataclasses import dataclass
+import copy
 
 #! /usr/bin/env python -t
 
@@ -130,13 +132,14 @@ class CornerType(IntEnum):
             case CornerType.SLOT: return "SLOT"
             case _:               return "UNKN" 
 
-    def swap(self) -> CornerType:
+    def invert(self) -> CornerType:
         match  self:
             case CornerType.TAB:     return CornerType.SLOT
             case CornerType.SLOT:    return CornerType.TAB 
             case CornerType.UNKNOWN: return CornerType.UNKNOWN 
             case _:                  return CornerType.UNKNOWN 
 
+@dataclass
 class Corner():
     """
     Contains the "IN" (aka "TAB_END" or FALSE) or "OUT" (aka "TAB_STRT" or TRUE) orientation for horizontal and vertical corner or a face"
@@ -170,29 +173,31 @@ class Corner():
 
         assert False, "S/W Error. Invalid corner type" 
 
+@dataclass
 class Corners():
     def __init__(self, top_left : Corner, top_right : Corner, bottom_right : Corner, bottom_left : Corner):
-        self.top_left     = top_left
-        self.top_right    = top_right
-        self.bottom_right = bottom_right
-        self.bottom_left  = bottom_left
+        self.top_left     = copy.deepcopy(top_left)
+        self.top_right    = copy.deepcopy(top_right)
+        self.bottom_right = copy.deepcopy(bottom_right)
+        self.bottom_left  = copy.deepcopy(bottom_left)
         return
 
     def set_corners(self, top_left : Corner, top_right : Corner, bottom_right : Corner, bottom_left : Corner):
-        self.top_left     = top_left
-        self.top_right    = top_right
-        self.bottom_right = bottom_right
-        self.bottom_left  = bottom_left
+        self.top_left     = copy.deepcopy(top_left)
+        self.top_right    = copy.deepcopy(top_right)
+        self.bottom_right = copy.deepcopy(bottom_right)
+        self.bottom_left  = copy.deepcopy(bottom_left)
         return
 
     
-    def set_vertical_tabs(self, corners : HalfCorners) -> None:
-        self.top_left.vert     = corners.top_left
-        self.top_right.vert    = corners.top_right
-        self.bottom_right.vert = corners.bottom_right
-        self.bottom_left.vert  = corners.bottom_left
-        return
+    # def set_vertical_tabs(self, corners : HalfCorners) -> None:
+    #     self.top_left.vert     = corners.top_left
+    #     self.top_right.vert    = corners.top_right
+    #     self.bottom_right.vert = corners.bottom_right
+    #     self.bottom_left.vert  = corners.bottom_left
+    #     return
 
+@dataclass
 class HalfCorners():
     def __init__(self, top_left : CornerType, top_right : CornerType, bottom_right : CornerType, bottom_left : CornerType):
         self.top_left     = top_left
@@ -311,7 +316,7 @@ def add_parser_arguments_CLI(parser : argparse.ArgumentParser, cli_list : list[s
                     str(TopShape.TOP_BIG), 
                     str(TopShape.TOP_SMALL), 
                     str(TopShape.TOP_BOTH)], 
-                default=str(TopShape.TOP_BIG),
+                default=str(TopShape.TOP_BOTH),
                 help="Shape of top face corners (big, small or both)")
         add_arg("side_shape",        type = str, choices = [
                     'symmetric',   'symmetric_odd',   'symmetric_even', 
@@ -346,9 +351,9 @@ def add_parser_arguments_CLI(parser : argparse.ArgumentParser, cli_list : list[s
             default = str(DividerKeys.ALL), 
             help = "Key dividers into faces")
     
-        add_arg("div_front",      type = int, default = 0, help = "Dividers (left-right plane)")
-        add_arg("div_side",       type = int, default = 0, help = "Dividers (front-back plane)")
-        add_arg("div_top",        type = int, default = 0, help = "Dividers (top-bottom plane)")
+        add_arg("div_front",      type = int, default = 0, help = "Divider Count (left-right plane)")
+        add_arg("div_side",       type = int, default = 0, help = "Divider Count (front-back plane)")
+        add_arg("div_top",        type = int, default = 0, help = "Divider Count (top-bottom plane)")
 
         # Flags for which faces are visible. Parms are '--front' or '__no-front'
         add_arg("front_visible",  action=argparse.BooleanOptionalAction,  default = True,  help="Visible Face (front)")
@@ -1583,6 +1588,7 @@ class BoxMakerCore():
 
         # Get face widths for layout calculations
 
+        @dataclass
         class RotatedFace:
             def __init__(self, face :BoxMakerCore.BoxFace | None, rotation: float):
                 self.face = face
@@ -1598,7 +1604,7 @@ class BoxMakerCore():
                     continue
                 old_x = _xPos
                 (_xPos, height) = one_face.face.place_face_at(_svg, _xPos, _yPos, one_face.rotation)
-                width_face = _xPos - old_x
+                width_face = _xPos - old_x - self.get_space_between_faces()
                 temp = f"{one_face.face.name}::{one_face.rotation}:{int(width_face)}  "
                 print(temp)
                 next_y = max(next_y, height)
@@ -1846,7 +1852,7 @@ class BoxMakerCore():
     def draw_legend(self) -> Tuple[GroupBlock, float]:
         
         cx = 0
-        cy: float = self.parms.font_size / 2
+        cy: float = self.parms.font_size
 
         def draw_text(text: str, _cy : float, font_size : float, alignment : str = "middle") -> float:
             angle = 0
@@ -1943,17 +1949,22 @@ class BoxMakerCore():
 
             def set_horizontal_tabs_for_sides(faces: BoxMakerCore.Faces, corners: HalfCorners) -> None:
                 
-                def set_horizontal_tabs(_face: BoxMakerCore.BoxFace, corners : HalfCorners) -> None:
-                    _face.corners.top_left     = Corner(_face.corners.top_left.vert,     corners.top_left)
-                    _face.corners.top_right    = Corner(_face.corners.top_right.vert,    corners.top_right)
+                def set_horizontal_tabs(_face: BoxMakerCore.BoxFace, corners : HalfCorners, mirror: bool) -> None:
+                    if mirror:
+                        _face.corners.top_left     = Corner(_face.corners.top_left.vert,     corners.top_right)
+                        _face.corners.top_right    = Corner(_face.corners.top_right.vert,    corners.top_left)
+                    else:
+                        _face.corners.top_left     = Corner(_face.corners.top_left.vert,     corners.top_left)
+                        _face.corners.top_right    = Corner(_face.corners.top_right.vert,    corners.top_right)
+
                     _face.corners.bottom_right = Corner(_face.corners.bottom_right.vert, corners.bottom_right)
                     _face.corners.bottom_left  = Corner(_face.corners.bottom_left.vert,  corners.bottom_left)
                     return
     
-                set_horizontal_tabs(faces.left, corners)
-                set_horizontal_tabs(faces.right, corners)  
-                set_horizontal_tabs(faces.front, corners)
-                set_horizontal_tabs(faces.back, corners)
+                set_horizontal_tabs(faces.front, corners, True)
+                set_horizontal_tabs(faces.right, corners, False)  
+                set_horizontal_tabs(faces.back,  corners, True)
+                set_horizontal_tabs(faces.left,  corners, False)
                 return
             
             match parms.top_shape:
@@ -1965,7 +1976,7 @@ class BoxMakerCore():
                 case TopShape.TOP_SMALL:
                     faces.top.corners.set_corners(           SLOT_SLOT, SLOT_SLOT, SLOT_SLOT, SLOT_SLOT)
                     faces.bottom.corners.set_corners(        SLOT_SLOT, SLOT_SLOT, SLOT_SLOT, SLOT_SLOT)
-                    set_horizontal_tabs_for_sides(faces, HalfCorners(CornerType.TAB, CornerType.SLOT, CornerType.TAB, CornerType.SLOT))
+                    set_horizontal_tabs_for_sides(faces, HalfCorners(CornerType.TAB, CornerType.TAB, CornerType.TAB, CornerType.TAB))
                 
                 case TopShape.TOP_BOTH:
                     faces.top.corners.set_corners(           SLOT_SLOT, TAB_TAB,   SLOT_SLOT, TAB_TAB)
@@ -1977,20 +1988,20 @@ class BoxMakerCore():
 
             def set_vertical_tabs(face: BoxMakerCore.BoxFace, top : CornerType, bottom : CornerType, even_horiz_cnt : bool):
 
-                face.corners.top_left    = Corner(top, face.corners.top_left.horiz)
+                face.corners.top_left    = Corner(top,    face.corners.top_left.horiz)
                 face.corners.bottom_left = Corner(bottom, face.corners.bottom_left.horiz)
 
                 if even_horiz_cnt:
-                    top    = top.swap()
-                    bottom = bottom.swap()
+                    top    = top.invert()
+                    bottom = bottom.invert()
 
                 face.corners.top_right    = Corner(top, face.corners.top_right.horiz)
                 face.corners.bottom_right = Corner(bottom, face.corners.bottom_right.horiz)
 
                 # return value is the (top, bottom) settings for the next face
-                return (top.swap(), bottom.swap())
+                return (top.invert(), bottom.invert())
             
-            def set_vertical_tabs_for_sides(top : CornerType, bottom : CornerType, flip : bool)-> None:  
+            def set_vertical_tabs_for_sides(top : CornerType, bottom : CornerType)-> None:  
                 flip =  (faces.top.corners.top_left.horiz != faces.top.corners.top_right.horiz)
                 (top, bottom) = set_vertical_tabs(faces.front, top, bottom, flip)
                 (top, bottom) = set_vertical_tabs(faces.right, top, bottom, flip)
@@ -1999,10 +2010,10 @@ class BoxMakerCore():
                 return
         
             match parms.side_shape:
-                case SideShape.SIDE_SYMMETRIC_ODD:    set_vertical_tabs_for_sides(CornerType.TAB,  CornerType.TAB,  False)
-                case SideShape.SIDE_SYMMETRIC_EVEN:   set_vertical_tabs_for_sides(CornerType.TAB,  CornerType.SLOT, False)
-                case SideShape.SIDE_ASYMMETRIC_ODD:   set_vertical_tabs_for_sides(CornerType.SLOT, CornerType.TAB,  False)
-                case SideShape.SIDE_ASYMMETRIC_EVEN:  set_vertical_tabs_for_sides(CornerType.SLOT, CornerType.SLOT, False)
+                case SideShape.SIDE_SYMMETRIC_ODD:    set_vertical_tabs_for_sides(CornerType.TAB,  CornerType.TAB)
+                case SideShape.SIDE_SYMMETRIC_EVEN:   set_vertical_tabs_for_sides(CornerType.TAB,  CornerType.SLOT)
+                case SideShape.SIDE_ASYMMETRIC_ODD:   set_vertical_tabs_for_sides(CornerType.SLOT, CornerType.TAB)
+                case SideShape.SIDE_ASYMMETRIC_EVEN:  set_vertical_tabs_for_sides(CornerType.SLOT, CornerType.SLOT)
 
                 case _: 
                     assert False, "Logic error: Unknown side shape"   
@@ -2082,7 +2093,6 @@ global the_core
 the_core = BoxMakerCore(None)
     
 def createTabbedBoxFrom_CLI_List(cli : list[str]) -> str:
-    # CLI mode. Inkscape is not available/running
 
     def getShortFilename(longName : str) -> str:
         """Strip directories from filename"""

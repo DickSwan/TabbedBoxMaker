@@ -43,31 +43,29 @@ try:
     import inkex # pyright: ignore[reportMissingModuleSource, reportMissingImports]
     INKSCAPE_AVAILABLE = True
 
-except ModuleNotFoundError as e:
-    inkex = None
-    INKSCAPE_AVAILABLE = False
-    pass
-
-except ImportError  as e:
-    inkex = None
-    INKSCAPE_AVAILABLE = False
-    pass
-
-except Exception as e:
-    inkex = None
-    INKSCAPE_AVAILABLE = False
-    pass
-
 except:
-    inkex = None
-    INKSCAPE_AVAILABLE = False
-    pass
+    try:
+        sys.path.append(r"C:\Program Files\Inkscape\share\inkscape\extensions")
+        import inkex #### pyright: ignore[reportMissingImports]
+        INKSCAPE_AVAILABLE = True
 
-else:
-    pass
+    except ImportError  as e:
+        inkex = None
+        INKSCAPE_AVAILABLE = False
+        pass
 
-finally:
-    pass
+    except Exception as e:
+        inkex = None
+        INKSCAPE_AVAILABLE = False
+        pass
+
+    except:
+        inkex = None
+        INKSCAPE_AVAILABLE = False
+        pass
+
+    finally:
+        pass
 
 def printWarning(e: str):
     msg = f"⚠️  Warning: '{e}'\n"

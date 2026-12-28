@@ -11,8 +11,13 @@ try:
     import inkex #### pyright: ignore[reportMissingImports]
     INKSCAPE_AVAILABLE = True
 except ImportError:
-    # inkex = None
-    INKSCAPE_AVAILABLE = False
+    try:
+        sys.path.append(r"C:\Program Files\Inkscape\share\inkscape\extensions")
+        import inkex #### pyright: ignore[reportMissingImports]
+        INKSCAPE_AVAILABLE = True
+    except ImportError:
+        # inkex = None
+        INKSCAPE_AVAILABLE = False
 
 if INKSCAPE_AVAILABLE:
 
@@ -61,13 +66,13 @@ if INKSCAPE_AVAILABLE:
             return
                  
         add_arg("unit",        type = str, default = DEFAULT_UNIT, help = "Measurement Units (px, mm, cm, in)")
-        add_measurement_arg("length",             DEFAULT_LENGTH, "Length of Box")
-        add_measurement_arg("width",              DEFAULT_WIDTH, "Width of Box")
-        add_measurement_arg("height",             DEFAULT_HEIGHT, "Height of Box") 
+        add_measurement_arg("length",             DEFAULT_LENGTH,    "Length of Box")
+        add_measurement_arg("width",              DEFAULT_WIDTH,     "Width of Box")
+        add_measurement_arg("height",             DEFAULT_HEIGHT,    "Height of Box") 
         add_measurement_arg("tab",                DEFAULT_TAB_WIDTH, "Nominal Tab and Slot Width")
 
         add_measurement_arg_with_unit("dimpleheight",    UUnitParm(0, ""), "Tab Dimple Height")
-        add_measurement_arg_with_unit("dimplelength",    UUnitParm(0, ""),"Tab Dimple Tip Length")
+        add_measurement_arg_with_unit("dimplelength",    UUnitParm(0, ""), "Tab Dimple Tip Length")
         add_measurement_arg_with_unit("spacing",         DEFAULT_SPACE_BETWEEN_PARTS, "Space Between Parts")     
         add_measurement_arg_with_unit("thickness",       DEFAULT_THICKNESS, "Material Thickness")
         add_measurement_arg_with_unit("kerf",            DEFAULT_KERF, "Kerf (width of cut)")
@@ -101,7 +106,7 @@ if INKSCAPE_AVAILABLE:
         add_Bool_argument("show_legend",          True,  "Show legend")
         
         add_arg("style",       type = int, default = LayoutStyle.DIAGRAM, help = "Layout Style")
-        add_arg("top_shape",   type = int, default = TopShape.TOP_BIG, help = "Shape of top face corners (big, small or both)")
+        add_arg("top_shape",   type = int, default = TopShape.TOP_BOTH, help = "Shape of top face corners (big, small or both)")
         add_arg("side_shape",  type = int, default = SideShape.SIDE_ASYMMETRIC_ODD, help = "Shape of box sides faces (Symmetric or Anti-Symmetric)")
         add_arg("keydiv",      type = int, default = DividerKeys.ALL, help = "Key divider into sides")      
         
@@ -225,8 +230,5 @@ if INKSCAPE_AVAILABLE:
         # except Exception as e:
         #     printExceptionError('Unexpected', e)
         #     sys.exit(1)
-
-        else:
-            return 1  
 
         return 1

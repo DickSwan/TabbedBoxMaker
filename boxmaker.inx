@@ -15,7 +15,7 @@
 							<option value="in">in</option>
 							<option value="mm" default="true">mm</option>
 							<option value="px">px</option>
-						</param>
+						</param>			
 					</hbox>
 
 					<hbox>
@@ -35,7 +35,7 @@
 						<param name="tab" type="float" precision="2" min="0.0" max="10000.0" _gui-text="Tab /Slot Width" gui-description="Set the minimum or preferred width of the tabs">6.0mm</param>
 					</hbox>
 
-					<param name="inside" type="bool" indent="1" _gui-text="Use Inside dimensions" gui-description="Flag indicates whether to use inside or outside dimensions">False</param>
+					<param name="inside" type="bool" _gui-text="Use Inside dimensions" gui-description="Flag indicates whether to use inside or outside dimensions">False</param>
 				</vbox>
 				<separator />
 				<spacer size="expand" />
@@ -136,9 +136,10 @@
 						<_option value="2">Wide (2 px)</_option>
 						<_option value="3">Extra Wide (4 px)</_option>
 					</param>					
-					<param name="top_shape" type="optiongroup" appearance="combo" indent="0" _gui-text="Top Shape" gui-description='Shape of top face corners (Big or Small)'>
+					<param name="top_shape" type="optiongroup" appearance="combo" indent="0" _gui-text="Top Shape" gui-description='Shape of top face corners (Big, Small or Mixed)'>
 						<_option value="0" default="true">Big Corners</_option>
-						<_option value="1">Small Corners</_option>
+						<_option value="1">Small Corners</_option>					
+						<_option value="1">Mixed Big and Small Corners</_option>
 					</param>
 					<param name="side_shape" type="optiongroup" appearance="combo" indent="0" _gui-text="Side Shape" gui-description='Shape of box sides faces (Symmetric or Anti-Symmetric)'>
 						<_option value="0" default="true">Symmetric Odd</_option>

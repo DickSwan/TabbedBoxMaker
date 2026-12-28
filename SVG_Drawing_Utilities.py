@@ -10,6 +10,8 @@ from typing import (List)
 
 import math
 
+from inkex import dataclass
+
 def formatNumeric( value: float | int) -> str:
     """Format a numeric for display without excessive decimal places"""
 
@@ -154,6 +156,7 @@ def path_end(_svg : SvgString) -> None:
     _svg.s += f"</path>"
     return 
 
+@dataclass
 class SVG_Point():
     """
     Represents a point in 2D space for SVG graphics.

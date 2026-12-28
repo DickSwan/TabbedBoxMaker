@@ -1,4 +1,3 @@
-#! /usr/bin/env python -t
 """
 Generates Inkscape SVG file containing box components needed to
 CNC (laser/mill) cut a box with tabbed joints taking kerf and clearance into account
@@ -12,11 +11,8 @@ Refactoring for testability by GitHub Copilot 2025
 """
 __version__ = (
     "1.3"
-    """ please report bugs, suggestions etc at https://github.com/paulh-rnd/TabbedBoxMaker """
+    """ please report bugs, suggestions etc at https://github.com/dickswan/TabbedBoxMaker """
 )
-
-import os
-import sys
 
 # Try to import Inkscape modules, fallback gracefully for CLI usage
 
@@ -28,18 +24,17 @@ except ImportError:
     inkex = None
     INKSCAPE_AVAILABLE = False
 
-
 import gettext
 _ = lambda x: x  # Simple fallback for translation
 _ = gettext.gettext
 
-
 from boxmaker_core import createTabbedBoxFrom_CLI_List
-
 
 def main() -> int:
     """Main CLI function"""
-    
+
+    import sys   
+     
     # force stdin and stdout to use "utf-8"
     sys.stdin.reconfigure(encoding='utf-8')  # pyright: ignore[reportAttributeAccessIssue]
     sys.stdout.reconfigure(encoding='utf-8') # pyright: ignore[reportAttributeAccessIssue]
@@ -58,11 +53,7 @@ def main() -> int:
         "--debug_zero_spacing", "--debug_face_fill", "--debug_divider_outline", "--debug_face_names", "--debug_edge_names",
 
         "--show_shape_outline", "--show_kerf", "--show_legend",
-
-        # schroff parameters
-        # "--schroff", "--rail_height", "--rail_mount_depth", "--rail_height", 
-        # "--rail_mount_depth", "--rail_mount_centre_offset", "--rows", "--hp", "--row_spacing",
-    ]
+   ]
     is_CLI = any(arg in sys.argv for arg in cli_args)
 
     if INKSCAPE_AVAILABLE and not is_CLI:
