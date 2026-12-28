@@ -160,6 +160,8 @@ if INKSCAPE_AVAILABLE:
         
             # Get script's option values and transfer to core
             the_core.set_parms(self.options)
+            # temp = (f'Effect options:: {self.options}')
+            # assert False, temp
 
             normalize_parameters(the_core.parms)
             self.normalize_extension_unit_parameters(the_core.parms)
@@ -202,9 +204,10 @@ if INKSCAPE_AVAILABLE:
 
             raise inkex.AbortExtension(err) from None
 
+        effect = BoxMakerEffect()
         try: 
-            global effect
-            effect = BoxMakerEffect()
+            # global effect
+            # effect = BoxMakerEffect()
             effect.run()
             return 1
 

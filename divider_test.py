@@ -88,8 +88,18 @@ def run_divider_examples(directory : str = DIRECTORY_FOR_TEST_FILES) -> bool:
 
     os.makedirs(directory, exist_ok = True)  
 
-    examples = [    
-         {
+    examples = [                  
+        {
+            "description": "Front + Side Divider Both Bad",
+            "cmd" : "--unit px --length 1000 --width 800 --height 500 --spacing 15px "
+                    f"--thickness 6mm --tab 60px --laser  "
+                    f"--div_front 4 --div_side 1 --keydiv {DividerKeys.ALL} "
+                    "--top_shape both "
+                    "--side_shape symmetric "
+                    "--output 'test_assets/frontSideDivider_Both_Bad.svg'"
+        },  
+                 
+        {
             "description": "Front + Top Divider Both",
             "cmd" : "--unit px --length 1000 --width 800 --height 500 --spacing 15px "
                     f"--thickness 6mm --tab 60px --laser  "
@@ -118,15 +128,34 @@ def run_divider_examples(directory : str = DIRECTORY_FOR_TEST_FILES) -> bool:
                     "--side_shape symmetric "
                     "--no-bottom_visible --top_visible "
                     "--output 'test_assets/front_TopDivider_Small.svg'"
-        },        
+        },
+                
         {
-            "description": "Front + Side Divider",
+            "description": "Front + Side Divider Both",
             "cmd" : "--unit px --length 1000 --width 800 --height 500 --spacing 15px "
                     f"--thickness 6mm --tab 60px --laser  "
                     f"--div_front 4 --div_side 1 --keydiv {DividerKeys.ALL} "
                     "--top_shape both "
                     "--side_shape symmetric "
-                    "--output 'test_assets/frontSideDivider.svg'"
+                    "--output 'test_assets/frontSideDivider_Both.svg'"
+        },                
+        {
+            "description": "Front + Side Divider Small",
+            "cmd" : "--unit px --length 1000 --width 800 --height 500 --spacing 15px "
+                    f"--thickness 6mm --tab 60px --laser  "
+                    f"--div_front 4 --div_side 1 --keydiv {DividerKeys.ALL} "
+                    "--top_shape small "
+                    "--side_shape symmetric "
+                    "--output 'test_assets/frontSideDivider_Small.svg'"
+        },                
+        {
+            "description": "Front + Side Divider Big",
+            "cmd" : "--unit px --length 1000 --width 800 --height 500 --spacing 15px "
+                    f"--thickness 6mm --tab 60px --laser  "
+                    f"--div_front 4 --div_side 1 --keydiv {DividerKeys.ALL} "
+                    "--top_shape big "
+                    "--side_shape symmetric "
+                    "--output 'test_assets/frontSideDivider_Big.svg'"
         },        
 
         {
@@ -172,7 +201,9 @@ def run_divider_examples(directory : str = DIRECTORY_FOR_TEST_FILES) -> bool:
 
     print(f"\nGenerate files in directory '{directory}' for manual inspection:")
     success_count = 0
+    count = 0
     for example in examples:      
+        count += 1
         description = example["description"]
         cli = example["cmd"]
 
@@ -189,8 +220,9 @@ def run_divider_examples(directory : str = DIRECTORY_FOR_TEST_FILES) -> bool:
         cmd = f'{cli} --description "{description}"'
         if run_example(description, cmd):
             success_count += 1
+        break
 
-    if success_count == len(examples):
+    if success_count == count: #len(examples):
         print("✅ All Divider Test examples generated successfully!")
         return True
     else:

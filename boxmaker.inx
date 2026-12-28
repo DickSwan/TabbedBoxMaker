@@ -139,7 +139,7 @@
 					<param name="top_shape" type="optiongroup" appearance="combo" indent="0" _gui-text="Top Shape" gui-description='Shape of top face corners (Big, Small or Mixed)'>
 						<_option value="0" default="true">Big Corners</_option>
 						<_option value="1">Small Corners</_option>					
-						<_option value="1">Mixed Big and Small Corners</_option>
+						<_option value="2">Mixed Big and Small Corners</_option>
 					</param>
 					<param name="side_shape" type="optiongroup" appearance="combo" indent="0" _gui-text="Side Shape" gui-description='Shape of box sides faces (Symmetric or Anti-Symmetric)'>
 						<_option value="0" default="true">Symmetric Odd</_option>
