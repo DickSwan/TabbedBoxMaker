@@ -89,32 +89,33 @@ def run_divider_examples(directory : str = DIRECTORY_FOR_TEST_FILES) -> bool:
     os.makedirs(directory, exist_ok = True)  
 
     examples = [    
-        {
-            "description": "Front-Back Divider",
+         {
+            "description": "Front + Top Divider",
             "cmd" : "--unit px --length 1000 --width 800 --height 500 --spacing 15px "
                     f"--thickness 6mm --tab 60px --laser  "
                     f"--div_front 4 --div_top 1 --keydiv {DividerKeys.ALL} "
                     "--top_shape big "
                     "--side_shape symmetric "
-                    "--output 'test_assets/frontBackDivider.svg'"
-        },
+                    "--output 'test_assets/front_TopDivider.svg'"
+        },        
         {
-            "description": "Top-Bottom Divider",
+            "description": "Front + Side Divider",
             "cmd" : "--unit px --length 1000 --width 800 --height 500 --spacing 15px "
-                    "--thickness 6mm --tab 60px --laser  "
-                    f"--div_top 5 --div_front 1 --keydiv {DividerKeys.ALL} "
+                    f"--thickness 6mm --tab 60px --laser  "
+                    f"--div_front 4 --div_side 1 --keydiv {DividerKeys.ALL} "
                     "--top_shape big "
                     "--side_shape symmetric "
-                    "--output 'test_assets/topBottomDivider.svg'"
-        },
+                    "--output 'test_assets/frontSideDivider.svg'"
+        },        
+        
         {
-            "description": "Left-Right Plane Divider Symmetric Big",
+            "description": "Side + Front Divider",
             "cmd" : "--unit px --length 1000 --width 800 --height 500 --spacing 15px "
                     "--thickness 6mm --tab 60px --laser  "
-                    f"--div_side 3 --div_front 1 --keydiv {DividerKeys.ALL} "
+                    f"--div_side 5 --div_front 1 --keydiv {DividerKeys.ALL} "
                     "--top_shape big "
                     "--side_shape symmetric "
-                    "--output 'test_assets/leftRightDivider_symmetric_big.svg'"
+                    "--output 'test_assets/sideFrontDivider.svg'"
         },        
         
         {
