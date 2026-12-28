@@ -308,14 +308,16 @@ def add_parser_arguments_CLI(parser : argparse.ArgumentParser, cli_list : list[s
         add_measurement_param_with_units("dimpleheight", 0,                   "Dimple Height")
         add_measurement_param_with_units("dimplelength", 0,                   "Dimple Width")
 
-        add_arg("top_shape",        type = str, choices = [
+        add_arg("top_shape",        type = str, choices =\
+                [
                     'big',
                     'small',
                     'both', 
                                 
                     str(TopShape.TOP_BIG), 
                     str(TopShape.TOP_SMALL), 
-                    str(TopShape.TOP_BOTH)], 
+                    str(TopShape.TOP_BOTH)
+                ], 
                 default=str(TopShape.TOP_BOTH),
                 help="Shape of top face corners (big, small or both)")
         add_arg("side_shape",        type = str, choices = [
@@ -1605,8 +1607,8 @@ class BoxMakerCore():
                 old_x = _xPos
                 (_xPos, height) = one_face.face.place_face_at(_svg, _xPos, _yPos, one_face.rotation)
                 width_face = _xPos - old_x - self.get_space_between_faces()
-                temp = f"{one_face.face.name}::{one_face.rotation}:{int(width_face)}  "
-                print(temp)
+                # temp = f"{one_face.face.name}::{one_face.rotation}:{int(width_face)}  "
+                # print(temp)
                 next_y = max(next_y, height)
             return (_xPos, next_y)        
                     
@@ -1959,6 +1961,11 @@ class BoxMakerCore():
 
                     _face.corners.bottom_right = Corner(_face.corners.bottom_right.vert, corners.bottom_right)
                     _face.corners.bottom_left  = Corner(_face.corners.bottom_left.vert,  corners.bottom_left)
+                    if mirror:
+                        even = "mirror"
+                    else:
+                        even = "      "
+                    print(f"Horiz Tabs for {_face.name}::{even}:: top_left::{_face.corners.bottom_left.horiz.get_corner_name()}:: bottom_left::{_face.corners.bottom_left.horiz.get_corner_name()}  ")
                     return
     
                 set_horizontal_tabs(faces.front, corners, True)
@@ -1972,21 +1979,24 @@ class BoxMakerCore():
                     faces.top.corners.set_corners(           TAB_TAB,   TAB_TAB,   TAB_TAB,   TAB_TAB)
                     faces.bottom.corners.set_corners(        TAB_TAB,   TAB_TAB,   TAB_TAB,   TAB_TAB)                    
                     set_horizontal_tabs_for_sides(faces, HalfCorners(CornerType.SLOT, CornerType.SLOT, CornerType.SLOT, CornerType.SLOT))
+                    # assert False, "Debug: Top Shape 'Big'"
 
                 case TopShape.TOP_SMALL:
                     faces.top.corners.set_corners(           SLOT_SLOT, SLOT_SLOT, SLOT_SLOT, SLOT_SLOT)
                     faces.bottom.corners.set_corners(        SLOT_SLOT, SLOT_SLOT, SLOT_SLOT, SLOT_SLOT)
+                    # assert False, "Debug: Top Shape 'Small'"
                     set_horizontal_tabs_for_sides(faces, HalfCorners(CornerType.TAB, CornerType.TAB, CornerType.TAB, CornerType.TAB))
                 
                 case TopShape.TOP_BOTH:
                     faces.top.corners.set_corners(           SLOT_SLOT, TAB_TAB,   SLOT_SLOT, TAB_TAB)
                     faces.bottom.corners.set_corners(        SLOT_SLOT, TAB_TAB,   SLOT_SLOT, TAB_TAB)
                     set_horizontal_tabs_for_sides(faces, HalfCorners(CornerType.TAB, CornerType.SLOT, CornerType.TAB, CornerType.SLOT))
-                    
+                    # assert False, "Debug: Top Shape 'Both'"
+
                 case _: 
                     assert False, "Logic error: Unknown top shape"
 
-            def set_vertical_tabs(face: BoxMakerCore.BoxFace, top : CornerType, bottom : CornerType, even_horiz_cnt : bool):
+            def set_vertical_tabs_for_edge(face: BoxMakerCore.BoxFace, top : CornerType, bottom : CornerType, even_horiz_cnt : bool):
 
                 face.corners.top_left    = Corner(top,    face.corners.top_left.horiz)
                 face.corners.bottom_left = Corner(bottom, face.corners.bottom_left.horiz)
@@ -1998,15 +2008,21 @@ class BoxMakerCore():
                 face.corners.top_right    = Corner(top, face.corners.top_right.horiz)
                 face.corners.bottom_right = Corner(bottom, face.corners.bottom_right.horiz)
 
+                if even_horiz_cnt:
+                    even = "even"
+                else:
+                    even = "odd"
+                print(f"Vertical Tabs for {self.faces.top.name}::{face.name}::{even}:: top_left::{face.corners.bottom_left.vert.get_corner_name()}:: bottom_left::{face.corners.bottom_left.vert.get_corner_name()}  ")
+                
                 # return value is the (top, bottom) settings for the next face
                 return (top.invert(), bottom.invert())
             
             def set_vertical_tabs_for_sides(top : CornerType, bottom : CornerType)-> None:  
                 flip =  (faces.top.corners.top_left.horiz != faces.top.corners.top_right.horiz)
-                (top, bottom) = set_vertical_tabs(faces.front, top, bottom, flip)
-                (top, bottom) = set_vertical_tabs(faces.right, top, bottom, flip)
-                (top, bottom) = set_vertical_tabs(faces.back,  top, bottom, flip)
-                (top, bottom) = set_vertical_tabs(faces.left,  top, bottom, flip)
+                (top, bottom) = set_vertical_tabs_for_edge(faces.front, top, bottom, False)
+                (top, bottom) = set_vertical_tabs_for_edge(faces.right, top, bottom, flip)
+                (top, bottom) = set_vertical_tabs_for_edge(faces.back,  top, bottom, False)
+                (top, bottom) = set_vertical_tabs_for_edge(faces.left,  top, bottom, flip)
                 return
         
             match parms.side_shape:
