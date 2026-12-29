@@ -3,22 +3,15 @@ Core BoxMakerEffect functionality - refactored for testability
 """
 from __future__ import annotations
 # other imports or code come afterwards
-# from email import parser
-import copy
-from pickle import NONE
+
 from typing import Final, List, Any, Tuple
 from dataclasses import dataclass
 import copy
-
-#! /usr/bin/env python -t
-
-#from doctest import debug
 import math
 import os
 import sys
 import argparse
 from enum import IntEnum
-from ssl import HAS_ALPN
 import gettext
 
 from boxmaker_parms import (
@@ -29,9 +22,6 @@ from boxmaker_parms import (
     box_parms, calculate_material_thickness
     )
 
-#from idlelib.autocomplete import TAB
-#from lxml.html.builder import SLOT
-from numpy.f2py.f2py2e import show
 _ = lambda x: x  # Simple fallback for translation
 _ = gettext.gettext
 
@@ -1949,48 +1939,51 @@ class BoxMakerCore():
             faces.div_side.corners.set_corners(      SLOT_SLOT, SLOT_SLOT, SLOT_SLOT, SLOT_SLOT)
             faces.div_front.corners.set_corners(     SLOT_SLOT, SLOT_SLOT, SLOT_SLOT, SLOT_SLOT)
 
-            def set_horizontal_tabs_for_sides(faces: BoxMakerCore.Faces, corners: HalfCorners) -> None:
+            def set_horizontal_tabs_for_sides(faces: BoxMakerCore.Faces, corners: HalfCorners, mirror: bool) -> None:
                 
                 def set_horizontal_tabs(_face: BoxMakerCore.BoxFace, corners : HalfCorners, mirror: bool) -> None:
                     if mirror:
+                        even = "flipped"
                         _face.corners.top_left     = Corner(_face.corners.top_left.vert,     corners.top_right)
                         _face.corners.top_right    = Corner(_face.corners.top_right.vert,    corners.top_left)
+
+                        _face.corners.bottom_right = Corner(_face.corners.bottom_right.vert, corners.bottom_left)
+                        _face.corners.bottom_left  = Corner(_face.corners.bottom_left.vert,  corners.bottom_right)
                     else:
+                        even = "       "
                         _face.corners.top_left     = Corner(_face.corners.top_left.vert,     corners.top_left)
                         _face.corners.top_right    = Corner(_face.corners.top_right.vert,    corners.top_right)
 
-                    _face.corners.bottom_right = Corner(_face.corners.bottom_right.vert, corners.bottom_right)
-                    _face.corners.bottom_left  = Corner(_face.corners.bottom_left.vert,  corners.bottom_left)
-                    if mirror:
-                        even = "mirror"
-                    else:
-                        even = "      "
-                    print(f"Horiz Tabs for {_face.name}::{even}:: top_left::{_face.corners.bottom_left.horiz.get_corner_name()}:: bottom_left::{_face.corners.bottom_left.horiz.get_corner_name()}  ")
+                        _face.corners.bottom_right = Corner(_face.corners.bottom_right.vert, corners.bottom_right)
+                        _face.corners.bottom_left  = Corner(_face.corners.bottom_left.vert,  corners.bottom_left)
+                        
+                    # print(f"Horiz Tabs for {_face.name}::{even}:: top_left::{_face.corners.top_left.horiz.get_corner_name()}:: bottom_left::{_face.corners.bottom_left.horiz.get_corner_name()}  ")
                     return
     
                 set_horizontal_tabs(faces.front, corners, True)
                 set_horizontal_tabs(faces.right, corners, False)  
                 set_horizontal_tabs(faces.back,  corners, True)
                 set_horizontal_tabs(faces.left,  corners, False)
+
                 return
             
             match parms.top_shape:
                 case TopShape.TOP_BIG:
                     faces.top.corners.set_corners(           TAB_TAB,   TAB_TAB,   TAB_TAB,   TAB_TAB)
                     faces.bottom.corners.set_corners(        TAB_TAB,   TAB_TAB,   TAB_TAB,   TAB_TAB)                    
-                    set_horizontal_tabs_for_sides(faces, HalfCorners(CornerType.SLOT, CornerType.SLOT, CornerType.SLOT, CornerType.SLOT))
+                    set_horizontal_tabs_for_sides(faces, HalfCorners(CornerType.SLOT, CornerType.SLOT, CornerType.SLOT, CornerType.SLOT), False)
                     # assert False, "Debug: Top Shape 'Big'"
 
                 case TopShape.TOP_SMALL:
                     faces.top.corners.set_corners(           SLOT_SLOT, SLOT_SLOT, SLOT_SLOT, SLOT_SLOT)
                     faces.bottom.corners.set_corners(        SLOT_SLOT, SLOT_SLOT, SLOT_SLOT, SLOT_SLOT)
                     # assert False, "Debug: Top Shape 'Small'"
-                    set_horizontal_tabs_for_sides(faces, HalfCorners(CornerType.TAB, CornerType.TAB, CornerType.TAB, CornerType.TAB))
+                    set_horizontal_tabs_for_sides(faces, HalfCorners(CornerType.TAB, CornerType.TAB, CornerType.TAB, CornerType.TAB), False)
                 
                 case TopShape.TOP_BOTH:
                     faces.top.corners.set_corners(           SLOT_SLOT, TAB_TAB,   SLOT_SLOT, TAB_TAB)
                     faces.bottom.corners.set_corners(        SLOT_SLOT, TAB_TAB,   SLOT_SLOT, TAB_TAB)
-                    set_horizontal_tabs_for_sides(faces, HalfCorners(CornerType.TAB, CornerType.SLOT, CornerType.TAB, CornerType.SLOT))
+                    set_horizontal_tabs_for_sides(faces, HalfCorners(CornerType.TAB, CornerType.SLOT, CornerType.TAB, CornerType.SLOT), True)
                     # assert False, "Debug: Top Shape 'Both'"
 
                 case _: 
@@ -2012,7 +2005,7 @@ class BoxMakerCore():
                     even = "even"
                 else:
                     even = "odd"
-                print(f"Vertical Tabs for {self.faces.top.name}::{face.name}::{even}:: top_left::{face.corners.bottom_left.vert.get_corner_name()}:: bottom_left::{face.corners.bottom_left.vert.get_corner_name()}  ")
+                # print(f"Vertical Tabs for {self.faces.top.name}::{face.name}::{even}:: top_left::{face.corners.bottom_left.vert.get_corner_name()}:: bottom_left::{face.corners.bottom_left.vert.get_corner_name()}  ")
                 
                 # return value is the (top, bottom) settings for the next face
                 return (top.invert(), bottom.invert())
