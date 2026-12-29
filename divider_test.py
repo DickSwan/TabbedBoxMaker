@@ -88,17 +88,37 @@ def run_divider_examples(directory : str = DIRECTORY_FOR_TEST_FILES) -> bool:
 
     os.makedirs(directory, exist_ok = True)  
 
-    examples = [                  
+    examples = [                       
         {
-            "description": "Front + Side Divider Both Bad",
+            "description": "Front + Side Divider Both",
             "cmd" : "--unit px --length 1000 --width 800 --height 500 --spacing 15px "
                     f"--thickness 6mm --tab 60px --laser  "
                     f"--div_front 4 --div_side 1 --keydiv {DividerKeys.ALL} "
                     "--top_shape both "
                     "--side_shape symmetric "
-                    "--output 'test_assets/frontSideDivider_Both_Bad.svg'"
-        },  
-                 
+                    "--top_visible "
+                    "--output 'test_assets/frontSideDivider_Both.svg'"
+        },                
+        {
+            "description": "Front + Side Divider Small",
+            "cmd" : "--unit px --length 1000 --width 800 --height 500 --spacing 15px "
+                    f"--thickness 6mm --tab 60px --laser  "
+                    f"--div_front 4 --div_side 1 --keydiv {DividerKeys.ALL} "
+                    "--top_shape small "
+                    "--side_shape symmetric "
+                    "--top_visible "
+                    "--output 'test_assets/frontSideDivider_Small.svg'"
+        },                
+        {
+            "description": "Front + Side Divider Big",
+            "cmd" : "--unit px --length 1000 --width 800 --height 500 --spacing 15px "
+                    f"--thickness 6mm --tab 60px --laser  "
+                    f"--div_front 4 --div_side 1 --keydiv {DividerKeys.ALL} "
+                    "--top_shape big "
+                    "--side_shape symmetric "
+                    "--top_visible "
+                    "--output 'test_assets/frontSideDivider_Big.svg'"
+        },        
         {
             "description": "Front + Top Divider Both",
             "cmd" : "--unit px --length 1000 --width 800 --height 500 --spacing 15px "
@@ -118,7 +138,8 @@ def run_divider_examples(directory : str = DIRECTORY_FOR_TEST_FILES) -> bool:
                     "--side_shape symmetric "
                     "--no-bottom_visible --top_visible "
                     "--output 'test_assets/front_TopDivider_Big.svg'"
-        },        
+        }, 
+
         {
             "description": "Front + Top Divider Small",
             "cmd" : "--unit px --length 1000 --width 800 --height 500 --spacing 15px "
@@ -130,34 +151,6 @@ def run_divider_examples(directory : str = DIRECTORY_FOR_TEST_FILES) -> bool:
                     "--output 'test_assets/front_TopDivider_Small.svg'"
         },
                 
-        {
-            "description": "Front + Side Divider Both",
-            "cmd" : "--unit px --length 1000 --width 800 --height 500 --spacing 15px "
-                    f"--thickness 6mm --tab 60px --laser  "
-                    f"--div_front 4 --div_side 1 --keydiv {DividerKeys.ALL} "
-                    "--top_shape both "
-                    "--side_shape symmetric "
-                    "--output 'test_assets/frontSideDivider_Both.svg'"
-        },                
-        {
-            "description": "Front + Side Divider Small",
-            "cmd" : "--unit px --length 1000 --width 800 --height 500 --spacing 15px "
-                    f"--thickness 6mm --tab 60px --laser  "
-                    f"--div_front 4 --div_side 1 --keydiv {DividerKeys.ALL} "
-                    "--top_shape small "
-                    "--side_shape symmetric "
-                    "--output 'test_assets/frontSideDivider_Small.svg'"
-        },                
-        {
-            "description": "Front + Side Divider Big",
-            "cmd" : "--unit px --length 1000 --width 800 --height 500 --spacing 15px "
-                    f"--thickness 6mm --tab 60px --laser  "
-                    f"--div_front 4 --div_side 1 --keydiv {DividerKeys.ALL} "
-                    "--top_shape big "
-                    "--side_shape symmetric "
-                    "--output 'test_assets/frontSideDivider_Big.svg'"
-        },        
-
         {
             "description": "Left-Right Plane Divider Symmetric Small",
             "cmd" : "--unit px --length 1000 --width 800 --height 500 --spacing 15px "
@@ -201,13 +194,11 @@ def run_divider_examples(directory : str = DIRECTORY_FOR_TEST_FILES) -> bool:
 
     print(f"\nGenerate files in directory '{directory}' for manual inspection:")
     success_count = 0
-    count = 0
     for example in examples:      
-        count += 1
         description = example["description"]
         cli = example["cmd"]
 
-        args = splitCommmandStr(cli)
+        #args = splitCommmandStr(cli)
         indx = cli.find("--output ")
         if (indx >= 0):
             fname = cli[indx + 9:]
@@ -220,9 +211,8 @@ def run_divider_examples(directory : str = DIRECTORY_FOR_TEST_FILES) -> bool:
         cmd = f'{cli} --description "{description}"'
         if run_example(description, cmd):
             success_count += 1
-        break
 
-    if success_count == count: #len(examples):
+    if success_count == len(examples):
         print("✅ All Divider Test examples generated successfully!")
         return True
     else:
